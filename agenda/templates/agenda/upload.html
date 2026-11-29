@@ -1,0 +1,15 @@
+{% extends "agenda/base.html" %}
+{% block title %}Importar acta{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a class="back" href="{% url 'agenda:fixture' fixture.pk %}">Volver al partido</a>
+  <h1>Importar acta</h1>
+  <p>{{ fixture }}</p>
+</header>
+<form class="panel account-form" action="" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="button button-primary" type="submit">Leer PDF</button>
+  {% if user.is_staff %}<p><a href="{% url 'admin:agenda_scoresheet_add' %}?fixture={{ fixture.pk }}">Transcribir un acta a mano</a></p>{% endif %}
+</form>
+{% endblock %}

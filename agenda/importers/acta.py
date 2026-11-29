@@ -1,0 +1,215 @@
+import hashlib
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date, datetime
+from io import BytesIO
+
+import pdfplumber
+from pdfminer.pdfdocument import PDFPasswordIncorrect
+from pdfminer.pdfparser import PDFSyntaxError
+
+
+MAX_PDF_BYTES = 8 * 1024 * 1024
+REFERENCE_WIDTH = 594.96
+REFERENCE_HEIGHT = 840.96
+
+
+class ActaError(ValueError):
+    pass
+
+
+def comparable_name(name):
+    decomposed = unicodedata.normalize("NFKD", name.casefold())
+    return "".join(ch for ch in decomposed if ch.isalnum())
+
+
+@dataclass(frozen=True)
+class ParsedActa:
+    document_number: str
+    date: date
+    home_name: str
+    away_name: str
+    period_scores: tuple
+    players: tuple
+    fingerprint: str
+
+    @property
+    def score(self):
+        return tuple(sum(values) for values in zip(*self.period_scores))
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    left: float
+    x: float
+    y: float
+
+
+class DigitalSheet:
+    """Acta digital FEB de cuatro periodos con tanteo arrastrado de 160 celdas."""
+
+    def __init__(self, page):
+        self.scale_x = page.width / REFERENCE_WIDTH
+        self.scale_y = page.height / REFERENCE_HEIGHT
+        if abs(self.scale_x - self.scale_y) > 0.04:
+            raise ActaError("La proporción de la página no coincide con la plantilla.")
+        self.page = page
+        self.words = [
+            Word(
+                entry["text"],
+                entry["x0"] / self.scale_x,
+                (entry["x0"] + entry["x1"]) / (2 * self.scale_x),
+                (entry["top"] + entry["bottom"]) / (2 * self.scale_y),
+            )
+            for entry in page.extract_words()
+        ]
+        if len(self.words) < 180:
+            raise ActaError("El PDF no contiene una capa de texto suficiente. Requiere transcripción.")
+        self.circles = [
+            (
+                (curve["x0"] + curve["x1"]) / (2 * self.scale_x),
+                (curve["top"] + curve["bottom"]) / (2 * self.scale_y),
+            )
+            for curve in page.curves
+            if 6 < curve["width"] / self.scale_x < 9
+            and 6 < curve["height"] / self.scale_y < 9
+            and not curve.get("fill")
+        ]
+
+    def section(self, x0, y0, x1, y1):
+        box = x0 * self.scale_x, y0 * self.scale_y, x1 * self.scale_x, y1 * self.scale_y
+        return " ".join((self.page.crop(box).extract_text(x_tolerance=1) or "").split())
+
+    def header(self):
+        title = self.section(12, 4, 580, 19)
+        if "JOKO-AKTA" not in title.upper() and "ACTA OFICIAL" not in title.upper():
+            raise ActaError("La cabecera no corresponde a la plantilla de acta digital.")
+        teams = re.fullmatch(
+            r"A Taldea / Equipo A (.+?) B Taldea / Equipo B (.+)",
+            self.section(0, 20, 594, 34),
+            flags=re.I,
+        )
+        number = re.search(r"\d{5,}", self.section(31, 48, 73, 69))
+        day = re.search(r"\d{2}/\d{2}/\d{4}", self.section(240, 36, 349, 49))
+        if not (teams and number and day):
+            raise ActaError("La cabecera no identifica con claridad el partido.")
+        return number[0], datetime.strptime(day[0], "%d/%m/%Y").date(), *teams.groups()
+
+    def optional_number(self, x, y):
+        matches = [
+            int(word.text) for word in self.words
+            if abs(word.x - x) < 4.5 and abs(word.y - y) < 4.5 and word.text.isdecimal()
+        ]
+        if len(matches) > 1:
+            raise ActaError("Hay más de una cifra en una casilla del marcador.")
+        return matches[0] if matches else None
+
+    def periods(self):
+        periods = [
+            (self.optional_number(x, y), self.optional_number(x + 49, y))
+            for y in (678, 690.6)
+            for x in (392.4, 501.5)
+        ]
+        overtime = self.optional_number(392.4, 702.6), self.optional_number(441.3, 702.6)
+        if overtime != (None, None):
+            periods.append(overtime)
+        if any(None in pair for pair in periods):
+            raise ActaError("Faltan parciales o la prórroga no está clara.")
+        final_score = self.optional_number(436.5, 731), self.optional_number(550.5, 731)
+        if tuple(sum(values) for values in zip(*periods)) != final_score:
+            raise ActaError("Los parciales no cuadran con el marcador final.")
+        return tuple(periods)
+
+    def scoring(self, away):
+        last, counts = 0, Counter()
+        for band in range(4):
+            shirt_x = (356.6 if away else 310.0) + 72.12 * band
+            score_x = (341.4 if away else 326.2) + 72.12 * band
+            counts_in_band = [
+                word for word in self.words
+                if 110 < word.y < 639 and abs(word.x - score_x) < 2.7 and word.text.isdecimal()
+            ]
+            shirts = sorted(
+                (
+                    word for word in self.words
+                    if 110 < word.y < 639 and abs(word.x - shirt_x) < 2.7 and word.text.isdecimal()
+                ),
+                key=lambda word: word.y,
+            )
+            for shirt in shirts:
+                cells = [word for word in counts_in_band if abs(word.y - shirt.y) < 2]
+                if len(cells) != 1:
+                    raise ActaError("Un dorsal no se puede asociar a una casilla del tanteo.")
+                total = int(cells[0].text)
+                points = total - last
+                if points not in (1, 2, 3):
+                    raise ActaError("Hay un salto de tanteo que requiere revisión.")
+                counts[(shirt.text, points)] += 1
+                last = total
+        return counts, last
+
+    def roster(self, away, makes):
+        first, last = (489, 649) if away else (176, 335)
+        roster = [
+            word for word in self.words
+            if first < word.y < last and abs(word.x - 177) < 3.6 and word.text.isdecimal()
+        ]
+        players = []
+        for shirt in roster:
+            row = [word for word in self.words if abs(word.y - shirt.y) < 3.2]
+            names = sorted(
+                (word for word in row if word.left >= 40 and word.x < 169),
+                key=lambda word: word.left,
+            )
+            name = re.sub(r"\s*\(CAP\)\s*", "", " ".join(word.text for word in names)).strip()
+            played = any(word.text.lower() == "x" and 186 < word.x < 198 for word in row)
+            started = played and any(
+                abs(x - 192) < 2 and abs(y - shirt.y) < 2.6 for x, y in self.circles
+            )
+            fouls = sum(
+                bool(re.fullmatch(r"[PTUDFX][123]?", word.text))
+                for word in row if 201 < word.x < 276 and word.text not in {"F", "X"}
+            )
+            free_throws, twos, threes = (makes[(shirt.text, value)] for value in (1, 2, 3))
+            players.append({
+                "side": "away" if away else "home",
+                "number": shirt.text, "name": name, "played": played, "started": started,
+                "points": free_throws + 2 * twos + 3 * threes,
+                "free_throws": free_throws, "twos": twos, "threes": threes, "fouls": fouls,
+            })
+        if not players or len({line["number"] for line in players}) != len(players):
+            raise ActaError("La lista de dorsales es incompleta o tiene duplicados.")
+        if sum(line["started"] for line in players) != 5:
+            raise ActaError("El quinteto inicial necesita revisión manual.")
+        if any(not line["name"] or (line["points"] and not line["played"]) for line in players):
+            raise ActaError("Una línea de la plantilla necesita revisión manual.")
+        if set(number for number, _ in makes) - {line["number"] for line in players}:
+            raise ActaError("Un dorsal anotador no figura en la plantilla del equipo.")
+        return tuple(players)
+
+
+def parse(data):
+    if not data.startswith(b"%PDF") or len(data) > MAX_PDF_BYTES:
+        raise ActaError("Adjunta un PDF de hasta 8 MB.")
+    try:
+        with pdfplumber.open(BytesIO(data)) as pdf:
+            if not pdf.pages:
+                raise ActaError("El PDF no tiene páginas.")
+            sheet = DigitalSheet(pdf.pages[0])
+            header = sheet.header()
+            periods = sheet.periods()
+            players = []
+            for side in (0, 1):
+                makes, last_score = sheet.scoring(away=bool(side))
+                roster = sheet.roster(bool(side), makes)
+                if last_score != sum(pair[side] for pair in periods) or last_score != sum(
+                    row["points"] for row in roster
+                ):
+                    raise ActaError("La anotación por dorsal no reproduce el marcador.")
+                players.extend(roster)
+    except (PDFSyntaxError, PDFPasswordIncorrect) as exc:
+        raise ActaError("El PDF está dañado o protegido.") from exc
+    return ParsedActa(*header, periods, tuple(players), hashlib.sha256(data).hexdigest())

@@ -1,0 +1,12 @@
+{
+  "name": "ointxe-agenda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verificar:cloudflare": "cf deploy ./dist --dry-run",
+    "publicar": "cf deploy ./dist"
+  },
+  "devDependencies": {
+    "cf": "1.0.0-rc.6"
+  }
+}

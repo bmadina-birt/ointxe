@@ -1,0 +1,56 @@
+name: Verificar el piloto
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ointxe
+          POSTGRES_PASSWORD: ointxe-ci
+          POSTGRES_DB: ointxe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ointxe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://ointxe:ointxe-ci@127.0.0.1:5432/ointxe
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar dependencias
+        run: |
+          python -m pip install -r requirements.txt
+          npm ci
+      - name: Verificar Django y el filtro de agenda
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py test
+          node --check agenda/static/agenda/week_filters.js
+      - name: Generar y validar la agenda de Cloudflare
+        run: |
+          python manage.py migrate --noinput
+          python manage.py cargar_temporada
+          python manage.py exportar_agenda
+          npm run verificar:cloudflare

@@ -1,0 +1,62 @@
+{% extends "agenda/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Temporada {{ season }}</p>
+    <h1>{{ heading }}</h1>
+    <p class="hero-date">{% if start.month == end.month %}{{ start|date:"j" }}–{{ end|date:"j" }} de {{ end|date:"F Y" }}{% else %}{{ start|date:"j F" }} a {{ end|date:"j F Y" }}{% endif %}</p>
+  </div>
+  <div class="hero-metrics" aria-label="Resumen de la agenda">
+    <div><strong id="partidos-totales">{{ match_count }}</strong><span>Partidos</span></div>
+    <div><strong id="partidos-finalizados">{{ final_count }}</strong><span>Finalizados</span></div>
+  </div>
+</section>
+<div class="week-controls">
+  <nav class="period-nav" aria-label="Cambiar semana">
+    {% if public_export %}
+    {% if previous %}<a class="button" href="/semanas/{{ previous|date:'Y-m-d' }}/">Anterior</a>{% endif %}
+    <a class="button" href="{% url 'agenda:weekend' %}">Esta semana</a>
+    {% if next %}<a class="button" href="/semanas/{{ next|date:'Y-m-d' }}/">Siguiente</a>{% endif %}
+    {% else %}
+    <a class="button" href="?semana={{ previous|date:'Y-m-d' }}{% if selected_team %}&amp;equipo={{ selected_team.code }}{% endif %}{% if selected_side %}&amp;lado={{ selected_side|urlencode }}{% endif %}">Anterior</a>
+    <a class="button" href="?semana={{ current|date:'Y-m-d' }}{% if selected_team %}&amp;equipo={{ selected_team.code }}{% endif %}{% if selected_side %}&amp;lado={{ selected_side|urlencode }}{% endif %}">Hoy</a>
+    <a class="button" href="?semana={{ next|date:'Y-m-d' }}{% if selected_team %}&amp;equipo={{ selected_team.code }}{% endif %}{% if selected_side %}&amp;lado={{ selected_side|urlencode }}{% endif %}">Siguiente</a>
+    {% endif %}
+  </nav>
+  <form class="filters" method="get"{% if public_export %} id="filtros-agenda" hidden{% endif %}>
+    {% if not public_export %}<input type="hidden" name="semana" value="{{ start|date:'Y-m-d' }}">{% endif %}
+    <label><span>Equipo</span>
+      <select name="equipo">
+        <option value="">Todos los equipos</option>
+        {% for team in teams %}
+          <option value="{{ team.code }}" {% if selected_team == team %}selected{% endif %}>{{ team }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label><span>Local o visitante</span>
+      <select name="lado">
+        <option value="">Cualquier sede</option>
+        <option value="local" {% if selected_side == 'local' %}selected{% endif %}>En casa</option>
+        <option value="visitante" {% if selected_side == 'visitante' %}selected{% endif %}>Fuera</option>
+      </select>
+    </label>
+    <button class="button button-primary" type="submit">Filtrar</button>
+  </form>
+</div>
+{% if last_sync %}<p class="refresh">Última importación {{ last_sync|date:"j F Y, H:i" }}</p>{% endif %}
+{% for day, day_matches in days %}
+  <section class="day"{% if public_export %} data-dia{% endif %}>
+    <h2><time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"l j" }}</time> <span>{{ day|date:"F" }}</span></h2>
+    <div class="matches">
+      {% for fixture in day_matches %}{% include 'agenda/match_card.html' %}{% endfor %}
+    </div>
+  </section>
+{% empty %}
+  <div class="empty">
+    <h2>Sin partidos en esta semana</h2>
+    <p>{% if selected_team or selected_side %}Prueba quitando los filtros o cambiando de semana.{% else %}La agenda muestra los partidos disponibles en los calendarios federativos.{% endif %}</p>
+  </div>
+{% endfor %}
+{% if public_export and days %}<p class="empty" id="sin-coincidencias" role="status" hidden>Sin partidos con los filtros seleccionados.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "agenda/base.html" %}
+{% block title %}{{ team.name }} · {{ team.category }}{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a class="back" href="{% url 'agenda:teams' %}">Todos los equipos</a>
+  <p class="eyebrow">{{ team.category }} · {{ team.season }}</p>
+  <h1>{{ team.name }}</h1>
+</header>
+<section class="section">
+  <h2>Competiciones y fases</h2>
+  <div class="team-grid">
+    {% for entry in entries %}
+      <article class="panel">
+        <p class="eyebrow">{{ entry.stage.get_kind_display }}</p>
+        <h3>{{ entry.stage.label }}</h3>
+        <p><a href="{% url 'agenda:competition' entry.stage.competition.code %}">{{ entry.stage.competition.name }}</a></p>
+        {% if entry.position %}<p>{{ entry.position }}.º de grupo · {{ entry.played }} partidos · {{ entry.standing_at|date:"j M" }}</p>{% endif %}
+        {% if entry.outlook %}<p class="outlook">{{ entry.outlook }}</p>{% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+<section class="section">
+  <h2>Próximos partidos</h2>
+  {% for fixture in upcoming %}
+    <p class="compact-fixture"><time datetime="{{ fixture.date|date:'Y-m-d' }}">{{ fixture.date|date:"j M" }}</time>
+      <a href="{% url 'agenda:fixture' fixture.pk %}">{{ fixture.home_name }} – {{ fixture.away_name }}</a>
+      <span>{{ fixture.time|time:"H:i"|default:"Hora por confirmar" }}</span></p>
+  {% empty %}<p>Sin próximos partidos programados.</p>{% endfor %}
+</section>
+<section class="section">
+  <h2>Últimos resultados</h2>
+  {% for fixture in results %}
+    <p class="compact-fixture"><time datetime="{{ fixture.date|date:'Y-m-d' }}">{{ fixture.date|date:"j M" }}</time>
+      <a href="{% url 'agenda:fixture' fixture.pk %}">{{ fixture.home_name }} – {{ fixture.away_name }}</a>
+      <strong>{{ fixture.home_score }}–{{ fixture.away_score }}</strong></p>
+  {% empty %}<p>Sin resultados registrados.</p>{% endfor %}
+</section>
+{% endblock %}

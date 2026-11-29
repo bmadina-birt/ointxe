@@ -1,0 +1,21 @@
+{% extends "agenda/base.html" %}
+{% block title %}Equipos{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <p class="eyebrow">Temporada {{ season }}</p>
+  <h1>Equipos de Ointxe</h1>
+</header>
+<div class="team-grid">
+  {% for team in teams %}
+    <a class="team-tile" href="{% url 'agenda:team' team.code %}">
+      <p class="eyebrow">{{ team.category }}</p>
+      <h2>{{ team.name }}</h2>
+      {% for entry in team.entries.all %}
+        <p>{{ entry.stage.label }} · {{ entry.stage.competition.get_organizer_display }}</p>
+      {% endfor %}
+    </a>
+  {% empty %}
+    <p class="empty">No hay equipos importados para esta temporada.</p>
+  {% endfor %}
+</div>
+{% endblock %}
