@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151b27">
+  <title>{% block title %}Agenda{% endblock %} · Ointxe</title>
+  {% if public_export %}
+    <link rel="stylesheet" href="/static/agenda/styles.css">
+    {% if public_navigation == 'week' %}<script src="/static/agenda/week_filters.js" defer></script>{% endif %}
+  {% else %}
+    <link rel="stylesheet" href="{% static 'agenda/styles.css' %}">
+  {% endif %}
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="{% url 'agenda:weekend' %}">
+        <span class="basketball" aria-hidden="true"></span>
+        <span>Ointxe<span class="brand-detail">Arrasate · Baloncesto</span></span>
+      </a>
+      <nav class="navigation" aria-label="Navegación principal">
+        <a href="{% url 'agenda:weekend' %}" {% if public_navigation == 'week' or public_navigation == 'fixture' or request.resolver_match.url_name == 'weekend' %}aria-current="page"{% endif %}>Agenda</a>
+        <a href="{% url 'agenda:teams' %}" {% if public_navigation == 'teams' or request.resolver_match.url_name == 'teams' or request.resolver_match.url_name == 'team' %}aria-current="page"{% endif %}>Equipos</a>
+        {% if not public_export %}
+          {% if user.is_authenticated %}
+            {% if user.is_staff %}<a class="nav-account" href="{% url 'admin:index' %}">Gestión</a>{% endif %}
+            <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="nav-account" type="submit">Salir</button></form>
+          {% else %}
+            <a class="nav-account" href="{% url 'login' %}">Entrar</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="shell page">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="shell footer">
+    <span>Ointxe · Arrasate</span>
+    <span>Gisaski · Basketbasko · FEB</span>
+  </footer>
+</body>
+</html>

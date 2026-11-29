@@ -1,0 +1,203 @@
+{
+  "618-2": {
+    "name": "Senior Femenina · 1.ª División Gipuzkoa",
+    "page": 5,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Doce equipos a ida y vuelta, con 22 jornadas."],
+      ["Fase final y ascenso", "Los dos primeros pasan a semifinales. Del tercero al sexto se disputan las otras dos plazas. Quien gana la final asciende a Segunda División Femenina vasca."],
+      ["Temporada siguiente", "La clasificación final ordena las plazas de Oro y Plata, con los ajustes que produzcan los movimientos de las categorías vascas."]
+    ]
+  },
+  "618-174": {
+    "name": "Senior Masculina · 2.ª División Gipuzkoa",
+    "page": 3,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Dos grupos de ocho a ida y vuelta. Los cuatro primeros de cada grupo pasan a A-1 y los otros cuatro a A-2. Se conservan resultados entre equipos que coincidan en la siguiente fase."],
+      ["Ascenso", "Suben a Primera los ganadores de las dos semifinales y quien gana el partido por el tercer puesto."],
+      ["Descenso", "Bajan a Tercera el último de A-2 y los dos perdedores de las eliminatorias de permanencia."]
+    ]
+  },
+  "618-175": {
+    "name": "Senior Masculina · 3.ª División Gipuzkoa",
+    "page": 4,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Primera fase de dos grupos a una vuelta. Los puestos 1.º–5.º se reagrupan en A-1 y los 6.º–10.º en A-2."],
+      ["Ascenso", "Los cuatro mejor clasificados de la segunda fase disputan la final a cuatro. Suben los dos finalistas y el ganador del partido entre los otros semifinalistas, según las plazas disponibles."]
+    ]
+  },
+  "618-237": {
+    "name": "Senior Femenina Veteranas · Gipuzkoa",
+    "page": 7,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Grupo de nueve equipos con una vuelta y un descanso por equipo."],
+      ["Fase final", "Los cuatro primeros juegan semifinales y final en una sede única."]
+    ]
+  },
+  "618-3": {
+    "name": "Júnior Masculina Rendimiento · Gipuzkoa",
+    "page": 9,
+    "cup": "none",
+    "rules": [
+      ["Oro", "Ocho equipos, 14 jornadas a ida y vuelta. El 7.º y el 8.º pasan a la segunda fase de Plata."],
+      ["Acceso a Liga Vasca", "Suben el campeón de la liga regular y el ganador de la eliminatoria entre los puestos 2.º a 5.º, sujetos a las condiciones de elegibilidad."],
+      ["Campeonato de Gipuzkoa", "Los equipos que siguen en Oro se reagrupan con los clasificados desde Plata. Tras la segunda liguilla se juegan semifinales y final."]
+    ]
+  },
+  "618-4": {
+    "name": "Júnior Femenina Rendimiento · Gipuzkoa",
+    "page": 11,
+    "cup": "none",
+    "rules": [
+      ["Primera fase", "Dos grupos de seis a ida y vuelta. El 1.º y el 2.º de cada grupo pasan a la liguilla de ascenso. Los puestos 3.º a 6.º juegan cruces a ida y vuelta."],
+      ["Ascenso y segunda fase", "Los dos mejores de la liguilla acceden a Liga Vasca. Los otros dos y los ganadores de los cruces componen A-1. Los perdedores se reúnen en A-2 con cuatro equipos procedentes de Participación."],
+      ["Fase final", "Los cuatro primeros de A-1 disputan semifinales y final del Campeonato de Gipuzkoa."]
+    ]
+  },
+  "618-8": {
+    "name": "Cadete Femenina Rendimiento · Gipuzkoa",
+    "page": 16,
+    "cup": "none",
+    "rules": [
+      ["Oro · Liga regular", "Ocho equipos a ida y vuelta, 14 jornadas. La última jornada está prevista para el 20 de diciembre."],
+      ["Oro · Acceso a Liga Vasca", "El primero de la liga sube directamente y pasa a la fase de clasificación a A-1. Del 2.º al 5.º juegan por la otra plaza el 9 y el 10 de enero, conforme a la elegibilidad fijada en las bases."],
+      ["Oro · Campeonato de Gipuzkoa", "El 6.º y quienes pierden el acceso a Liga Vasca se unen a dos clasificados de Plata en una liguilla de seis. Los cuatro mejores juegan semifinales y final."],
+      ["Paso a Plata", "El 7.º y el 8.º de Oro continúan en la segunda fase de Plata. El campeón de la primera fase de Plata y el ganador de su fase de acceso a Oro pasan a la liguilla del Campeonato de Gipuzkoa."]
+    ]
+  },
+  "618-167": {
+    "name": "Cadete Masculina Participación · Gipuzkoa",
+    "page": 18,
+    "cup": "included",
+    "rules": [
+      ["Primera fase", "Cuatro grupos de ocho a una vuelta, con siete jornadas."],
+      ["Copas de acceso a Plata", "Los grupos se cruzan en cuatro cuadros de eliminatorias y juegan también los equipos que pierden. Cada campeón entra en la segunda fase de Rendimiento Plata."],
+      ["Segunda fase", "Los puestos 2.º y 3.º de cada copa van a A-1, 4.º y 5.º a A-2 y del 6.º al 8.º a A-3. La final la juegan los dos primeros de A-1."]
+    ]
+  },
+  "618-168": {
+    "name": "Cadete Femenina Participación · Gipuzkoa",
+    "page": 19,
+    "cup": "none",
+    "rules": [
+      ["Primera fase", "Cuatro grupos a una vuelta, con nueve jornadas. En los grupos 1 y 2 cada equipo tiene un descanso."],
+      ["Eliminatoria de acceso a Plata", "El 1.º de cada grupo recibe al 2.º del grupo emparejado. Se cruzan 1 con 2 y 3 con 4. Quienes ganen se incorporan a la segunda fase de Rendimiento Plata."],
+      ["Fecha del cruce por confirmar", "Las bases tienen dos referencias distintas. La tabla indica el 13 de diciembre y el texto el 20. Se confirmará con el partido una vez programado."],
+      ["Segunda fase y final", "Quienes pierdan el cruce y los terceros van a A-1. Los puestos 4.º–5.º van a A-2, los 6.º–7.º a A-3 y los restantes a A-4. Los dos mejores de A-1 juegan la final."],
+      ["Plazas de la próxima temporada", "Las bases completan Rendimiento Plata hasta ocho equipos con los mejores clasificados del Campeonato de Gipuzkoa que queden fuera de Oro."]
+    ]
+  },
+  "618-171": {
+    "name": "Infantil Masculina Rendimiento · Gipuzkoa",
+    "page": 20,
+    "cup": "none",
+    "rules": [
+      ["Oro", "Primera liga a ida y vuelta con un descanso. Los cuatro mejores pasan a la liguilla de Oro, el 5.º y 6.º juegan promoción con Plata y el 7.º pasa a Plata."],
+      ["Segunda fase", "Seis equipos a ida y vuelta. Los dos primeros se clasifican para el Campeonato de Euskadi y disputan una final de Gipuzkoa."],
+      ["Temporada siguiente", "Se mantienen en Oro los participantes de la segunda fase y se añaden los dos mejores del resultado final de Plata."]
+    ]
+  },
+  "618-172": {
+    "name": "Infantil Femenina Rendimiento · Gipuzkoa",
+    "page": 22,
+    "cup": "none",
+    "rules": [
+      ["Oro", "Primera liga a ida y vuelta. Los cuatro primeros siguen directamente en Oro y el 5.º y 6.º juegan promoción con los dos primeros de Plata. Los últimos puestos previstos en las bases pasan a la segunda fase de Plata."],
+      ["Segunda fase y final", "Seis equipos a ida y vuelta. Los dos primeros se clasifican para el Campeonato de Euskadi y disputan la final de Gipuzkoa."],
+      ["Temporada siguiente", "El grupo Oro lo forman los participantes de su segunda fase y los dos mejores del resultado final de Plata."]
+    ]
+  },
+  "618-9": {
+    "name": "Infantil Masculina Participación Haundi · Gipuzkoa",
+    "page": 24,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Tres grupos en la primera fase. Los puestos 1.º–2.º pasan a A-1, 3.º–4.º a A-2 y 5.º–6.º a A-3."],
+      ["Final y ascenso", "Los dos primeros de A-1 juegan la final. Las bases prevén tres ascensos a Rendimiento Plata."]
+    ]
+  },
+  "618-10": {
+    "name": "Infantil Femenina Participación Haundi · Gipuzkoa",
+    "page": 26,
+    "cup": "none",
+    "rules": [
+      ["Fases de liga", "Seis grupos de cuatro en la primera fase. Se reagrupan en A-1 a A-4, y después en B-1 a B-6 según el puesto logrado."],
+      ["Final", "Los dos mejores de A-1 disputan la final. Las bases prevén también un cruce por la tercera plaza de ascenso."],
+      ["Aclaración pendiente", "El texto del apartado de ascensos cita la categoría masculina dentro de este cuadro femenino. Conviene confirmar el destino con Gisaski."]
+    ]
+  },
+  "618-12": {
+    "name": "Infantil Femenina Participación Txiki · Gipuzkoa",
+    "page": 27,
+    "cup": "none",
+    "rules": [
+      ["Liga", "Tres grupos de seis a ida y vuelta. Los puestos 1.º–2.º pasan a A-1, 3.º–4.º a A-2 y 5.º–6.º a A-3."],
+      ["Final", "Los dos mejores de A-1 se enfrentan por el título. Esta ficha de las bases no especifica ascensos o descensos."]
+    ]
+  },
+  "618-245": {
+    "name": "Mini Femenina Participación Liga · Gipuzkoa",
+    "page": 29,
+    "cup": "none",
+    "rules": [
+      ["Fases de liga", "La primera liguilla ordena a los equipos en dos nuevos grupos para la segunda fase."],
+      ["Final y cruces", "Hay semifinales y cruces de clasificación siguiendo el orden de los dos grupos de la segunda fase."]
+    ]
+  },
+  "618-246": {
+    "name": "Mini Masculina Participación Liga · Gipuzkoa",
+    "page": 28,
+    "cup": "none",
+    "rules": [
+      ["Fases de liga", "Tres grupos a una vuelta. Los puestos 1.º–2.º, 3.º–4.º y 5.º–6.º conforman A-1, A-2 y A-3 de la siguiente fase."],
+      ["Final y cruces", "La segunda fase tiene diez jornadas. A continuación se programan la final de A-1 y cruces de clasificación."]
+    ]
+  },
+  "620-23": {
+    "name": "Primera División Masculina vasca",
+    "cup": "included",
+    "rules_url": "https://basketbasko.com/es/documentacion/",
+    "rules": [
+      ["Participación de Ointxe", "El calendario recoge al Mondragon Unibertsitatea en la liga regular y en un cuadro denominado Copa."],
+      ["Movimientos de categoría", "Pendientes de verificar en las bases específicas de esta temporada."]
+    ]
+  },
+  "620-24": {
+    "name": "Segunda División Femenina vasca",
+    "cup": "included",
+    "rules_url": "https://basketbasko.com/es/documentacion/",
+    "rules": [
+      ["Participación de Ointxe", "Ondoan Ointxe figura en el grupo A-B y también en un cuadro de Copa."],
+      ["Movimientos de categoría", "Pendientes de verificar en las bases específicas de esta temporada."]
+    ]
+  },
+  "620-154": {
+    "name": "Liga Vasca Cadete Masculina",
+    "rules_url": "https://basketbasko.com/es/documentacion/",
+    "rules": [
+      ["Participación de Ointxe", "Abantail Ointxe juega en el grupo 1 de la primera fase."],
+      ["Segunda fase", "Pendiente de verificar en las bases específicas de esta temporada."]
+    ]
+  },
+  "620-181": {
+    "name": "Euskal Kopa Femenina 2",
+    "cup": "included",
+    "rules_url": "https://basketbasko.com/es/2026/09/28/domusa-teknik-isb-revalida-la-euskal-kopa-femenina-2/",
+    "rules": [
+      ["Formato", "Torneo de cuatro equipos con semifinales y final. Smartlog Ointxe fue uno de los cuatro participantes."]
+    ]
+  },
+  "feb": {
+    "name": "Liga Femenina 2",
+    "cup": "none",
+    "rules_url": "https://www.feb.es/ligafemenina2/2026/5/30/baloncesto/las-ligas-feb-inician-ilusionante-campana-202627-asentando-sus-bases-asamblea-feb/104958.aspx",
+    "rules": [
+      ["Liga regular", "Dos grupos de catorce equipos, con 26 jornadas. Smartlog Ointxe juega en el grupo B."],
+      ["Ascenso", "La primera plaza de ascenso a LF Challenge se disputa entre los campeones de grupo. La segunda se juega en eliminatorias con los puestos 2.º–4.º de ambos grupos y el perdedor de aquella final."],
+      ["Descenso", "La FEB anuncia seis descensos a Primera Nacional."]
+    ]
+  }
+}

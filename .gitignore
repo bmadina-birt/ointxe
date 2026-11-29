@@ -1,0 +1,14 @@
+.venv/
+.env
+.env.*
+.dev.vars*
+*.sqlite3
+__pycache__/
+*.py[cod]
+staticfiles/
+actas/
+local-data/
+*.pdf
+dist/
+node_modules/
+.cloudflare/

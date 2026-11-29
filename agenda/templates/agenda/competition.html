@@ -1,0 +1,34 @@
+{% extends "agenda/base.html" %}
+{% block title %}{{ competition.name }}{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a class="back" href="{% url 'agenda:teams' %}">Todos los equipos</a>
+  <p class="eyebrow">{{ competition.get_organizer_display }} · {{ competition.season }}</p>
+  <h1>{{ competition.name }}</h1>
+</header>
+<div class="competition-layout">
+  <section class="section">
+    <h2>Sistema de competición</h2>
+    {% for title, rule in competition.rules %}
+      <article class="rule"><h3>{{ title }}</h3><p>{{ rule }}</p></article>
+    {% empty %}<p>El sistema de juego de esta competición está pendiente de verificar.</p>{% endfor %}
+    <p class="cup-note">{{ competition.get_cup_display }}.</p>
+    {% if rules_url %}<p><a href="{{ rules_url }}">Consultar documentación federativa</a></p>{% endif %}
+  </section>
+  <section class="section">
+    <h2>Fases con equipos de Ointxe</h2>
+    {% for item in stages %}
+      <article class="panel stage-panel">
+        <p class="eyebrow">{{ item.stage.get_kind_display }}</p>
+        <h3>{{ item.stage.label }}</h3>
+        <ul class="team-links">
+          {% for entry in item.entries %}
+            <li><a href="{% url 'agenda:team' entry.team.code %}">{{ entry.team.name }}</a>{% if entry.position %} · {{ entry.position }}.º{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% if item.source_url %}<p><a href="{{ item.source_url }}">Calendario federativo</a></p>{% endif %}
+      </article>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

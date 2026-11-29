@@ -1,0 +1,26 @@
+<a class="match-card" href="{% url 'agenda:fixture' fixture.pk %}"{% if public_export %} data-local="{{ fixture.home_team.code }}" data-visitante="{{ fixture.away_team.code }}" data-estado="{{ fixture.status }}"{% endif %}>
+  <div class="match-main">
+    <div class="match-category">{{ fixture.stage.competition.name }}</div>
+    <div class="match-teams">
+      <span class="team-name {% if fixture.home_team %}club-team{% endif %}">{{ fixture.home_name }}</span>
+      <span class="team-name {% if fixture.away_team %}club-team{% endif %}">{{ fixture.away_name }}</span>
+    </div>
+  </div>
+  <div class="match-score">
+    {% if fixture.status == 'final' %}
+      <span class="status final">Final</span>
+      <div class="points">
+        <span {% if fixture.home_score > fixture.away_score %}class="winner"{% endif %}>{{ fixture.home_score }}</span>
+        <span {% if fixture.away_score > fixture.home_score %}class="winner"{% endif %}>{{ fixture.away_score }}</span>
+      </div>
+    {% elif fixture.status == 'scheduled' %}
+      <time class="tipoff">{{ fixture.time|time:"H:i" }}</time>
+    {% else %}
+      <span class="status pending">{{ fixture.get_status_display }}</span>
+    {% endif %}
+  </div>
+  <div class="match-venue">
+    <span>{{ fixture.venue|default:"Pabellón por confirmar" }}{% if fixture.town %} · {{ fixture.town }}{% endif %}</span>
+    <span class="home-away">{% if fixture.home_team and fixture.away_team %}Derbi{% elif fixture.home_team %}Local{% else %}Visitante{% endif %}</span>
+  </div>
+</a>

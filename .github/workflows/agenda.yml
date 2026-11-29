@@ -1,0 +1,65 @@
+name: Actualizar y publicar la agenda
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: Acción previa a la publicación
+        type: choice
+        options: [sincronizar, descubrir, publicar]
+        default: sincronizar
+  schedule:
+    - cron: "23 6 * * *"
+      timezone: Europe/Madrid
+    - cron: "41 19 * * 0"
+      timezone: Europe/Madrid
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacion-agenda-ointxe
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (vars.OINTXE_SYNC == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalar dependencias
+        run: |
+          python -m pip install -r requirements.txt
+          npm ci
+      - name: Actualizar Neon y exportar la agenda
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MODO: ${{ inputs.modo || (github.event.schedule == '41 19 * * 0' && 'descubrir') || 'sincronizar' }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "Configura el secreto DATABASE_URL."; exit 1; }
+          python manage.py migrate --noinput
+          case "$MODO" in
+            descubrir) python manage.py sincronizar_agenda --descubrir ;;
+            sincronizar) python manage.py sincronizar_agenda ;;
+            publicar) ;;
+          esac
+          python manage.py exportar_agenda
+      - name: Publicar en Cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Configura la variable CLOUDFLARE_ACCOUNT_ID."; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Configura el secreto CLOUDFLARE_API_TOKEN."; exit 1; }
+          npm run publicar

@@ -1,0 +1,11 @@
+{% extends "agenda/base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>Acceso del club</h1></header>
+<form class="panel account-form" action="{% url 'login' %}" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button class="button button-primary" type="submit">Entrar</button>
+</form>
+{% endblock %}

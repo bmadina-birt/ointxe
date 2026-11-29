@@ -1,0 +1,67 @@
+{% extends "agenda/base.html" %}
+{% block title %}{{ fixture.home_name }} – {{ fixture.away_name }}{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <a class="back" href="{% if public_export %}/semanas/{{ week|date:'Y-m-d' }}/{% else %}{% url 'agenda:weekend' %}?semana={{ week|date:'Y-m-d' }}{% endif %}">Volver a la agenda</a>
+  <p class="eyebrow">{{ fixture.stage.label }}{% if fixture.round_label %} · {{ fixture.round_label }}{% endif %}</p>
+  <h1>Ficha del partido</h1>
+  <p><a href="{% url 'agenda:competition' fixture.stage.competition.code %}">{{ fixture.stage.competition.name }}</a></p>
+</header>
+<section class="scoreboard" aria-label="Marcador del partido">
+  <div class="score-side">
+    <span>Local</span>
+    <h2>{% if fixture.home_team %}<a href="{% url 'agenda:team' fixture.home_team.code %}">{{ fixture.home_name }}</a>{% else %}{{ fixture.home_name }}{% endif %}</h2>
+    {% if fixture.has_score %}<strong>{{ fixture.home_score }}</strong>{% endif %}
+  </div>
+  <div class="score-side">
+    <span>Visitante</span>
+    <h2>{% if fixture.away_team %}<a href="{% url 'agenda:team' fixture.away_team.code %}">{{ fixture.away_name }}</a>{% else %}{{ fixture.away_name }}{% endif %}</h2>
+    {% if fixture.has_score %}<strong>{{ fixture.away_score }}</strong>{% endif %}
+  </div>
+</section>
+<div class="fixture-meta">
+  <p><strong>{{ fixture.get_status_display }}</strong> · {{ fixture.date|date:"l j F Y" }}{% if fixture.time %} · {{ fixture.time|time:"H:i" }}{% endif %}</p>
+  {% if fixture.venue %}<p>{{ fixture.venue }}{% if fixture.town %} · {{ fixture.town }}{% endif %}</p>{% endif %}
+  {% if fixture.notice %}<p>{{ fixture.notice }}</p>{% endif %}
+  {% if fixture.statistics_url %}<p><a href="{{ fixture.statistics_url }}">Estadísticas y ficha oficial FEB</a></p>
+  {% elif fixture.source_url %}<p><a href="{{ fixture.source_url }}">Calendario de {{ fixture.get_provider_display }}</a></p>{% endif %}
+</div>
+{% if show_internal %}
+  <section class="section">
+    <h2>Estadísticas del acta</h2>
+    {% if can_view %}
+      {% if sheet %}
+        <p class="refresh">{{ sheet.get_origin_display }} · {% if sheet.verified %}Revisada{% else %}Pendiente de revisión{% endif %}</p>
+        {% if sheet.period_scores %}
+          <div class="periods" aria-label="Parciales del partido">
+            {% for home, away in sheet.period_scores %}<div><span>{% if forloop.counter <= 4 %}P{{ forloop.counter }}{% else %}Prórroga{% endif %}</span><strong>{{ home }}–{{ away }}</strong></div>{% endfor %}
+          </div>
+        {% endif %}
+        <div class="table-scroll" role="region" aria-label="Estadísticas por jugadora" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Dorsal</th><th scope="col">Jugadora</th><th scope="col">Participación</th><th scope="col">Puntos</th><th scope="col">TL</th><th scope="col">T2</th><th scope="col">T3</th><th scope="col">Faltas</th></tr></thead>
+            <tbody>
+              {% for line in lines %}
+                <tr><td>{{ line.number }}</td><th scope="row">{{ line.name }}</th>
+                  <td>{% if line.started %}Titular{% elif line.played %}Jugó{% elif line.played == False %}No jugó{% else %}—{% endif %}</td>
+                  <td><strong>{{ line.points }}</strong></td><td>{{ line.free_throws|default_if_none:"—" }}</td><td>{{ line.twos|default_if_none:"—" }}</td>
+                  <td>{{ line.threes|default_if_none:"—" }}</td><td>{{ line.fouls|default_if_none:"—" }}</td></tr>
+              {% empty %}<tr><td colspan="8">El acta todavía no tiene jugadoras registradas.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if perms.agenda.change_scoresheet and user.is_staff %}<p><a class="button" href="{% url 'admin:agenda_scoresheet_change' sheet.pk %}">Revisar en gestión</a></p>{% endif %}
+      {% else %}
+        <p>Estadística individual pendiente de cargar.</p>
+        {% if fixture.acta_issue %}<p>{{ fixture.acta_issue }}</p>{% endif %}
+        <div class="actions">
+          {% if can_upload %}<a class="button button-primary" href="{% url 'agenda:upload_acta' fixture.pk %}">Importar PDF</a>{% endif %}
+          {% if can_upload and user.is_staff %}<a class="button" href="{% url 'admin:agenda_scoresheet_add' %}?fixture={{ fixture.pk }}">Transcribir acta</a>{% endif %}
+        </div>
+      {% endif %}
+    {% elif not user.is_authenticated %}
+      <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Entrar con acceso del club</a></p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}
