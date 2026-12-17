@@ -13,8 +13,8 @@ TEAM_URL = f"{BASE}/equipo/{LF2_TEAM}"
 CALENDAR = f"{BASE}/calendario.aspx?{urlencode({'g': 9, 't': 2026, 'nm': 'lf2'})}"
 
 
-def calendar_html(client):
-    response = client.get(CALENDAR)
+def group_html(client, url):
+    response = client.get(url)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     form = soup.select_one("form")
@@ -34,6 +34,32 @@ def calendar_html(client):
     )
     group_response.raise_for_status()
     return group_response.text
+
+
+def calendar_html(client):
+    return group_html(client, CALENDAR)
+
+
+def standings(client):
+    html = group_html(client, CALENDAR.replace("calendario.aspx", "resultados.aspx"))
+    soup = BeautifulSoup(html, "html.parser")
+    rows = []
+    for tr in soup.select('[id$="clasificacionDataGrid"] tr'):
+        cells = tr.select("td")
+        if len(cells) < 7 or not html_text(cells[0]).isdecimal():
+            continue
+        identifier = query_id(cells[1].select_one("a"), "i")
+        if not identifier.isdecimal():
+            continue
+        rows.append({
+            "identity": identifier, "name": html_text(cells[1]), "position": int(html_text(cells[0])),
+            "played": int(html_text(cells[2])), "won": int(html_text(cells[3])), "lost": int(html_text(cells[4])),
+            "for": int(html_text(cells[5])), "against": int(html_text(cells[6])),
+            "badge": f"https://imagenes.feb.es/Imagen.aspx?i={identifier}&ti=1",
+        })
+    if not any(row["identity"] == LF2_TEAM for row in rows):
+        raise ValueError("La tabla de la FEB no incluye a Smartlog Ointxe.")
+    return rows
 
 
 def parse_calendar(html):

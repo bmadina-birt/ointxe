@@ -54,3 +54,9 @@ jobs:
           python manage.py cargar_temporada
           python manage.py exportar_agenda
           npm run verificar:cloudflare
+      - name: Verificar la app y los permisos
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+          npm test

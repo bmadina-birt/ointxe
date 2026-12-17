@@ -11,7 +11,7 @@ from .models import Competition, Entry, Fixture, Provider, Stage, Team, TeamIden
 
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-SYSTEMS_URL = "https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-1.pdf"
+SYSTEMS_URL = "https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-4.pdf"
 PILOT = "29-618-87"
 GIS_LF2 = "29-621-16"
 GIS_LF2_CUP = "29-620-112"
@@ -165,6 +165,11 @@ def save_gis_group(season, group, rows, standings, observed_at):
     if not rows or (group.reference == "621" and group.category == "37"):
         return 0  # LF2 se carga una sola vez, desde la FEB.
     stage = gis_stage(season, group)
+    table = [dict(values, identity=key) for key, values in standings.items() if values.get("name")]
+    if table:
+        Stage.objects.filter(pk=stage.pk).filter(
+            models.Q(standings_at__isnull=True) | models.Q(standings_at__lte=observed_at.date())
+        ).update(standings=table, standings_at=observed_at.date())
     for row in rows:
         save_fixture(season, stage, Provider.GISASKI, row, observed_at)
     for entry in stage.entries.select_related("team"):

@@ -1,0 +1,73 @@
+import postgres from 'postgres';
+import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
+import { reportData } from './report.mjs';
+
+const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
+const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const deny = () => reply({error:'Acceso restringido'},403);
+function internal(request) {
+  const expected=process.env.CLUB_API_KEY;
+  if (!expected || expected.length<32) return false;
+  const a=Buffer.from(request.headers.get('authorization')||''), b=Buffer.from('Bearer '+expected);
+  return a.length===b.length && timingSafeEqual(a,b);
+}
+
+// Solo el flujo identificado, desde la rama principal, puede renovar los resultados públicos.
+async function validWorkflow(req) {
+  const issuer='https://token.actions.githubusercontent.com';
+  const parse=part=>JSON.parse(Buffer.from(part,'base64url'));
+  try {
+    const token=req.headers.get('authorization')?.match(/^Bearer ([\w.\-]+)$/)?.[1];
+    if (!token || token.length>12000) return false;
+    const [header,body,signature,extra]=token.split('.');
+    const meta=parse(header), claims=parse(body), now=Date.now()/1000;
+    if (extra!==undefined || meta.alg!=='RS256' || claims.iss!==issuer || claims.aud!=='ointxe-calendar' ||
+        !(claims.nbf<=now+10 && claims.exp>now) || claims.repository!=='bmadina-birt/ointxe' ||
+        claims.ref!=='refs/heads/main' || !['schedule','workflow_dispatch','push'].includes(claims.event_name) ||
+        claims.workflow_ref!=='bmadina-birt/ointxe/.github/workflows/agenda.yml@refs/heads/main') return false;
+    const {keys}=await (await fetch(issuer+'/.well-known/jwks',{redirect:'error'})).json();
+    const jwk=keys.find(key=>key.kid===meta.kid && key.kty==='RSA');
+    return !!jwk && verify('RSA-SHA256',Buffer.from(header+'.'+body),createPublicKey({key:jwk,format:'jwk'}),Buffer.from(signature,'base64url'));
+  } catch {return false;}
+}
+const season='2026/27';
+const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
+
+async function route(req) {
+  const {pathname}=new URL(req.url);
+  if (pathname==='/health') {
+    const [{total}]=await sql`SELECT jsonb_array_length(data->'games') AS total FROM club_calendar WHERE season=${season}`;
+    return reply({total});
+  }
+  if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
+  if (pathname==='/sync' && req.method==='POST') {
+    if (!await validWorkflow(req)) return deny();
+    const data=await req.json(), old=await calendar();
+    const ids=new Set(data.games.map(g=>g.id));
+    if (data.version!==1 || data.season!==season || data.games.length!==ids.size ||
+        old.games.some(g=>!ids.has(g.id)) || data.games.some(g=>!data.stages[g.stage] || !data.teams[g.homeId||g.awayId]) ||
+        JSON.stringify(data).match(/"(players|reports|acta_url|fingerprint|licence|scoresheet)"\s*:/i) ||
+        Date.parse(data.updated)>Date.now()+60000) return reply({error:'La agenda está incompleta'},422);
+    const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
+    return reply({total:ids.size,updated:updated.length===1});
+  }
+  if (pathname!=='/actas') return reply({},404);
+  if (!internal(req)) return deny();
+  if (req.method==='GET') {
+    const reports=await sql`SELECT game_id AS id,revision,data FROM club_reports`;
+    return reply(reports.map(({id,revision,data})=>({id,revision,...data})));
+  }
+  if (req.method!=='PUT') return reply({},405);
+  const body=await req.json();
+  let changes;
+  const publicData=await calendar();
+  try {changes=reportData(body,publicData);} catch(e) {return reply({error:e.message},422);}
+  const rows=body.revision===0
+    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${body.id},${sql.json({...changes,origin:'manual',periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
+    : await sql`UPDATE club_reports SET data=data || ${sql.json(changes)}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${body.id} AND revision=${body.revision} RETURNING revision,data`;
+  if (!rows.length) return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
+  return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
+}
+export default {async fetch(req) {
+  try {return await route(req);} catch {return reply({error:'Servicio temporalmente no disponible'},503);}
+}};
