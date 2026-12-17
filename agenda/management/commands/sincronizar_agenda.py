@@ -100,6 +100,10 @@ class Command(BaseCommand):
                 errors.append(f"Ficha FEB {row['external_id']}: {error}")
         total = save_feb(season, rows, observed_at)
         standings = feb.standings(client)
+        try:
+            feb.enrich_standings(client, standings)
+        except (httpx.HTTPError, ValueError) as error:
+            self.stderr.write(self.style.WARNING(f"Comparativa de LF2 no disponible: {error}"))
         stage = feb_stage(season)
         stage.standings = standings
         stage.standings_at = observed_at.date()

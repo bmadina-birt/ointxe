@@ -24,11 +24,16 @@ export function playerStats(reports) {
   for(const sheet of reports) for(const p of sheet.players) {
     if(p.played===false) continue;
     const id=norm(p.name);
-    const row=rows.get(id)||{name:p.name,pj:0,points:0,fouls:0,free_throws:0,twos:0,threes:0,started:0,max:0};
+    const row=rows.get(id)||{name:p.name,known:{},pj:0,points:0,fouls:0,free_throws:0,twos:0,threes:0,started:0,max:0};
     row.pj++;
     row.max=Math.max(row.max,p.points);
-    for(const k of ['points','fouls','twos','free_throws','threes','started'])
+    for(const k of ['points','fouls','twos','free_throws','threes','started']) {
+      if(p[k]!=null) {
+        const part=row.known[k]??={count:0,sum:0};
+        part.count++;part.sum+=Number(p[k]);
+      }
       row[k]=row[k]==null||p[k]==null?null:row[k]+Number(p[k]);
+    }
     row.avg=row.points/row.pj;
     rows.set(id,row);
   }

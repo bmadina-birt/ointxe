@@ -13,12 +13,12 @@ TEAM_URL = f"{BASE}/equipo/{LF2_TEAM}"
 CALENDAR = f"{BASE}/calendario.aspx?{urlencode({'g': 9, 't': 2026, 'nm': 'lf2'})}"
 
 
-def group_html(client, url):
+def group_html(client, url, selector="gruposDropDownList"):
     response = client.get(url)
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
     form = soup.select_one("form")
-    group = form.select_one("select[id$=gruposDropDownList]") if form else None
+    group = form.select_one(f"select[id$={selector}]") if form else None
     if not group or not group.select_one(f'option[value="{LF2_GROUP}"]'):
         raise ValueError("La FEB ya no muestra el grupo B esperado en su calendario.")
     data = {item["name"]: item.get("value", "") for item in form.select("input[type=hidden][name]")}
@@ -112,3 +112,43 @@ def details(html):
     if venue := html_text(venue_block).removeprefix("Pista ").strip():
         result["venue"] = venue
     return result
+
+STATS_URL = CALENDAR.replace("calendario.aspx", "estadisticas.aspx")
+
+
+def parse_team_totals(html):
+    soup = BeautifulSoup(html, "html.parser")
+    result = {}
+    for tr in soup.select("table tr"):
+        identifier = query_id(tr.select_one("td.equipo a"), "i")
+        if not identifier.isdecimal():
+            continue
+        def value(selector):
+            return html_text(tr.select_one("td." + selector + " .tot"))
+
+        stats = {"games": int(html_text(tr.select_one("td.partidos")))}
+        for key, column in (
+            ("points", "puntos"), ("rebounds", "rebotes.total"), ("assists", "asistencias"),
+            ("steals", "recuperaciones"), ("turnovers", "perdidas"),
+            ("blocks", "tapones.favor"), ("rating", "valoracion"),
+        ):
+            stats[key] = int(value(column))
+        for key, column in (("two", "dos"), ("three", "tres"), ("free", "libres")):
+            made, attempted = map(int, value("tiros." + column).split("/"))
+            if not 0 <= made <= attempted:
+                raise ValueError("Tiros incompatibles en la FEB.")
+            stats[key] = [made, attempted]
+        if stats["points"] != 2 * stats["two"][0] + 3 * stats["three"][0] + stats["free"][0]:
+            raise ValueError("Los tiros no cuadran con la anotación de la FEB.")
+        result[identifier] = stats
+    if LF2_TEAM not in result:
+        raise ValueError("La tabla no incluye a Smartlog Ointxe.")
+    return result
+
+
+def enrich_standings(client, rows):
+    totals = parse_team_totals(group_html(client, STATS_URL, "fasesGruposDropDownList"))
+    for row in rows:
+        stats = totals.get(row["identity"])
+        if stats and stats["games"] == row["played"] and stats["points"] == row["for"]:
+            row["totals"] = stats
