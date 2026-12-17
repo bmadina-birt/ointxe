@@ -30,7 +30,7 @@ La web del piloto está limitada a su propietario. El área privada exige ademá
 ## Fuentes y competiciones
 
 - [Gisaski](https://www.gisaski.eus/es/competicion/jornada-actual/) aporta el calendario territorial, las escuelas y las competiciones vascas que reproduce. El lector reconoce cambios de fecha vinculados a una jornada.
-- [FEB](https://baloncestoenvivo.feb.es/equipo/1008896) aporta el calendario, las fichas y la clasificación de Liga Femenina 2, grupo B. El balance acumulado de Smartlog también cuenta la Euskal Kopa. La tabla de LF2 se limita a su liga.
+- [FEB](https://baloncestoenvivo.feb.es/equipo/1008896) aporta el calendario, las fichas y la clasificación de Liga Femenina 2, grupo B. El balance acumulado de Smartlog también cuenta la Euskal Kopa. La tabla de LF2 se limita a su liga. En **Estadísticas → Comparar LF2** se puede seleccionar un rival del grupo B y comparar las medias por partido, los aciertos y los porcentajes de tiro. La tabla compara datos publicados con el mismo número de partidos y puntos que la clasificación de cada equipo.
 - [Basketbasko](https://basketbasko.com/es/competicion-esf/) consta como organizador en las competiciones vascas. Falta integrar directamente su servicio y contrastar duplicados y bases en [#4](https://github.com/bmadina-birt/ointxe/issues/4).
 - Las imágenes de cabecera y la identidad visual proceden de [Ointxe](https://ointxe.eus/es/inicio/). Los escudos de equipos provienen de las fichas federativas. Los derechos se mantienen con sus titulares. Las licencias de Inter, Barlow Condensed y Lucide se incluyen en `app/public/fonts`.
 

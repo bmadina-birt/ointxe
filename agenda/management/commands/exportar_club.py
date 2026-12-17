@@ -17,6 +17,9 @@ def public_table(stage, identities):
     for row in stage.standings:
         entry = {key: row.get(key) for key in ("position", "name", "played", "won", "lost", "for", "against", "points")}
         entry["club"] = identities.get(row["identity"])
+        if stage.competition.code.endswith("-feb") and row.get("totals"):
+            keys = ("games", "points", "rebounds", "assists", "steals", "turnovers", "blocks", "rating", "two", "three", "free")
+            entry["totals"] = {key: row["totals"][key] for key in keys}
         url = row.get("badge", "")
         parsed = urlsplit(url)
         if parsed.scheme == "https" and (

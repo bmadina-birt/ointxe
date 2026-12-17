@@ -113,3 +113,39 @@ class AgendaTests(TestCase):
             self.assertTrue((output / "static/agenda/week_filters.js").is_file())
             self.assertTrue((output / "equipos" / self.match.home_team.code / "index.html").is_file())
             self.assertTrue((output / "competiciones/2026-618-168/index.html").is_file())
+
+
+class FuenteCompeticionTests(TestCase):
+    def test_cambio_de_fecha_prevalece_sobre_jornada_original(self):
+        from bs4 import BeautifulSoup
+        from .importers.gisaski import match_from
+
+        html = """
+        <div class="card"><header>Jornada 14 (20/12/2026)</header>
+        <div class="date">20/12/2026</div>
+        <div class="metas"><a data-partido="3290387"></a><span class="time">11:00</span></div>
+        <div class="partidoVinculado">Adelantado al 13/12/2026</div>
+        <div class="row partido">
+          <div class="left"><a class="fichaEquipo" href="?equipo=87"><span class="equipo">JMA OINTXE</span></a></div>
+          <div class="right"><span class="equipo">Visitante</span></div>
+        </div></div>"""
+        group = Group("29", "618", "8", "1", "Cadete", "ORO")
+        entry = match_from(BeautifulSoup(html, "html.parser").select_one(".partido"), group, {"29-618-87"})
+        self.assertEqual(entry["date"], "2026-12-13")
+
+    def test_la_feb_debe_cuadrar_aciertos_y_tanteo(self):
+        from .importers.feb import parse_team_totals
+
+        values = {
+            "puntos": 786, "tiros dos": "228/527", "tiros tres": "62/221", "tiros libres": "144/225",
+            "rebotes total": 519, "asistencias": 149, "recuperaciones": 125,
+            "perdidas": 224, "tapones favor": 19, "valoracion": 849,
+        }
+        html = '<table><tr><td class="equipo"><a href="?i=1008896">Smartlog</a></td><td class="partidos">11</td>'
+        html += "".join(f'<td class="{k}"><span class="tot">{v}</span></td>' for k, v in values.items())
+        html += "</tr></table>"
+        result = parse_team_totals(html)["1008896"]
+        self.assertEqual(result["rebounds"], 519)
+        self.assertEqual(result["three"], [62, 221])
+        with self.assertRaises(ValueError):
+            parse_team_totals(html.replace("786", "787"))
