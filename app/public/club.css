@@ -324,7 +324,7 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
 .wideModal .note{margin:15px 0}
 @media(max-width:580px){.hero:not(.portada) h1{max-width:89%}}
 .expandTable{display:none}
-.comparison .picker{margin:18px 22px 0}
+.comparison .picker{margin:18px 22px 0;width:auto}
 .comparison .faceoff{margin-bottom:10px;justify-content:center;align-items:center}
 .comparison .faceoff>div{gap:6px}
 .comparison .faceoff b{max-width:230px;font-size:15px}
