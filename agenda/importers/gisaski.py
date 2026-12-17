@@ -115,7 +115,10 @@ def match_from(row, group, known_teams):
     date_row = row.find_previous_sibling("div", class_="date")
     card = row.find_parent("div", class_="card")
     heading = html_text(card.select_one("header")) if card else ""
-    date = local_date(html_text(date_row)) or local_date(heading)
+    linked = row.find_previous_sibling("div")
+    moved = linked and "partidoVinculado" in linked.get("class", [])
+    rescheduled = local_date(html_text(linked)) if moved else None
+    date = rescheduled or local_date(html_text(date_row)) or local_date(heading)
     if not date:
         raise ValueError(f"Partido {identifier} sin fecha en {group.source_url}")
     hour = local_time(html_text(meta.select_one(".time"))) if meta else None
@@ -209,10 +212,18 @@ class Gisaski:
         result = {}
         for row in soup.select("tr"):
             cells = row.select("td")
-            if len(cells) < 4:
+            if len(cells) < 10:
                 continue
             team_id = query_id(cells[1].select_one("a"), "equipo")
             position, played = html_text(cells[0]), html_text(cells[3])
+            values = [html_text(cells[i]) for i in (2, 4, 6, 8, 9)]
             if team_id and position.isdecimal() and played.isdecimal():
-                result[group.team_key(team_id)] = {"position": int(position), "played": int(played)}
+                entry = {"position": int(position), "played": int(played)}
+                if all(value.lstrip("-").isdecimal() for value in values):
+                    entry.update(zip(("points", "won", "lost", "for", "against"), map(int, values)))
+                    entry["name"] = html_text(cells[1].select_one(".equipo"))
+                    logo = cells[1].select_one("img[src]")
+                    if logo:
+                        entry["badge"] = logo["src"]
+                result[group.team_key(team_id)] = entry
         return result

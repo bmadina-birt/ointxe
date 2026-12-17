@@ -76,6 +76,8 @@ class Stage(models.Model):
     group = models.CharField("grupo", max_length=100, blank=True)
     kind = models.CharField("tipo", choices=Kind.choices, max_length=10, default=Kind.LEAGUE)
     source_url = models.URLField("calendario oficial", max_length=600, blank=True)
+    standings = models.JSONField("clasificación federativa", default=list, blank=True)
+    standings_at = models.DateField("actualización de la tabla", null=True, blank=True)
 
     class Meta:
         ordering = ["competition", "name", "group"]

@@ -8,8 +8,8 @@ from django.utils import timezone
 
 from agenda.importers import feb
 from agenda.importers.gisaski import Gisaski
-from agenda.ingestion import gis_stage_code, save_feb, save_gis_group
-from agenda.models import Provider, Stage, TeamIdentity
+from agenda.ingestion import feb_stage, gis_stage_code, save_feb, save_gis_group
+from agenda.models import Entry, Provider, Stage, TeamIdentity
 
 
 class Command(BaseCommand):
@@ -98,7 +98,17 @@ class Command(BaseCommand):
                 row.update(feb.details(response.text))
             except httpx.HTTPError as error:
                 errors.append(f"Ficha FEB {row['external_id']}: {error}")
-        return save_feb(season, rows, observed_at)
+        total = save_feb(season, rows, observed_at)
+        standings = feb.standings(client)
+        stage = feb_stage(season)
+        stage.standings = standings
+        stage.standings_at = observed_at.date()
+        stage.save(update_fields=["standings", "standings_at"])
+        club = next(row for row in standings if row["identity"] == feb.LF2_TEAM)
+        Entry.objects.filter(stage=stage, team__identities__provider=Provider.FEB).update(
+            position=club["position"], played=club["played"], standing_at=observed_at.date(),
+        )
+        return total
 
 
 def reference_for_standings(group):

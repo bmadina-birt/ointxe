@@ -1,0 +1,64 @@
+export const madrid = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+export const date = iso => new Date(iso+'T12:00:00Z');
+export const iso = d => d.toISOString().slice(0,10);
+export const add = (day,n) => iso(new Date(+date(day)+n*86400000));
+export const monday = day => add(day,-((date(day).getUTCDay()+6)%7));
+export const norm = s => String(s||'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[\W_]+/g,' ').trim();
+export const involves = (g,id) => g.homeId===id || g.awayId===id;
+export const ours = g => g.homeId||g.awayId;
+export const points = (g,id) => g.homeId===id ? g.score : [...g.score].reverse();
+export const record = (games,id) => {
+  const finals=games.filter(g=>g.score&&involves(g,id));
+  let won=0, lost=0, pf=0, pa=0;
+  const form=finals.map(g=>{
+    const [a,b]=points(g,id);
+    pf+=a;pa+=b;
+    if(a>b){won++;return 'w';}
+    if(a<b){lost++;return 'l';}
+    return 'd';
+  });
+  return {won,lost,pf,pa,form,n:finals.length};
+};
+export function playerStats(reports) {
+  const rows=new Map();
+  for(const sheet of reports) for(const p of sheet.players) {
+    if(p.played===false) continue;
+    const id=norm(p.name);
+    const row=rows.get(id)||{name:p.name,pj:0,points:0,fouls:0,free_throws:0,twos:0,threes:0,started:0,max:0};
+    row.pj++;
+    row.max=Math.max(row.max,p.points);
+    for(const k of ['points','fouls','twos','free_throws','threes','started'])
+      row[k]=row[k]==null||p[k]==null?null:row[k]+Number(p[k]);
+    row.avg=row.points/row.pj;
+    rows.set(id,row);
+  }
+  return [...rows.values()].sort((a,b)=>b.points-a.points||b.avg-a.avg);
+}
+function toUTC(g) {
+  const input=g.day+'T'+g.hour+':00Z';
+  const d=new Date(input);
+  const localHour=+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'}).format(d);
+  return new Date(+d-((localHour-d.getUTCHours()+24)%24)*3600000);
+}
+export function ics(games, site) {
+  const clean=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1');
+  const stamp=d=>d.toISOString().replaceAll(/[-:]/g,'').slice(0,15)+'Z';
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ointxe//Saskibaloia//ES','CALSCALE:GREGORIAN'];
+  for(const g of games) {
+    if(!g.hour||g.status==='postponed'||g.status==='cancelled') continue;
+    const start=toUTC(g);
+    lines.push('BEGIN:VEVENT','UID:'+g.id+'@ointxe-arrasate','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),
+      'DTEND:'+stamp(new Date(+start+7200000)),'SUMMARY:'+clean(g.home+' – '+g.away),
+      'LOCATION:'+clean([g.venue,g.town].filter(Boolean).join(', ')),'URL:'+site+'/#partido/'+g.id,'END:VEVENT');
+  }
+  const encoder=new TextEncoder();
+  return lines.concat('END:VCALENDAR','').map(line=>{
+    let length=0, out='';
+    for(const c of line) {
+      const n=encoder.encode(c).length;
+      if(length+n>75) {out+='\r\n ';length=1;}
+      out+=c;length+=n;
+    }
+    return out;
+  }).join('\r\n');
+}

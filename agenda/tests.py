@@ -45,7 +45,7 @@ class AgendaTests(TestCase):
         self.assertTrue(male.stages.filter(kind="cup").exists())
         self.assertContains(
             self.client.get(reverse("agenda:competition", args=[female.code])),
-            "La tabla indica el 13 de diciembre", status_code=200,
+            "jornada del 13 de diciembre", status_code=200,
         )
 
     def test_only_home_matches_of_selected_team(self):

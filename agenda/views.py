@@ -35,6 +35,15 @@ def competition_outlook(entry):
     if group not in sizes or entry.played < sizes[group]:
         return ""
     if entry.position <= 2:
+        promotion = fixtures().filter(
+            Q(home_team=entry.team) | Q(away_team=entry.team),
+            stage__code="gis-29-618-168-5", status=Fixture.Status.FINAL,
+        ).first()
+        if promotion and promotion.has_score and promotion.home_score != promotion.away_score:
+            won = (promotion.home_score > promotion.away_score) == (promotion.home_team_id == entry.team_id)
+            if won:
+                return "Ganó la eliminatoria de acceso y se clasifica para Rendimiento Plata."
+            return "Tras la eliminatoria de acceso, le corresponde la segunda fase A-1."
         paired_group = {"1": "2", "2": "1", "3": "4", "4": "3"}[group]
         rival_rank = 3 - entry.position
         return f"Cruce de acceso a Plata contra el {rival_rank}.º del grupo {paired_group}."
