@@ -351,3 +351,17 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
 }
 
 @media(max-width:580px){.week .range{white-space:normal;line-height:1.04}.week .square,.week .todayBtn{flex-shrink:0}}
+
+.matchInfo .sheetMark{color:var(--violet);font-weight:650}
+.sheetScore{padding:12px 16px;border:1px solid #e8defc;background:var(--wash);border-radius:13px;margin:0 0 12px;color:var(--violet)}
+.sheetScore>div,.unscored summary{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+.sheetScore strong{margin-left:auto;font:750 22px/1 Barlow;white-space:nowrap}
+.sheetScore p{margin:6px 0 0;line-height:1.45;color:#514562;font-size:12px}
+.unscored{margin-top:16px}
+.unscored summary{list-style:none;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:13px;color:var(--violet);cursor:pointer}
+.unscored summary::-webkit-details-marker{display:none}
+.unscored summary b{margin-left:auto;background:var(--wash);padding:3px 8px;border-radius:6px}
+.unscored[open] summary svg:last-child{transform:rotate(180deg)}
+.unscored[open]{border-bottom:1px solid var(--line);margin-bottom:20px}
+.match .time strong.small{overflow-wrap:anywhere;max-width:100%;line-height:1.06}
+.matchDetail .v strong{overflow-wrap:anywhere;max-width:100%}

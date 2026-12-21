@@ -7,13 +7,13 @@ async function timed(url,init) {
     return await fetch(url,{cache:'no-store',redirect:'error',signal:controller.signal,...init});
   } finally {clearTimeout(timer);}
 }
-async function request(path,body) {
+async function request(path,body,force) {
   const isReport=path==='/api/actas';
   const init=body===undefined?{method:'GET'}:{method:'PUT',body};
   const headers=body===undefined?{}:{'Content-Type':'application/json'};
   let response;
   try {
-    response=await timed(path,{...init,headers:isReport?{...headers,'X-Club-Request':'1'}:headers});
+    response=await timed(path,{...init,headers:isReport?{...headers,'X-Club-Request':'1'}:force?{'X-Club-Refresh':'1'}:headers});
   } catch(e) {if(isReport)throw e;}
   if(isReport) {
     if(response.status!==202)return response;
@@ -24,15 +24,15 @@ async function request(path,body) {
   if(!response||response.status>=500)return timed(service+'/agenda',{credentials:'omit',referrerPolicy:'no-referrer'});
   return response;
 }
-export async function clubRequest(path,body) {
+export async function clubRequest(path,body,force=false) {
   if(!['/api/actas','/api/agenda'].includes(path)||(body!==undefined&&path!=='/api/actas'))throw Error('Ruta incorrecta');
   // Un único reintento para lecturas transitorias. Las escrituras nunca se repiten en un bucle.
   if(body===undefined) {
     try {
-      const first=await request(path);
+      const first=await request(path,body,force);
       if(first.status<500)return first;
     } catch { /* Revalidar la sesión y obtener, si procede, un permiso nuevo. */ }
     await new Promise(resolve=>setTimeout(resolve,450));
   }
-  return request(path,body);
+  return request(path,body,force);
 }

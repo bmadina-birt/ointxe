@@ -50,7 +50,7 @@ export function ics(games, site) {
   const stamp=d=>d.toISOString().replaceAll(/[-:]/g,'').slice(0,15)+'Z';
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ointxe//Saskibaloia//ES','CALSCALE:GREGORIAN'];
   for(const g of games) {
-    if(!g.hour||g.status==='postponed'||g.status==='cancelled') continue;
+    if(!g.hour||['postponed','cancelled','suspended'].includes(g.status)) continue;
     const start=toUTC(g);
     lines.push('BEGIN:VEVENT','UID:'+g.id+'@ointxe-arrasate','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),
       'DTEND:'+stamp(new Date(+start+7200000)),'SUMMARY:'+clean(g.home+' – '+g.away),

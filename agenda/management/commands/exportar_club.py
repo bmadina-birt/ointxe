@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from agenda.ingestion import FORMATS, SYSTEMS_URL
 from agenda.management.commands.exportar_agenda import official_link
-from agenda.models import Competition, Entry, Stage, Team, TeamIdentity
+from agenda.models import Competition, Entry, Fixture, Stage, Team, TeamIdentity
 from agenda.views import competition_outlook, fixtures
 
 
@@ -29,6 +29,13 @@ def public_table(stage, identities):
             entry["badge"] = url
         rows.append(entry)
     return rows
+
+
+def public_status(match):
+    # Solo se exporta la etiqueta, nunca el texto libre del aviso ni las observaciones.
+    if match.status == Fixture.Status.CANCELLED and "suspendido" in match.notice.casefold():
+        return "suspended"
+    return match.status
 
 
 def public_season():
@@ -61,7 +68,7 @@ def public_season():
         }
     games = []
     latest = None
-    for match in fixtures().defer("notice", "acta_issue", "acta_url"):
+    for match in fixtures().defer("acta_issue", "acta_url"):
         if match.synced_at and (not latest or match.synced_at > latest):
             latest = match.synced_at
         games.append({
@@ -71,7 +78,7 @@ def public_season():
             "homeId": match.home_team.code if match.home_team else "",
             "awayId": match.away_team.code if match.away_team else "",
             "score": [match.home_score, match.away_score] if match.has_score else None,
-            "venue": match.venue, "town": match.town, "round": match.round_label, "status": match.status,
+            "venue": match.venue, "town": match.town, "round": match.round_label, "status": public_status(match),
             "source": official_link(match.statistics_url) if match.statistics_url else "",
         })
     if not games or not latest:

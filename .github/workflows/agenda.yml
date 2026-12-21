@@ -10,9 +10,11 @@ on:
       - 'agenda/management/commands/exportar_club.py'
       - 'agenda/data/formats.json'
   schedule:
-    - cron: '23 6 * * *'
+    # Madrid. Correcciones de la jornada y cambios de horario antes del fin de semana.
+    - cron: '17 18 * * 1,3,5'
       timezone: Europe/Madrid
-    - cron: '19 15,21 * * 0,6'
+    # Cierre de cada día de competición, lejos de la hora en punto.
+    - cron: '37 21 * * 0,6'
       timezone: Europe/Madrid
 
 permissions:

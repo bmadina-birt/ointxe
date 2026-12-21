@@ -1,8 +1,8 @@
 # Ointxe Saskibaloia · Arrasate
 
-Agenda del club para móvil y escritorio. La aplicación permite consultar partidos de la semana, pistas y horarios, exportar eventos de calendario, guardar equipos favoritos en el dispositivo y compartir una jornada o un partido. Las fichas incluyen resultados, clasificaciones, balance por equipo y fases de competición. La navegación está en castellano y euskera. Las denominaciones y los resúmenes de las bases se mantienen en el idioma de la fuente utilizada.
+Agenda del club para móvil y escritorio. La aplicación permite consultar partidos de la semana, pistas y horarios, exportar eventos de calendario, guardar equipos favoritos en el dispositivo y compartir una jornada o un partido. Las fichas incluyen resultados, clasificaciones, balance por equipo y fases de competición. La navegación está en castellano y euskera. Las denominaciones de las competiciones y los resúmenes de las bases están traducidos en la app.
 
-**Temporada 2026/27** · La copia de partida de la app se verificó el 17 de diciembre con 349 partidos, 198 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
+**Temporada 2026/27** · La copia de partida de la app se verificó el 21 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
 
 ## Abrir la app localmente
 
@@ -32,7 +32,7 @@ La web del piloto está limitada a su propietario. El área privada exige ademá
 - [Gisaski](https://www.gisaski.eus/es/competicion/jornada-actual/) aporta el calendario territorial, las escuelas y las competiciones vascas que reproduce. El lector reconoce cambios de fecha vinculados a una jornada.
 - [FEB](https://baloncestoenvivo.feb.es/equipo/1008896) aporta el calendario, las fichas y la clasificación de Liga Femenina 2, grupo B. El balance acumulado de Smartlog también cuenta la Euskal Kopa. La tabla de LF2 se limita a su liga. En **Estadísticas → Comparar LF2** se puede seleccionar un rival del grupo B y comparar las medias por partido, los aciertos y los porcentajes de tiro. La tabla compara datos publicados con el mismo número de partidos y puntos que la clasificación de cada equipo.
 - [Basketbasko](https://basketbasko.com/es/competicion-esf/) consta como organizador en las competiciones vascas. Falta integrar directamente su servicio y contrastar duplicados y bases en [#4](https://github.com/bmadina-birt/ointxe/issues/4).
-- Las imágenes de cabecera y la identidad visual proceden de [Ointxe](https://ointxe.eus/es/inicio/). Los escudos de equipos provienen de las fichas federativas. Los derechos se mantienen con sus titulares. Las licencias de Inter, Barlow Condensed y Lucide se incluyen en `app/public/fonts`.
+- La identidad visual y las imágenes de las secciones interiores proceden de [Ointxe](https://ointxe.eus/es/inicio/). Los escudos de equipos provienen de las fichas federativas. Los derechos se mantienen con sus titulares. Las licencias de Inter, Barlow Condensed y Lucide se incluyen en `app/public/fonts`.
 
 | Cadete femenino | Id de Gisaski | Situación a 17 de diciembre |
 |---|---|---|
@@ -95,8 +95,16 @@ La agregación utiliza el nombre normalizado, independiente del dorsal. Cuando h
 
 1. El esquema mínimo para la API está en `app/api/schema.sql`. La función `club` recibe `DATABASE_URL` del proveedor y su propia clave de servicio `CLUB_API_KEY` como secreto. El código de la función está en `app/api/index.mjs`. Se empaqueta con `npx esbuild api/index.mjs --bundle --platform=node --format=esm --minify --target=node24 --outfile=dist/api/index.mjs` desde `app` y se despliega ese módulo como `index.mjs` en la raíz del ZIP. La ruta `GET /health` comprueba la lectura de la temporada. La conexión de PostgreSQL permanece en Neon.
 2. El Worker se compila con `npm run build`. El sitio utiliza `dist/server/index.js` y los secretos de ejecución `CLUB_API_KEY`, `CLUB_TRANSFER_KEY` y `CLUB_EDITOR_EMAIL`. El Worker usa la identidad de Sites. Para desplegarlo en una cuenta de Cloudflare independiente hay que sustituir esa verificación por la de un proveedor de identidad de confianza antes de activar las rutas privadas.
-3. [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml) se programa a las 06:23 de Madrid y también a las 15:19 y 21:19 de sábado y domingo. Puede lanzarse manualmente en main. La publicación valida la firma de GitHub, la audiencia, el repositorio, la rama y la ruta del flujo. Una respuesta incompleta o más antigua conserva la edición anterior en Neon. No se descargan actas en el flujo público.
+3. [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml) está programado los sábados y domingos a las 21:37, y los lunes, miércoles y viernes a las 18:17 (hora de Madrid). Puede lanzarse manualmente en main. La publicación valida la firma de GitHub, la audiencia, el repositorio, la rama y la ruta del flujo. Una respuesta incompleta o más antigua conserva la edición anterior en Neon. No se descargan actas en el flujo público.
 4. El navegador presenta los datos empaquetados y busca en segundo plano una versión más reciente. Solo guarda la copia colectiva y preferencias. La actualización de datos es independiente de los despliegues de código. La gestión Django local y el editor web tienen almacenes distintos. Las revisiones web se guardan en Neon. La carga automática de nuevas actas al editor y los permisos para más cuentas se mantienen separados del calendario público.
+
+### Frecuencia y correcciones
+
+La importación colectiva se ejecuta en GitHub Actions con el ejecutor estándar de Linux del repositorio público, sin contratar servicios adicionales. Se hacen cinco revisiones programadas a la semana. La hora indica el inicio previsto, que puede retrasarse. El viernes se revisan pistas y horarios, el sábado y el domingo los resultados y el lunes y miércoles las correcciones y nuevas fases. En cada pasada se comprueba la temporada completa. Las ejecuciones manuales y los cambios de los importadores pueden iniciar revisiones adicionales.
+
+El navegador comprueba si hay novedades al abrir o volver a la app. Reutiliza una consulta correcta durante 30 minutos y no consulta periódicamente mientras está abierta. El Worker puede reutilizar la agenda colectiva durante 10 minutos en el centro de datos. El botón del pie comprueba la última copia de Neon omitiendo ambas esperas. No inicia una nueva descarga federativa. El perfil y las actas quedan fuera de ambas cachés.
+
+La clasificación y el balance usan el resultado publicado por la federación. Si el tanteo final de un acta contrastada es distinto, la ficha muestra también ese tanteo. Las revisiones colectivas se añaden a `app/scoreboard.mjs` por identificador, equipos, fecha y fase. Si ambos marcadores vuelven a coincidir, la indicación desaparece. Nunca se deducen sanciones de un 20–0 ni se publican observaciones arbitrales, enlaces a actas o datos personales. Los partidos de competición ya pasados sin resultado y las suspensiones se agrupan en Resultados. Las jornadas de escuelas sin tanteo siguen en la agenda.
 
 ### Conexión de las actas
 
