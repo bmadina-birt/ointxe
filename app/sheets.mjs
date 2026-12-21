@@ -1,4 +1,4 @@
-import {sheetTeam} from './api/report.mjs';
+import {sheetTeams,sheetKey} from './api/report.mjs';
 
 // La vista solo mantiene en memoria la plantilla elegida. Los recuentos del resto
 // se calculan con ids de partido y marcas de revisión, sin nombres ni dorsales.
@@ -7,12 +7,12 @@ export function coverage(calendar,totals=[]) {
   const result=new Map();
   for(const g of calendar.games) {
     if(!g.score)continue;
-    const id=sheetTeam(g,calendar);
-    if(!id)continue;
-    const row=result.get(id)||{games:0,saved:0};
-    row.games++;
-    if(saved.has(g.id))row.saved++;
-    result.set(id,row);
+    for(const id of sheetTeams(g,calendar)){
+      const row=result.get(id)||{games:0,saved:0};
+      row.games++;
+      if(saved.has(sheetKey(g,id)))row.saved++;
+      result.set(id,row);
+    }
   }
   return result;
 }
@@ -20,7 +20,7 @@ export function coverage(calendar,totals=[]) {
 export function rowsFor(calendar,board) {
   const entries=new Map(board.reports.map(r=>[r.id,r]));
   const checks=new Map(board.checks.map(r=>[r.id,r]));
-  return calendar.games.filter(g=>g.score&&sheetTeam(g,calendar)===board.team).map(g=>{
+  return calendar.games.filter(g=>g.score&&sheetTeams(g,calendar).includes(board.team)).map(g=>{
     const report=entries.get(g.id),check=checks.get(g.id);
     const changed=!!report && Number(check?.conflict)===report.revision;
     const status=changed?'changed':report?report.verified?'verified':'draft':

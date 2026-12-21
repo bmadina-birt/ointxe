@@ -1,6 +1,7 @@
 """Importación privada en memoria. Nunca registrar excepciones con URL o datos del acta."""
 import hashlib
 import logging
+import json
 import os
 import re
 import sys
@@ -12,17 +13,32 @@ import httpx
 
 from .importers.acta import ActaError, ScannedSheet, MAX_PDF_BYTES, comparable_name, parse
 from .importers.gisaski import Gisaski, Group
+from .importers import basque, boxscore
 
 SERVICE = "https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/sheets/"
 SOURCE = re.compile(r"https://www\.afedegi\.com/baloncesto/uploads/actas/baloncesto/[\w./%-]+\.(pdf|jpg|jpeg|png)", re.I | re.ASCII)
-VERSION = 2
+VERSION = 3
 
 # Solo en estos encuentros cotejados con el calendario. Los nombres alternativos
 # corresponden al rival, no cambian la identidad de un equipo de Ointxe.
 RIVAL_NAMES = {
+    "gisaski-3293228": ("ARESKO BERDEA 2015", "ALEVÍN BERDEA LIGA"),
+    "gisaski-3294021": ("BOST MACHINE TOOLS TAKE", "VISUAL-T TAKE"),
+    "gisaski-3294018": ("EASO BASKET ECHEVERRIA & DEL VALLE (ORO)", "EASO BASKET TXURRUMURRU (ORO)"),
+    "gisaski-3294436": ("ORDIZIA HAUNDI", "Ordizi Haundi"),
+    "gisaski-3294502": ("LATZ TABERNA ISB", "LATZ TABERNA"),
     "gisaski-3290138": ("Cárnicas San Marcial Hondarribia", "MOYUA HONDARRIBIA"),
     "gisaski-3289939": ("ZASTBI BASKET", "ZAST BALLERS"),
     "gisaski-3293822": ("NATURKLIMA ASKATUAK GIPUZKOA", "ASKATUAK GIPUZKOA"),
+}
+
+
+# Variantes del propio club, contrastadas por partido, fecha y marcador.
+TEAM_NAMES = {
+    "gisaski-3293227": ("MONDRAGON LINGUA LIGA", "Mondragon Lingual Liga"),
+    "gisaski-3294512": ("ARITU OINTXE (txiki)", "Ointxe Aritu"),
+    "gisaski-3294502": ("ARITU OINTXE (txiki)", "Aritu Ointxe"),
+    "gisaski-3294500": ("ARITU OINTXE (txiki)", "Aritu Ointxe"),
 }
 
 
@@ -51,14 +67,20 @@ def interpret(game, result):
         pair = comparable_name(game[side]), comparable_name(actual)
         if pair[0] == pair[1]:
             continue
-        alternate = RIVAL_NAMES.get(game["id"])
-        if side == game["side"] or not alternate or pair != tuple(map(comparable_name, alternate)):
+        alternate = (TEAM_NAMES if side==game["side"] else RIVAL_NAMES).get(game["id"])
+        if not alternate or pair != tuple(map(comparable_name, alternate)):
             return {"status": "teams"}
     if result.date.isoformat() != game["day"]:
         return {"status": "date"}
     if list(result.score) != game["score"]:
         return {"status": "score"}
     players = [{k: v for k, v in p.items() if k != "side"} for p in result.players if p["side"] == game["side"]]
+    if game.get("youth"):
+        # Dos iniciales idénticas en la misma hoja no deben acumularse como una persona.
+        counts = Counter(comparable_name(p["name"]) for p in players)
+        for p in players:
+            if counts[comparable_name(p['name'])]>1:
+                p["name"] += " · #" + p["number"]
     return {"status": "pdf", "players": players, "periods": result.period_scores}
 
 
@@ -68,9 +90,9 @@ def inspect(client, game, url):
         return None if last and last["status"] == "missing" else base(game, status="missing")
     if not SOURCE.fullmatch(url) or ".." in url or re.search("%2[ef]", url, re.I):
         return base(game)
-    # La v2 solo modifica la lectura de casos pendientes. Reutiliza PDF ya aceptados.
+    # La v3 conserva las lecturas anteriores de las categorías de cuatro cuartos.
     compatible = last and (last["version"] == VERSION or
-                           (VERSION == 2 and last["version"] == 1 and last["status"] in ("pdf","photo")))
+                           (VERSION == 3 and last["version"] in (1,2) and not game.get("youth")))
     same = compatible and last["link"] == hashlib.sha256(url.encode()).hexdigest()
     if not url.lower().endswith(".pdf"):
         return None if same and last["status"] == "photo" else base(game, url, "photo")
@@ -103,7 +125,8 @@ def inspect(client, game, url):
         doc["hash"] = hashlib.sha256(raw).hexdigest()
         if same and last["hash"] == doc["hash"] and last["status"] != "unavailable":
             return doc | {"status": last["status"], "unchanged": True}
-        return doc | interpret(game, parse(bytes(raw), allow_unknown_starters=True, team_side=game['side']))
+        return doc | interpret(game, parse(bytes(raw), allow_unknown_starters=True, team_side=game['side'],
+                                           youth_periods=game.get("youth")))
     except ScannedSheet:
         return doc | {"status": "scan"}
     except ActaError:
@@ -112,11 +135,86 @@ def inspect(client, game, url):
         return doc
 
 
+def recent(game, url, version=VERSION):
+    last=game.get("last")
+    if not last or last["version"]!=version or last["link"]!=hashlib.sha256(url.encode()).hexdigest():
+        return False
+    if last['status']=='unavailable':
+        return False
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(last["checked"])).total_seconds()
+    days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(game["day"]).date()).days
+    return age < (16 * 3600 if days <= 10 else 7 * 86400)
+
+
+def fingerprint(result):
+    return hashlib.sha256(json.dumps(result, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def feb_sheet(client,game):
+    if not re.fullmatch("feb-[0-9]+",game["id"]):
+        return base(game)
+    url="https://baloncestoenvivo.feb.es/partido/"+game["id"][4:]
+    if recent(game,url):
+        return None
+    time.sleep(.45)
+    try:
+        page=client.get(url,follow_redirects=True).raise_for_status()
+        if page.url.host!="baloncestoenvivo.feb.es":
+            return base(game)
+        result=boxscore.extract(game,page.text)
+        return base(game,url)|result|{"hash":fingerprint(result)}
+    except httpx.HTTPError:
+        return base(game,url)
+    except ValueError as e:
+        if str(e) in ("tabla","minutos","parciales","tiros","fila"):
+            print("FEB. Comprobar formato de "+str(e)+".")
+        return base(game,url,"format")
+    except Exception:
+        return base(game,url,"format")
+
+
+def basque_sheet(widget,game,candidates):
+    match=basque.match_for(game,candidates)
+    if not match:
+        return base(game,status="teams")
+    url=basque.link(match)
+    if not basque.visible(match):
+        return base(game,url,"missing")
+    if [int(match[k]) for k in ("localScore","visitorScore")]!=game["score"]:
+        return base(game,url,"score")
+    if recent(game,url):
+        return None
+    return base(game,url,"photo" if match.get("matchRecord") else "missing")
+
+
 def collect(client, games):
     groups = defaultdict(list)
     for game in games:
         groups[game["stage"]].append(game)
+    widget=None
     for stage, group_games in groups.items():
+        if stage=="2026-feb-lf2-b":
+            for game in group_games:
+                yield feb_sheet(client,game)
+            continue
+        if stage.startswith("gis-29-620-"):
+            if stage not in basque.GROUPS:
+                for game in group_games:
+                    yield base(game,status="missing")
+                continue
+            try:
+                widget=widget or basque.Basketbasko(client)
+                candidates=widget.group(stage)
+            except Exception:
+                for game in group_games:
+                    yield base(game)
+                continue
+            for game in group_games:
+                try:
+                    yield basque_sheet(widget,game,candidates)
+                except Exception:
+                    yield base(game)
+            continue
         group = Group(*stage.split("-")[1:], "", "")
         for attempt in range(2):
             try:

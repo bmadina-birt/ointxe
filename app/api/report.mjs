@@ -2,25 +2,31 @@ import {differentScore} from '../scoreboard.mjs';
 
 export const sheetScore=g=>differentScore(g)||g.score;
 
-// Una ficha pertenece a un solo equipo del club. Los derbis requieren dos fichas.
-export function sheetTeam(game,calendar) {
-  const ids=[game.homeId,game.awayId].filter(Boolean);
-  if(ids.length!==1)return null;
-  const team=calendar.teams[ids[0]];
-  if(!team)return null;
-  if(!game.stage && team.pilot)return ids[0];
-  return /^gis-29-618-/.test(game.stage) && /^(s[eé]nior|j[uú]nior|cadete)\b/i.test(team.category)
-    ? ids[0] : null;
+// Los identificadores existentes se conservan. Un derbi admite dos registros independientes.
+export const sheetKey=(g,team)=>g.homeId && g.awayId ? g.id+'@'+team : g.id;
+export function sheetTeams(g,calendar) {
+  const ids=[g.homeId,g.awayId].filter(Boolean);
+  if(new Set(ids).size!==ids.length||ids.some(id=>!Object.hasOwn(calendar.teams,id)))return [];
+  return ids.filter(id=>{
+    const t=calendar.teams[id];
+    if(!g.stage)return !!t.pilot;
+    if(g.stage==='2026-feb-lf2-b')return id==='smartlog-lf2-2026'&&/^feb-\d+$/.test(g.id);
+    if(/^gis-29-620-/.test(g.stage))return /^gisaski-29-620-/.test(id)||id==='smartlog-lf2-2026';
+    return /^gis-29-618-/.test(g.stage)&&/^(s[eé]nior|j[uú]nior|cadete|infantil|mini)\b/i.test(t.category);
+  });
 }
-
+export function sheetTeam(g,calendar,choice) {
+  const teams=sheetTeams(g,calendar);
+  return choice ? (teams.includes(choice)?choice:null) : teams.length===1?teams[0]:null;
+}
 export function sheetGames(calendar,team) {
-  return calendar.games.filter(g=>g.score&&sheetTeam(g,calendar)===team);
+  return calendar.games.filter(g=>g.score&&sheetTeams(g,calendar).includes(team));
 }
 
 export function reportData(body, calendar) {
   const match = calendar.games.find(item => item.id === body.id);
   if (!match?.score || !Number.isSafeInteger(body.revision) || body.revision < 0) throw Error('Partido o versión incorrectos');
-  const team=sheetTeam(match,calendar);
+  const team=sheetTeam(match,calendar,body.team);
   if(!team || (body.team ?? (calendar.teams[team].pilot?team:null))!==team)throw Error('Revisa el equipo del acta');
   const side=match.homeId===team?0:1;
   if (!Array.isArray(body.players) || body.players.length < 1 || body.players.length > 18) throw Error('Revisa el número de jugadores');
