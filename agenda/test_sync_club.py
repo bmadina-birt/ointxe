@@ -109,3 +109,28 @@ class NextSourcesTests(TestCase):
         f.words.pop(6)
         with self.assertRaises(ActaError):
             f.periods()
+
+    @patch("agenda.sync_club.time.sleep")
+    @patch("agenda.sync_club.Gisaski")
+    def test_partial_group_is_retried_without_losing_other_rows(self, gisaski, sleep):
+        from .sync_club import collect
+        first = dict(id='gisaski-81', team='club', stamp='s', stage='gis-29-618-8-1', last=None)
+        gisaski.return_value.matches.side_effect = [
+            [dict(external_id="81", acta_url="")], httpx.ReadTimeout("prueba"),
+            [dict(external_id="82", acta_url="")],
+        ]
+        rows = list(collect(Mock(), [first, first | {"id": "gisaski-82"}]))
+        self.assertEqual([r["status"] for r in rows], ["missing", "missing"])
+        self.assertEqual(sleep.call_count, 2)
+
+    @patch("agenda.sync_club.publish")
+    @patch("agenda.sync_club.collect")
+    def test_transport_error_keeps_the_last_successful_check(self, collect, publish):
+        from .sync_club import run
+        previous = dict(id="uno", team="A", last={"status": "pdf"})
+        new = dict(id="dos", team="A", last=None)
+        publish.side_effect = [[previous, new], {"pending": 1}]
+        collect.return_value = [dict(id=g["id"], team=g["team"], status="unavailable") for g in (previous, new)]
+        with patch("builtins.print"):
+            self.assertEqual(run(), 1)
+        self.assertEqual([row["id"] for row in publish.call_args.args[-1]], ["dos"])

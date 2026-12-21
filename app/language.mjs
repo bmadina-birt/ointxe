@@ -77,6 +77,7 @@ export function localize(value,eu=true) {
 }
 
 const validation = new Map([
+  ['Comprueba los nombres leídos','Egiaztatu irakurritako izenak.'],
   ['Partido o versión incorrectos','Partida edo bertsioa ez da zuzena.'],
   ['Revisa el equipo del acta','Egiaztatu aktako taldea.'],
   ['Revisa el número de jugadores','Egiaztatu jokalari kopurua.'],
