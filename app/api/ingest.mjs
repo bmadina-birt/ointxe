@@ -1,10 +1,10 @@
 import {createHash} from 'node:crypto';
-import {sheetTeam,reportData,sheetGames} from './report.mjs';
+import {sheetTeam,reportData,sheetGames,sheetScore} from './report.mjs';
 
 const sha=value=>createHash('sha256').update(value).digest('hex');
-const key=g=>sha(JSON.stringify([g.stage,g.homeId,g.awayId,g.home,g.away,g.day,g.score]));
+const key=g=>sha(JSON.stringify([g.stage,g.homeId,g.awayId,g.home,g.away,g.day,g.score,...(sheetScore(g)===g.score?[]:[sheetScore(g)])]));
 const sourcePattern=/^https:\/\/www\.afedegi\.com\/baloncesto\/uploads\/actas\/baloncesto\/[\w./%-]+\.(pdf|jpg|jpeg|png)$/i;
-const statuses=['pdf','photo','missing','date','teams','score','format','unavailable','invalid'];
+const statuses=['pdf','photo','scan','missing','date','teams','score','format','unavailable','invalid'];
 const brief=s=>typeof s==='string' && /^[\x20-\x7e]{1,180}$/.test(s)?s:'';
 
 export function plan(calendar,checks){
@@ -12,7 +12,8 @@ export function plan(calendar,checks){
   return calendar.games.flatMap(g=>{
     const team=sheetTeam(g,calendar);
     if(!g.score||!team)return [];
-    const {id,stage,day,home,away,score}=g;
+    const {id,stage,day,home,away}=g;
+    const score=sheetScore(g);
     const c=previous.get(id), state=c?.meta, stamp=key(g);
     // El lector solo recibe el calendario, huellas y validadores, nunca las fichas privadas.
     const last=state?.stamp===stamp?{status:state.status,hash:state.hash,link:sha(state.source),
@@ -40,9 +41,10 @@ export function inspect(item,calendar) {
     const {periods,players}=item;
     if(!Array.isArray(periods)||![4,5].includes(periods.length)||
       !periods.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(p=>Number.isSafeInteger(p)&&p>=0))||
-      !g.score.every((v,i)=>periods.reduce((sum,p)=>sum+p[i],0)===v))throw Error('parciales');
+      !sheetScore(g).every((v,i)=>periods.reduce((sum,p)=>sum+p[i],0)===v))throw Error('parciales');
     const clean=reportData({id:g.id,team,revision:0,players,verified:true},calendar);
-    if(clean.players.filter(p=>p.started).length!==5||clean.players.some(p=>p.played===null||p.started===null))
+    if(clean.players.some(p=>p.played===null)||
+      (!clean.players.every(p=>p.started===null)&&clean.players.filter(p=>p.started).length!==5))
       throw Error('participación');
     return {meta,report:{origin:'digital',team,players:clean.players,verified:false,source,periods,automatic:true,hash}};
   }catch{return {meta:{...meta,status:'invalid'}};}

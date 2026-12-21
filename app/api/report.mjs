@@ -1,3 +1,7 @@
+import {differentScore} from '../scoreboard.mjs';
+
+export const sheetScore=g=>differentScore(g)||g.score;
+
 // Una ficha pertenece a un solo equipo del club. Los derbis requieren dos fichas.
 export function sheetTeam(game,calendar) {
   const ids=[game.homeId,game.awayId].filter(Boolean);
@@ -45,7 +49,8 @@ export function reportData(body, calendar) {
     return p;
   });
   const verified = body.verified === true;
-  if (players.reduce((sum,p)=>sum+p.points,0)!==match.score[side]) throw Error('La suma debe ser '+match.score[side]+' puntos');
+  const score=sheetScore(match);
+  if (players.reduce((sum,p)=>sum+p.points,0)!==score[side]) throw Error('La suma debe ser '+score[side]+' puntos');
   const starters=players.filter(p=>p.started).length;
   if (starters>5 || (verified && starters!==5 && players.some(p=>p.started!==null))) throw Error('Revisa el quinteto inicial');
   return {players,verified};

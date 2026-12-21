@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
 import { clubOrigin, checkGrant } from '../bridge.mjs';
-import { acceptsCalendar } from './calendar.mjs';
+import { acceptsCalendar, retainSuspensions } from './calendar.mjs';
 import { reportData } from './report.mjs';
 import { plan,receive,teamBoard } from './ingest.mjs';
 
@@ -45,7 +45,7 @@ async function route(req) {
   if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
-    const data=await req.json(), old=await calendar();
+    const old=await calendar(), data=retainSuspensions(old,await req.json());
     if (!acceptsCalendar(old,data))return reply({error:'La agenda está incompleta'},422);
     const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
     return reply({total:data.games.length,updated:updated.length===1});

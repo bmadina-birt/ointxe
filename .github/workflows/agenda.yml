@@ -73,7 +73,8 @@ jobs:
         run: node app/scripts/sync.mjs /tmp/agenda/temporada.json
   actas:
     needs: publicar
-    if: github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main'
+    # Si el calendario nuevo no supera la validación, usar la última temporada válida de Neon.
+    if: ${{ !cancelled() && github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     permissions:

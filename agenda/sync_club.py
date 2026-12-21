@@ -10,12 +10,20 @@ from datetime import datetime, timezone
 
 import httpx
 
-from .importers.acta import ActaError, MAX_PDF_BYTES, comparable_name, parse
+from .importers.acta import ActaError, ScannedSheet, MAX_PDF_BYTES, comparable_name, parse
 from .importers.gisaski import Gisaski, Group
 
 SERVICE = "https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/sheets/"
 SOURCE = re.compile(r"https://www\.afedegi\.com/baloncesto/uploads/actas/baloncesto/[\w./%-]+\.(pdf|jpg|jpeg|png)", re.I | re.ASCII)
-VERSION = 1
+VERSION = 2
+
+# Solo en estos encuentros cotejados con el calendario. Los nombres alternativos
+# corresponden al rival, no cambian la identidad de un equipo de Ointxe.
+RIVAL_NAMES = {
+    "gisaski-3290138": ("Cárnicas San Marcial Hondarribia", "MOYUA HONDARRIBIA"),
+    "gisaski-3289939": ("ZASTBI BASKET", "ZAST BALLERS"),
+    "gisaski-3293822": ("NATURKLIMA ASKATUAK GIPUZKOA", "ASKATUAK GIPUZKOA"),
+}
 
 
 def publish(client, endpoint, items=None):
@@ -39,10 +47,13 @@ def base(game, source="", status="unavailable"):
 
 
 def interpret(game, result):
-    if (comparable_name(result.home_name), comparable_name(result.away_name)) != (
-        comparable_name(game["home"]), comparable_name(game["away"])
-    ):
-        return {"status": "teams"}
+    for side, actual in (("home", result.home_name), ("away", result.away_name)):
+        pair = comparable_name(game[side]), comparable_name(actual)
+        if pair[0] == pair[1]:
+            continue
+        alternate = RIVAL_NAMES.get(game["id"])
+        if side == game["side"] or not alternate or pair != tuple(map(comparable_name, alternate)):
+            return {"status": "teams"}
     if result.date.isoformat() != game["day"]:
         return {"status": "date"}
     if list(result.score) != game["score"]:
@@ -57,7 +68,10 @@ def inspect(client, game, url):
         return None if last and last["status"] == "missing" else base(game, status="missing")
     if not SOURCE.fullmatch(url) or ".." in url or re.search("%2[ef]", url, re.I):
         return base(game)
-    same = last and last["version"] == VERSION and last["link"] == hashlib.sha256(url.encode()).hexdigest()
+    # La v2 solo modifica la lectura de casos pendientes. Reutiliza PDF ya aceptados.
+    compatible = last and (last["version"] == VERSION or
+                           (VERSION == 2 and last["version"] == 1 and last["status"] in ("pdf","photo")))
+    same = compatible and last["link"] == hashlib.sha256(url.encode()).hexdigest()
     if not url.lower().endswith(".pdf"):
         return None if same and last["status"] == "photo" else base(game, url, "photo")
     headers = {}
@@ -89,7 +103,9 @@ def inspect(client, game, url):
         doc["hash"] = hashlib.sha256(raw).hexdigest()
         if same and last["hash"] == doc["hash"] and last["status"] != "unavailable":
             return doc | {"status": last["status"], "unchanged": True}
-        return doc | interpret(game, parse(bytes(raw)))
+        return doc | interpret(game, parse(bytes(raw), allow_unknown_starters=True, team_side=game['side']))
+    except ScannedSheet:
+        return doc | {"status": "scan"}
     except ActaError:
         return doc | {"status": "format"}
     except Exception:
