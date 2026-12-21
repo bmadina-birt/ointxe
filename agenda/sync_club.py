@@ -182,9 +182,32 @@ def basque_sheet(widget,game,candidates):
         return base(game,url,"missing")
     if [int(match[k]) for k in ("localScore","visitorScore")]!=game["score"]:
         return base(game,url,"score")
-    if recent(game,url):
+    if recent(game,url,4):
         return None
-    return base(game,url,"photo" if match.get("matchRecord") else "missing")
+    doc=base(game,url,"photo") | {"version":4}
+    if not match.get("matchRecord"):
+        return doc | {"status":"missing"}
+    try:
+        private_url=widget.image(match)
+        if not private_url:
+            return doc | {"status":"missing"}
+        raw=bytearray()
+        with widget.client.stream("GET", private_url, follow_redirects=False) as response:
+            response.raise_for_status()
+            for chunk in response.iter_bytes():
+                if len(raw)+len(chunk)>MAX_PDF_BYTES:
+                    return doc
+                raw.extend(chunk)
+        doc["hash"]=hashlib.sha256(raw).hexdigest()
+        previous=game.get("last")
+        if previous and previous["version"]==4 and previous["status"] in ("fvb","photo") and previous["hash"]==doc["hash"]:
+            return doc | {"status":previous["status"],"unchanged":True}
+        from .importers.printed import extract
+        return doc|extract(bytes(raw),game)
+    except httpx.HTTPError:
+        return doc | {"status":"unavailable"}
+    except (ValueError, OSError):
+        return doc
 
 
 def collect(client, games):
@@ -202,10 +225,19 @@ def collect(client, games):
                 for game in group_games:
                     yield base(game,status="missing")
                 continue
-            try:
-                widget=widget or basque.Basketbasko(client)
-                candidates=widget.group(stage)
-            except Exception:
+            candidates=None
+            for attempt in range(2):
+                try:
+                    widget=widget or basque.Basketbasko(client)
+                    candidates=widget.group(stage)
+                    break
+                except Exception as error:
+                    code=error.response.status_code if isinstance(error,httpx.HTTPStatusError) else type(error).__name__
+                    print("Basketbasko. Lectura de", "grupo" if widget else "competición",code)
+                    if code in (401,403) or attempt:
+                        break
+                    time.sleep(3)
+            if candidates is None:
                 for game in group_games:
                     yield base(game)
                 continue

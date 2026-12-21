@@ -34,6 +34,7 @@ export function reportData(body, calendar) {
   const players = body.players.map(input => {
     const name = String(input.name ?? '').trim().replace(/\s+/g,' ');
     const number = String(input.number ?? '').trim();
+    if (body.verified===true && /^#\d+$/.test(name) && !body.machine) throw Error('Comprueba los nombres leídos');
     if (!name || name.length>100 || !/^\d{1,3}$/.test(number)) throw Error('Falta el nombre o el dorsal');
     const key = name.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
     if (names.has(key) || numbers.has(number)) throw Error('Hay nombres o dorsales repetidos');

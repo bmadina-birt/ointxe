@@ -58,3 +58,10 @@ test('Tanto el proxy como el permiso de respaldo conservan el equipo seleccionad
   for(fails of [false,true])assert.deepEqual(await (await clubRequest(path)).json(),{team});
   await assert.rejects(clubRequest(path+'&all=1'));
 });
+
+test('La imagen leída queda fuera de las medias hasta su revisión',()=>{
+  const row=rowsFor(season,{team,reports:[{...sheet(a),origin:'fvb'}],checks:[]}).find(x=>x.g.id===a.id);
+  assert.equal(row.status,'proposal');
+  assert.deepEqual(selectedReports([row],false),[]);
+  assert.equal(selectedReports([{...row,status:'verified'}],true).length,1);
+});

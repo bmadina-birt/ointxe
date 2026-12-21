@@ -95,7 +95,7 @@ async function route(req) {
   try {body=JSON.parse(raw);} catch {return reply({},400);}
   let changes;
   const publicData=await calendar();
-  try {changes=reportData(body,publicData);} catch(e) {return reply({error:e.message},422);}
+  try {changes=reportData({...body,machine:false},publicData);} catch(e) {return reply({error:e.message},422);}
   const game=publicData.games.find(g=>g.id===body.id);
   const target=sheetTeam(game,publicData,body.team), key=sheetKey(game,target);
   changes.team=target;
