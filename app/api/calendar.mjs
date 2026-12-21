@@ -36,3 +36,25 @@ export function acceptsCalendar(old,data,now=Date.now()) {
   }
   return true;
 }
+
+// La federación puede retirar por completo una concentración escolar suspendida.
+// Recuperar solo el histórico sin tanteo. La validación posterior sigue exigiendo
+// todos los demás partidos y sus resultados publicados.
+export function retainSuspensions(old,data) {
+  if(!Array.isArray(data?.games)||!data.teams||!data.stages||!data.competitions||!data.updated)return data;
+  const ids=new Set(data.games.map(g=>g?.id));
+  for(const g of old.games){
+    if(ids.has(g.id)||g.status!=='suspended'||g.score||!g.stage.startsWith('gis-29-619-')||
+        g.day>=String(data.updated).slice(0,10)||!schoolSlot(old,g))continue;
+    const id=g.homeId||g.awayId,stage=old.stages[g.stage],team=old.teams[id];
+    data.stages[g.stage]??=stage;
+    data.competitions[stage.competition]??=old.competitions[stage.competition];
+    data.teams[id]??={...team,entries:[]};
+    const entries=data.teams[id].entries;
+    const entry=team.entries.find(e=>e.stage===g.stage);
+    if(entry&&!entries.some(e=>e.stage===g.stage))entries.push(entry);
+    data.games.push({...g,archived:true});
+  }
+  data.games.sort((a,b)=>String(a?.day).localeCompare(String(b?.day)));
+  return data;
+}

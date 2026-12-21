@@ -1,0 +1,48 @@
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+test('Panel privado en euskera, cambio entre los JMA, ficha y transcripción',async()=>{
+const data=JSON.parse(await readFile('dist/client/temporada.json','utf8'));
+const rows=data.games.filter(g=>g.score&&data.teams[g.homeId||g.awayId].pilot).map(g=>({id:g.id,revision:1,players:[{name:'Probako jokalaria',number:'9',played:true,points:g.score[g.homeId?0:1]}],verified:false,periods:[]}));
+const fake=()=>({addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},querySelectorAll:()=>[]});
+const nodes=new Map();
+const querySelector=key=>{if(!nodes.has(key))nodes.set(key,fake());return nodes.get(key);};
+const events={};
+const doc={querySelector,documentElement:{},addEventListener:(name,fn)=>{events[name]=fn}};
+const storage={getItem:k=>k==='oi-eu'?'true':null,setItem(){}};
+const mockFetch=async url=>{
+  if(url==='/api/perfil')return Response.json({editor:true});
+  if(url.startsWith('/api/actas?team=')){
+    const team=url.split('=')[1];
+    const games=data.games.filter(g=>g.score&&[g.homeId,g.awayId].includes(team));
+    const reports=data.teams[team].pilot?rows:games.slice(0,1).map(g=>({id:g.id,revision:1,players:[{name:'Beste jokalaria',number:'1',played:true,points:7}],verified:true,periods:[]}));
+    return Response.json({team,reports,totals:rows.concat(reports).map(({id})=>({id})),checks:[{id:games.at(-1).id,status:'photo'}]});
+  }
+  if(['/temporada.json','/api/agenda'].includes(url))return Response.json(data);
+  throw Error('URL inesperada');
+};
+const browser={history:{replaceState(a,b,value){browser.location.hash=value}},document:doc,window:fake(),location:{hash:'#estadisticas/actas',protocol:'http:'},navigator:{},localStorage:storage,fetch:mockFetch,Response,TextEncoder,AbortController,setTimeout,clearTimeout,console};
+const click=(a,id)=>events.click({target:{closest:s=>s==='[data-a]'?{dataset:{a,id}}:null}});
+runInNewContext(await readFile('dist/client/club.js','utf8'),browser,{filename:'club.js'});
+await new Promise(resolve=>setTimeout(resolve,80));
+let html=querySelector('#main').innerHTML;
+assert.ok(html.includes('14 / 14 partida')&&html.includes('Jokalarien puntuak')&&html.includes('Probako jokalaria'));
+assert.equal((html.match(/class="reportRow"/g)||[]).length,14);
+await click('player','probako jokalaria');
+const detail=querySelector('#detail');
+assert.ok(detail.open&&detail.innerHTML.includes('775 PTU'));
+assert.equal((detail.innerHTML.match(/class="statBar"/g)||[]).length,14);
+await click('edit',rows[0].id);
+assert.ok(detail.innerHTML.includes('Akta ·')&&detail.innerHTML.includes('Gorde'));
+detail.close();
+events.change({target:{id:'sheetTeam',value:'gisaski-29-618-747'}});
+await new Promise(resolve=>setTimeout(resolve,80));
+html=querySelector('#main').innerHTML;
+assert.ok(html.includes('Beste jokalaria')&&!html.includes('Probako jokalaria'));
+assert.ok(html.includes('Argazkia · Transkribatu'));
+await click('sheetFilter','photo');
+assert.equal((querySelector('#main').innerHTML.match(/class="reportRow"/g)||[]).length,1);
+await click('player','beste jokalaria');
+assert.ok(detail.innerHTML.includes('7 PTU')&&!detail.innerHTML.includes('775 PTU'));
+});

@@ -21,7 +21,7 @@ npm run dev
 | Interfaz instalable | Navegador | Agenda, perfiles, partidos, resultados, clasificaciones, estadísticas y favoritos |
 | Worker de la aplicación | Cloudflare a través de Sites | Entrega la copia de partida, solicita actualizaciones y controla el acceso a la zona privada |
 | API del club | Neon Functions, Node 24, Frankfurt | Lee la agenda, recibe actualizaciones del flujo autorizado y valida la edición de actas |
-| Base de datos | PostgreSQL 17 en Neon, base `ointxe` | `club_calendar` conserva la última temporada publicada y `club_reports` las actas del piloto con revisión y control de versiones |
+| Base de datos | PostgreSQL 17 en Neon, base `ointxe` | `club_calendar` conserva la última temporada publicada y `club_reports` las fichas de Ointxe con revisión y versiones. `club_sheet_checks` conserva el estado de cada importación |
 | Importadores | Python 3.12 y Django 5.2 | Leen páginas federativas, validan los datos y generan la copia colectiva. El lector de actas se ejecuta en un entorno privado |
 | Actualización | GitHub Actions | Regenera la agenda con una base efímera y envía el JSON colectivo con una credencial OIDC de corta duración |
 
@@ -73,7 +73,7 @@ python manage.py exportar_club
 
 El fichero inicial de Django conserva la foto histórica de noviembre. La última orden genera `app/public/temporada.json` a partir de la base de trabajo. Evita sustituir la copia de diciembre por una inicialización sin sincronizar.
 
-## Actas y estadísticas del piloto
+## Actas del piloto local de Django
 
 Una cuenta con permiso puede importar un PDF desde la ficha de un partido finalizado de Django. El lector comprueba equipos, fecha, tanteo y parciales. Guarda puntos, libres anotados, canastas de dos y triples, faltas, participación y titularidad cuando el acta permite leerlos. Las actas escaneadas o manuscritas se pueden transcribir desde Gestión. Las fichas importadas quedan pendientes de revisión.
 
@@ -87,7 +87,14 @@ El segundo comando revisa los partidos del piloto con enlace a acta. Estos enlac
 La agenda estática publica datos colectivos de partidos, equipos y competiciones. Los documentos originales, sus enlaces, licencias, firmas y estadísticas nominales se gestionan en el entorno privado. El PDF se usa durante la importación y las estadísticas nominales solo son visibles con permiso de consulta.
 
 
-En la aplicación, la pestaña **Estadísticas → Jugadoras y actas** permite al propietario consultar los acumulados de Oro, ordenar las columnas, abrir la evolución de cada jugadora y revisar cada partido. El piloto incluye 10 actas digitales y 4 manuscritas. Todas entran como borradores. El selector de revisadas permite excluirlas hasta que se contrasten con los originales. Las notas de los borradores indican ambigüedades en los parciales. El guion indica dato desconocido. Una jugadora que no participó no suma un partido.
+## Actas y estadísticas en la web privada
+
+En **Estadísticas → Jugadores y actas** o en la pestaña **Actas** de un equipo, elige una de las plantillas de Sénior, Júnior y Cadete de Gipuzkoa. El grupo y la categoría distinguen equipos con nombres similares. Cada opción indica cuántas actas se han guardado sobre el total de partidos con resultado. El botón de recarga vuelve a consultar Neon. Se mantienen los 10 PDF y las 4 transcripciones de Cadete Oro.
+
+- La tabla y el perfil individual se calculan solo con las fichas del equipo elegido. La cobertura indica cuántos partidos se han incluido. El filtro **Solo revisadas** excluye los borradores. Un partido pendiente no añade un cero a una media.
+- Los filtros del listado diferencian fichas revisadas, borradores, fotos por transcribir e incidencias. Abre un partido para contrastar el original, introducir o cambiar los datos de Ointxe y marcar la revisión. Si otra persona ha modificado la ficha, recarga antes de editar.
+- Una discrepancia de equipo, fecha, parciales o resultado exige comprobación. La clasificación siempre usa el resultado oficial. Una rectificación posterior de una ficha protegida se indica como incidencia y queda fuera de los acumulados hasta resolverla. Si el acta y el tanteo oficial difieren, no fuerces anotaciones para cuadrarlos.
+- Se incluyen los equipos con marcador en la competición territorial 618, temporada 29. Infantil y Mini requieren otros lectores. Las competiciones vascas y FEB necesitan conectores propios. Los derbis con dos equipos del club requieren dos fichas por partido y se dejan fuera de esta importación.
 
 La agregación utiliza el nombre normalizado, independiente del dorsal. Cuando hay dos grafías distintas se corrige el nombre en cada acta. Si hubiera homónimas, hay que desambiguarlas antes de validar los acumulados. Los tiros son aciertos. La aplicación no deduce minutos, porcentajes de tiro, asistencias o rebotes de las actas de cantera.
 
@@ -95,8 +102,8 @@ La agregación utiliza el nombre normalizado, independiente del dorsal. Cuando h
 
 1. El esquema mínimo para la API está en `app/api/schema.sql`. La función `club` recibe `DATABASE_URL` del proveedor y su propia clave de servicio `CLUB_API_KEY` como secreto. El código de la función está en `app/api/index.mjs`. Se empaqueta con `npx esbuild api/index.mjs --bundle --platform=node --format=esm --minify --target=node24 --outfile=dist/api/index.mjs` desde `app` y se despliega ese módulo como `index.mjs` en la raíz del ZIP. La ruta `GET /health` comprueba la lectura de la temporada. La conexión de PostgreSQL permanece en Neon.
 2. El Worker se compila con `npm run build`. El sitio utiliza `dist/server/index.js` y los secretos de ejecución `CLUB_API_KEY`, `CLUB_TRANSFER_KEY` y `CLUB_EDITOR_EMAIL`. El Worker usa la identidad de Sites. Para desplegarlo en una cuenta de Cloudflare independiente hay que sustituir esa verificación por la de un proveedor de identidad de confianza antes de activar las rutas privadas.
-3. [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml) está programado los sábados y domingos a las 21:37, y los lunes, miércoles y viernes a las 18:17 (hora de Madrid). Puede lanzarse manualmente en main. La publicación valida la firma de GitHub, la audiencia, el repositorio, la rama y la ruta del flujo. Una respuesta incompleta o más antigua conserva la edición anterior en Neon. No se descargan actas en el flujo público.
-4. El navegador presenta los datos empaquetados y busca en segundo plano una versión más reciente. Solo guarda la copia colectiva y preferencias. La actualización de datos es independiente de los despliegues de código. La gestión Django local y el editor web tienen almacenes distintos. Las revisiones web se guardan en Neon. La carga automática de nuevas actas al editor y los permisos para más cuentas se mantienen separados del calendario público.
+3. [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml) está programado los sábados y domingos a las 21:37, y los lunes, miércoles y viernes a las 18:17 (hora de Madrid). Puede lanzarse manualmente en main. La publicación valida la firma de GitHub, la audiencia, el repositorio, la rama y la ruta del flujo. Una respuesta incompleta o más antigua conserva la edición anterior en Neon. El trabajo de agenda solo exporta datos colectivos. Las concentraciones de escuelas retiradas después de suspenderse quedan como histórico y fuera de las incidencias de resultados.
+4. El navegador presenta los datos empaquetados y busca en segundo plano una versión más reciente. Solo guarda la copia colectiva y preferencias. La actualización de datos es independiente de los despliegues de código. La gestión Django local y el editor web tienen almacenes distintos. Las revisiones web se guardan en Neon. La gestión de las actas requiere la cuenta editora.
 
 ### Frecuencia y correcciones
 
@@ -105,6 +112,16 @@ La importación colectiva se ejecuta en GitHub Actions con el ejecutor estándar
 El navegador comprueba si hay novedades al abrir o volver a la app. Reutiliza una consulta correcta durante 30 minutos y no consulta periódicamente mientras está abierta. El Worker puede reutilizar la agenda colectiva durante 10 minutos en el centro de datos. El botón del pie comprueba la última copia de Neon omitiendo ambas esperas. No inicia una nueva descarga federativa. El perfil y las actas quedan fuera de ambas cachés.
 
 La clasificación y el balance usan el resultado publicado por la federación. Si el tanteo final de un acta contrastada es distinto, la ficha muestra también ese tanteo. Las revisiones colectivas se añaden a `app/scoreboard.mjs` por identificador, equipos, fecha y fase. Si ambos marcadores vuelven a coincidir, la indicación desaparece. Nunca se deducen sanciones de un 20–0 ni se publican observaciones arbitrales, enlaces a actas o datos personales. Los partidos de competición ya pasados sin resultado y las suspensiones se agrupan en Resultados. Las jornadas de escuelas sin tanteo siguen en la agenda.
+
+### Importación incremental
+
+El trabajo `actas` de `.github/workflows/agenda.yml` usa las mismas cinco ejecuciones. Tras la publicación, toma el calendario validado en Neon. Si se rechaza una actualización, conserva la última agenda válida. Para comprobarla bajo demanda, ejecuta el flujo en main. Si solo falla el lector, reintenta los trabajos fallidos en GitHub Actions.
+
+El código del lector es público. El trabajo se ejecuta en una máquina Linux efímera independiente, sin cachés ni artefactos de actas. Usa una identidad temporal OIDC con audiencia `ointxe-sheets` para pedir el plan y enviar lotes de hasta ocho fichas. El plan solo incluye datos colectivos y validadores técnicos. La salida se limita a recuentos. No se incluyen credenciales permanentes, actas, nombres ni URLs de documentos en Git o los registros.
+
+El proceso consulta los enlaces de cada grupo y descarga en memoria PDF de hasta 8 MB del servidor federativo permitido. Los documentos recientes se revalidan tras 16 horas y los de más de diez días tras siete días, o antes si cambian el enlace, el contexto del partido o la versión del lector. Se aprovechan los validadores HTTP y la huella del contenido. Una fotografía queda para transcripción. Los errores de transporte se reintentan en la siguiente pasada. Al modificar la interpretación de la plantilla, incrementa `VERSION` en `agenda/sync_club.py` para volver a procesar los PDF.
+
+Neon valida los datos, guarda solo las líneas de Ointxe y protege las transcripciones, los registros del piloto y las ediciones manuales. Un cambio solo reemplaza un borrador creado automáticamente y sin editar. Antes del primer despliegue aplica `app/api/schema.sql`, publica la función y verifica el trabajo con los recuentos de la zona privada.
 
 ### Conexión de las actas
 

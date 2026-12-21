@@ -11,7 +11,7 @@ export function differentScore(g) {
 }
 
 export const schoolMeeting=g=>g.stage.startsWith('gis-29-619-');
-export const unresolved=(g,today)=>!g.score && g.day<today && (!schoolMeeting(g)||['suspended','postponed','cancelled'].includes(g.status));
+export const unresolved=(g,today)=>!g.archived && !g.score && g.day<today && (!schoolMeeting(g)||['suspended','postponed','cancelled'].includes(g.status));
 
 export function shouldCheck(lastCheck,version,now=Date.now()) {
   const age=now-lastCheck?.at;

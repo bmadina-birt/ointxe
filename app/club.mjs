@@ -7,6 +7,7 @@ import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from '
 import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.mjs';
 import {clubRequest} from './requests.mjs';
 import {reportData} from './api/report.mjs';
+import {coverage,rowsFor,selectedReports} from './sheets.mjs';
 
 const $=q=>document.querySelector(q);
 const main=$('#main'), modal=$('#detail');
@@ -27,7 +28,7 @@ const simple=d=>fmt(d,{day:'2-digit',month:'2-digit'});
 const now=madrid();
 let week=monday(now),day='',calendar=false,resultWeek='',query='',group='',place='',fav=false;
 let opponent='',statsTab='club',teamTab='calendario',leader='smartlog-lf2-2026',stageChoice='',rankSort='points',reviewed=false;
-let data,ids,lf,pilot,games,reports=null,loadingReports=false,reportError='',selectedGame,editing,shown=[],toastTimer,matchReturn;
+let data,ids,lf,pilot,games,eligible,loadingReports=false,reportError='',selectedGame,editing,shown=[],toastTimer,matchReturn;
 const favGame=g=>stars.has(g.homeId)||stars.has(g.awayId);
 const sections=()=>[['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn]];
 const routes=()=>location.hash.slice(1).split('/');
@@ -275,7 +276,7 @@ function teamView(id) {
   return `<a href="#equipos" class="back">${I(ArrowLeft,16)} ${t('Todos los equipos','Talde guztiak')}</a>`+
     hero(title(team(id).name),esc(cat(id)),'taldea',favBtn(id)+iconBtn('ics',CalendarPlus,t('Calendario del equipo','Taldearen egutegia'),'ghost'))+
     `<div class="summaryLine">${stat}</div>
-    ${tabs([['calendario',t('Partidos','Partidak')],['tabla',t('Clasificación','Sailkapena')],['formato',t('Competición','Lehiaketa')],...(id===pilot&&editor?[['actas',t('Actas','Aktak')]]:[])],teamTab,'teamTab')}
+    ${tabs([['calendario',t('Partidos','Partidak')],['tabla',t('Clasificación','Sailkapena')],['formato',t('Competición','Lehiaketa')],...(eligible.has(id)&&editor?[['actas',t('Actas','Aktak')]]:[])],teamTab,'teamTab')}
     <div class="columns"><div class="primary">
     ${teamTab==='tabla'?tablePanel(id,e):teamTab==='formato'?rules(id,e):`${shown.length?grouped(shown):''}<div class="bar"><h2>${t('Partidos anteriores','Aurreko partidak')}</h2></div>${grouped(all.filter(g=>!upcoming(g)),true)}`}</div>
     <aside>${teamTab==='tabla'?rules(id,e):miniTable(id)}${teamTab==='calendario'?rules(id,e):featured(shown[0]||all.at(-1))}</aside></div>`;
@@ -289,57 +290,123 @@ function clubStats() {
     <div class="scroll"><table class="clubStats"><thead><tr><th>${t('Equipo','Taldea')}</th><th>${t('PJ','J')}</th><th>${t('G','I')}</th><th>${t('P','G')}</th><th>${t('PF','AP')}</th><th>${t('PC','KP')}</th><th>${t('Últimos 5','Azken 5ak')}</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td><a href="#equipo/${r.id}"><b>${esc(title(team(r.id).name))}</b><small>${esc(cat(r.id))}</small></a></td><td>${r.n}</td><td>${r.won}</td><td>${r.lost}</td><td>${average(r.pf,r.n)}</td><td>${average(r.pa,r.n)}</td><td><span class="dots">${recent(r.form)}</span></td></tr>`).join('')}</tbody></table></div></section>`;
 }
-async function loadReports() {
-  if(loadingReports)return;
-  loadingReports=true;
-  reportError='';
-  try {
-    const r=await clubRequest('/api/actas');
-    if([401,403].includes(r.status)){reports=null;reportError='access';return;}
-    if(!r.ok)throw Error();
-    const rows=await r.json();
-    if(!Array.isArray(rows)||!rows.every(r=>Array.isArray(r.players)))throw Error();
-    reports=rows;
-  } catch {reportError='retry';}
-  finally {
-    loadingReports=false;
-    if(routes()[0]==='estadisticas'&&statsTab==='actas') render();
+let board=null,sheetChoice='',listFilter='all',requestNumber=0;
+function resetBoard(){
+  ++requestNumber;
+  board=null;loadingReports=false;reportError='';editing=null;
+}
+function chooseTeam(id){
+  const next=eligible.has(id)?id:pilot;
+  if(next!==sheetChoice){
+    resetBoard();
+    sheetChoice=next;
+    listFilter='all';
+    reviewed=false;
   }
+}
+async function loadReports() {
+  if(loadingReports||!editor)return;
+  loadingReports=true;
+  const request=++requestNumber;
+  const target=sheetChoice;
+  try {
+    const r=await clubRequest('/api/actas?team='+target);
+    if(request!==requestNumber)return;
+    if([401,403].includes(r.status)){reportError='access';return;}
+    if(!r.ok)throw Error();
+    const result=await r.json();
+    if(result.team!==target||!Array.isArray(result.checks)||!Array.isArray(result.totals)
+        ||!Array.isArray(result.reports)||!result.reports.every(sheet=>Array.isArray(sheet.players)))throw Error();
+    if(request===requestNumber)board={...result,fetched:Date.now()};
+  } catch {if(request===requestNumber)reportError='retry';}
+  finally {
+    if(request===requestNumber){
+      loadingReports=false;
+      if(routes()[0]==='estadisticas'&&statsTab==='actas'&&!modal.open)render();
+    }
+  }
+}
+
+function sheetSelector(){
+  const counts=coverage(data,board?.totals);
+  const teams=ids.filter(id=>counts.has(id));
+  const options=teams.map(id=>{
+    const row=counts.get(id);
+    return `<option value="${esc(id)}" ${id===sheetChoice?'selected':''}>${esc(label(id))}${board?' · '+row.saved+'/'+row.games:''}</option>`;
+  }).join('');
+  const totals=[...counts.values()].reduce((acc,r)=>[acc[0]+r.saved,acc[1]+r.games],[0,0]);
+  return `<section class="panel sheetPicker">
+    <div class="sheetTools"><label class="picker">${I(Users,18)}<select id="sheetTeam" aria-label="${t('Equipo de las actas','Akten taldea')}">${options}</select>${I(ChevronDown,17)}</label>
+    ${iconBtn('reports',RefreshCw,t('Actualizar actas','Eguneratu aktak'),'square',loadingReports?'disabled':'')}</div>
+    <div class="clubSheets">${I(LockKeyhole,15)} ${t('Club','Kluba')} · ${teams.length} ${t('equipos','talde')}${board?' · '+totals.join('/')+' '+t('actas guardadas','akta gordeta'):''}</div>
+    </section>`;
+}
+
+const states=()=>({
+  all:t('Partidos','Partidak'),verified:t('Revisadas','Berrikusiak'),draft:t('Borradores','Zirriborroak'),
+  photo:t('Por transcribir','Transkribatzeko'),pending:t('Incidencias','Gorabeherak')
+});
+const reason=entry=>{
+  if(entry.status==='changed')return t('Acta modificada','Akta aldatuta');
+  if(entry.status==='verified')return t('Revisada','Berrikusita');
+  if(entry.status==='draft')return (entry.report.origin==='manual'?t('Manual','Eskuz'):'PDF')+' · '+t('Revisar','Berrikusi');
+  if(entry.status==='photo')return t('Foto · Transcribir','Argazkia · Transkribatu');
+  return ({
+    date:t('Fecha distinta','Beste data bat'),teams:t('Revisar equipos','Egiaztatu taldeak'),
+    score:t('Marcador distinto','Emaitza desberdina'),missing:t('Sin acta','Aktarik gabe'),
+    unavailable:t('Reintento pendiente','Berriro saiatzeko'),
+    format:t('Revisar PDF','Egiaztatu PDFa'),invalid:t('Revisar datos','Egiaztatu datuak')
+  })[entry.check?.status]||t('Pendiente de consulta','Kontsultatzeke');
+};
+const rowState=entry=>entry.status==='changed'?'pending':entry.status;
+function sheetList(rows) {
+  const names=states(),shownRows=rows.filter(r=>listFilter==='all'||rowState(r)===listFilter);
+  const filters=Object.entries(names).map(([k,name])=>{
+    const count=k==='all'?rows.length:rows.filter(r=>rowState(r)===k).length;
+    return `<button type="button" aria-pressed="${listFilter===k}" data-a="sheetFilter" data-id="${k}"><b>${count}</b>${name}</button>`;
+  }).join('');
+  return `<section class="panel sheetsList">
+    <div class="tableHead"><h2>${t('Actas del equipo','Taldearen aktak')}</h2></div>
+    <div class="sheetFilters" role="group" aria-label="${t('Filtrar actas','Iragazi aktak')}">${filters}</div>
+    ${shownRows.length?shownRows.map(r=>{
+      const g=r.g;
+      return `<button class="reportRow" data-a="edit" data-id="${esc(g.id)}"><b>${simple(g.day)}</b>
+        <span>${esc(title(g.home))} <strong>${g.score.join(' – ')}</strong> ${esc(title(g.away))}</span>
+        <small class="sheet-${rowState(r)}">${reason(r)}</small>${I(ChevronRight,17)}</button>`;
+    }).join(''):`<p class="sheetNone">${t('No hay partidos en este estado.','Ez dago egoera horretan dagoen partidarik.')}</p>`}
+  </section>`;
 }
 const statTitles=()=>eu
   ? {pj:'J',points:'PTU',avg:'PTU/J',max:'Geh.',free_throws:'JL',twos:'2ko',threes:'3ko',fouls:'F',started:'5eko'}
   : {pj:'PJ',points:'PTS',avg:'PTS/PJ',max:'Máx.',free_throws:'TL',twos:'T2',threes:'T3',fouls:'FP',started:'5i'};
 const statHead=keys=>keys.split(' ').map(k=>'<th>'+statTitles()[k]+'</th>').join('');
 function playerBoard() {
-  if(!reports){
-    if(reportError)return empt(reportError==='access'
+  chooseTeam(routes()[2]||sheetChoice);
+  const selector=sheetSelector();
+  if(!board){
+    if(reportError)return selector+empt(reportError==='access'
       ?t('Abre la aplicación con la cuenta autorizada para consultar las actas.','Ireki aplikazioa baimendutako kontuarekin aktak ikusteko.')
       :t('No se han podido consultar las actas.','Ezin izan dira aktak eskuratu.'),`<button class="btn" data-a="reports">${t('Reintentar','Saiatu berriro')}</button>`);
     loadReports();
-    return `<div class="loading">${t('Consultando actas…','Aktak kargatzen…')}</div>`;
+    return selector+`<div class="loading">${t('Consultando actas…','Aktak kargatzen…')}</div>`;
   }
-  const finals=teamGames(pilot).filter(g=>g.score).reverse(),valid=reports.filter(r=>!reviewed||r.verified);
+  const rows=rowsFor(data,board),valid=selectedReports(rows,reviewed);
   const roster=playerStats(valid).sort((a,b)=>(b[rankSort]??b.known[rankSort]?.sum??-1)-(a[rankSort]??a.known[rankSort]?.sum??-1));
   const total=(p,k)=>k==='avg'?p.avg.toFixed(1).replace('.',','):p[k]??(p.known[k]?p.known[k].sum+'*':'–');
   const titles=statTitles();
-  return `<div class="summaryLine">${I(LockKeyhole,16)} ${esc(label(pilot))} <em>·</em> ${reports.length} / ${finals.length} ${t('actas','akta')}</div>
-  <div class="panel tableBox"><div class="tableHead"><h2>${t('Anotación por jugadora','Jokalarien puntuak')}</h2>
+  return selector+`<div class="panel tableBox sheetRoster"><div class="tableHead"><h2>${t('Anotación individual','Jokalarien puntuak')}</h2>
   <label class="check"><input type="checkbox" id="reviewed" ${reviewed?'checked':''}>${t('Solo revisadas','Berrikusiak soilik')}</label></div>
-  <p>${valid.some(r=>!r.verified)?t('Datos provisionales. Incluyen actas pendientes de revisión.','Behin-behineko datuak. Berrikusi gabeko aktak ere badira.')+' ':''}${t('Agrupadas por nombre. Los tiros son aciertos. El asterisco indica un total parcial y el guion un dato desconocido.','Izenaren arabera elkartuta. Saskiratzeak soilik. Izartxoa batuketa partziala da eta marra datu ezezaguna.')}</p>
-  ${!valid.length?empt(t('Aún no hay actas revisadas','Oraindik ez dago akta berrikusirik')):`<div class="scroll"><table class="roster"><thead><tr><th>${t('Jugadora','Jokalaria')}</th>${Object.entries(titles).map(([k,label])=>`<th><button data-a="sort" data-id="${k}" class="${rankSort===k?'accent':''}">${label}${rankSort===k?' ↓':''}</button></th>`).join('')}</tr></thead>
+  <p><span class="sheetCategory">${esc(cat(sheetChoice))}</span><b>${valid.length} / ${rows.length} ${t('partidos incluidos','partida kontuan hartuta')}.</b>
+  ${valid.some(r=>!r.verified)?t('Datos provisionales.','Behin-behineko datuak.'):''}
+  ${t('Se agrupan por nombre dentro del equipo. Los tiros son aciertos. El asterisco indica un total parcial y el guion un dato desconocido.','Talde barruan izenaren arabera elkartuta. Saskiratzeak soilik. Izartxoa batuketa partziala da eta marra datu ezezaguna.')}</p>
+  ${!valid.length?`<p>${reviewed?t('Aún no hay actas revisadas.','Oraindik ez dago akta berrikusirik.'):t('Todavía no hay actas con datos para este equipo.','Talde honen aktetan ez dago daturik oraindik.')}</p>`:`<div class="scroll"><table class="roster"><thead><tr><th>${t('Jugador/a','Jokalaria')}</th>${Object.entries(titles).map(([k,label])=>`<th><button data-a="sort" data-id="${k}" class="${rankSort===k?'accent':''}">${label}${rankSort===k?' ↓':''}</button></th>`).join('')}</tr></thead>
   <tbody>${roster.map(p=>`<tr><td><button class="textlink" data-a="player" data-id="${esc(norm(p.name))}">${esc(p.name)} ${I(ChevronRight,14)}</button></td>${Object.keys(titles).map(k=>`<td class="${rankSort===k?'accent':''}">${total(p,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}</div>
-  <div class="bar"><h2>${t('Actas del equipo','Taldearen aktak')}</h2></div>
-  <div class="games">${finals.map(g=>{
-    const report=reports.find(r=>r.id===g.id);
-    return `<button class="reportRow" data-a="edit" data-id="${g.id}"><b>${simple(g.day)}</b>
-    <span>${esc(title(g.home))} <strong>${g.score.join(' – ')}</strong> ${esc(title(g.away))}</span>
-    <small>${report?(report.verified?t('Revisada','Berrikusita'):report.origin==='manual'?t('Manuscrita · Revisar','Eskuz · Berrikusi'):t('PDF · Revisar','PDF · Berrikusi')):t('Transcribir','Transkribatu')}</small>${I(ChevronRight,17)}</button>`;
-  }).join('')}</div>`;
+  ${sheetList(rows)}`;
 }
 function statistics() {
   const count=games.filter(g=>g.score).length;
   return hero(t('Estadísticas','Estatistikak'),`${I(ChartColumnIncreasing)} ${count} ${t('partidos con resultado','partida emaitzarekin')}`,'teknika')+
-  tabs([['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')],...(editor?[['actas',t('Jugadoras y actas','Jokalariak eta aktak')]]:[])],statsTab,'statsTab')+
+  tabs([['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')],...(editor?[['actas',t('Jugadores y actas','Jokalariak eta aktak')]]:[])],statsTab,'statsTab')+
   (statsTab==='actas'&&editor?playerBoard():statsTab==='lf2'?compareLF2():clubStats());
 }
 const checkOptions=(name,value)=>`<select name="${name}" aria-label="${name==='started'?t('Titular','Hasierako bostekoa'):t('Jugó','Jokatu du')}">${[['','–'],['1',t('Sí','Bai')],['0',t('No','Ez')]].map(([k,v])=>`<option value="${k}" ${(value==null?'':value?'1':'0')===k?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -352,24 +419,29 @@ function playerRow(p={}) {
     <td>${iconBtn('remove',Trash2,t('Quitar fila','Kendu errenkada'),'bare','type="button"')}</td></tr>`;
 }
 function totals() {
-  const g=games.find(g=>g.id===editing.id),total=points(g,pilot)[0];
+  const g=games.find(g=>g.id===editing.id),total=points(g,sheetChoice)[0];
   const sum=[...modal.querySelectorAll('[name="points"]')].reduce((s,i)=>s+(+i.value||0),0);
   $('#points').textContent=sum+' / '+total+' '+t('puntos','puntu');
   $('#points').className=sum===total?'good':'';
 }
 function edit(id) {
   const g=games.find(g=>g.id===id);
-  editing=reports.find(r=>r.id===id)||{id,revision:0,players:[{}]};
+  const entry=board&&rowsFor(data,board).find(r=>r.g.id===id);
+  if(!entry||!editor)return;
+  editing=entry.report||{id,revision:0,players:[{}]};
+  const source=entry.check?.source||editing.source;
+  const target=sheetChoice;
   const periods=editing.periods?.map((row,i)=>`<b>${i+1}${t("º",".")}</b> ${row.join(' – ')}`).join(' &nbsp; ');
   modal.className='wideModal';
   modal.innerHTML=`<form id="report"><div class="bar"><h2>${t('Acta','Akta')} · ${simple(g.day)}</h2>${iconBtn('close',X,t('Cerrar','Itxi'),'square','type="button"')}</div>
   <h3>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h3>
-  ${editing.source?.startsWith('https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/')?link(editing.source,t('Consultar acta original','Ikusi jatorrizko akta')):''}
+  ${source?.startsWith('https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/')?link(source,t('Consultar acta original','Ikusi jatorrizko akta')):''}
+  ${['pending','changed'].includes(entry.status)?`<p class="note">${reason(entry)} · ${t('Contrasta el documento antes de guardar.','Gorde aurretik, alderatu jatorrizko dokumentuarekin.')}</p>`:''}
   ${editing.note&&!editing.verified?`<p class="note">${esc(reviewNote(editing.note,eu))}</p>`:''}
   ${periods?`<p>${periods}</p>`:''}
-  <p>${t('Solo jugadoras de Ointxe. Deja en blanco las cifras desconocidas. Si un nombre cambia entre actas, unifica la grafía para sumar sus partidos.','Ointxeko jokalariak soilik. Utzi hutsik datu ezezagunak. Erabili izen bera akta guztietan.')}</p>
+  <p>${t('Solo integrantes de este equipo. Deja en blanco las cifras desconocidas. Si un nombre cambia entre actas, unifica la grafía para sumar sus partidos.','Talde honetako jokalariak soilik. Utzi hutsik datu ezezagunak. Erabili izen bera akta guztietan.')}</p>
   <div class="scroll"><table class="edit"><thead><tr><th>#</th><th>${t('Nombre','Izena')}</th><th>${t('Jugó','Jokatu')}</th>${statHead('started points free_throws twos threes fouls')}<th></th></tr></thead><tbody id="lines">${editing.players.map(playerRow).join('')}</tbody></table></div>
-  <div class="bar"><button type="button" class="textlink" data-a="add">${I(Plus,17)} ${t('Jugadora','Jokalaria')}</button><b id="points"></b></div>
+  <div class="bar"><button type="button" class="textlink" data-a="add">${I(Plus,17)} ${t('Jugador/a','Jokalaria')}</button><b id="points"></b></div>
   <p role="alert" id="error"></p>
   <div class="bar"><label class="check"><input type="checkbox" name="verified" ${editing.verified?'checked':''}> ${t('Revisada con el original','Jatorrizkoarekin alderatuta')}</label>
   <button class="btn" type="submit">${I(Save,17)} ${t('Guardar','Gorde')}</button></div></form>`;
@@ -383,12 +455,14 @@ function edit(id) {
     try {
       const players=[...$('#lines').rows].map(row=>Object.fromEntries([...row.querySelectorAll('input,select')].map(e=>[e.name,
         ['name','number'].includes(e.name)?e.value:e.value===''?null:e.tagName==='SELECT'?e.value==='1':Number(e.value)])));
-      const body={id,revision:editing.revision,players,verified:$('#report').elements.verified.checked};
+      const body={id,team:target,revision:editing.revision,players,verified:$('#report').elements.verified.checked};
       reportData(body,data);
       const response=await clubRequest('/api/actas',JSON.stringify(body));
       const value=await response.json();
       if(!response.ok)throw Error(value.error);
-      reports=reports.filter(r=>r.id!==id).concat(value);
+      if(board?.team!==target)return;
+      board.reports=board.reports.filter(r=>r.id!==id).concat(value);
+      board.totals=board.totals.filter(r=>r.id!==id).concat({id});
       modal.close();
       render();
       notify(t('Acta guardada','Akta gordeta'));
@@ -454,6 +528,7 @@ function render(navigate=false) {
     }
     if(page!==lastPage)calendar=false;
   }
+  if((board||loadingReports)&&(page!=='estadisticas'||statsTab!=='actas'))resetBoard();
   lastPage=page;
   activeRoute=location.hash;
   layout(page);
@@ -501,6 +576,11 @@ document.addEventListener('change',e=>{
     case 'place':place=value;break;
     case 'group':group=value;break;
     case 'resultWeek':resultWeek=value;break;
+    case 'sheetTeam':
+      if(!eligible.has(value))return;
+      chooseTeam(value);
+      history.replaceState(null,'','#estadisticas/actas/'+value);
+      break;
     case 'reviewed':reviewed=checked;break;
     case 'opponent':opponent=value;break;
     default:return;
@@ -545,15 +625,19 @@ document.addEventListener('click',async e=>{
     case 'ics':return download(shown);
     case 'matchIcs':return download([selectedGame]);
     case 'close':return modal.close();
-    case 'teamTab':if(tab==='actas'){location.hash='estadisticas/actas';return;}teamTab=tab;break;
-    case 'statsTab':statsTab=tab;history.replaceState(null,'','#estadisticas/'+tab);break;
+    case 'teamTab':if(tab==='actas'){location.hash='estadisticas/actas/'+routes()[1];return;}teamTab=tab;break;
+    case 'statsTab':
+      statsTab=tab;
+      history.replaceState(null,'','#estadisticas/'+tab+(tab==='actas'&&sheetChoice?'/'+sheetChoice:''));
+      break;
     case 'expand':{
       const open=b.closest('.tableBox').querySelector('.fullTable').classList.toggle('expanded');
       b.setAttribute('aria-expanded',String(open));
       b.textContent=open?t('Menos columnas','Zutabe gutxiago'):t('Más columnas','Zutabe gehiago');
       return;
     }
-    case 'reports':reportError='';break;
+    case 'reports':resetBoard();break;
+    case 'sheetFilter':listFilter=id;break;
     case 'player':return profile(id);
     case 'edit':return edit(id);
     case 'add':$('#lines').insertAdjacentHTML('beforeend',playerRow());return totals();
@@ -569,6 +653,8 @@ function apply(snapshot) {
   ids=Object.keys(data.teams);
   lf=ids.find(id=>id.startsWith('smartlog-lf2'))||ids[0];
   pilot=ids.find(id=>team(id).pilot);
+  eligible=coverage(data);
+  if((board||loadingReports)&&!modal.open)resetBoard();
   ids.sort((a,b)=>(a===lf?-1:b===lf?1:order.indexOf(category(a))-order.indexOf(category(b))||label(a).localeCompare(label(b))));
   stars=new Set([...stars].filter(id=>ids.includes(id)));
   if(!ids.includes(leader))leader=lf;
@@ -615,7 +701,14 @@ async function boot() {
     if(editor&&!modal.open&&['estadisticas','equipo'].includes(lastPage)){if(routes()[1]==='actas')statsTab='actas';render();}
   }).catch(()=>{});
   refresh();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!modal.open)refresh();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&!modal.open){
+      refresh();
+      if(board&&lastPage==='estadisticas'&&statsTab==='actas'&&Date.now()-board.fetched>30*60*1000){
+        resetBoard();render();
+      }
+    }
+  });
   window.addEventListener('online',()=>refresh());
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
@@ -624,22 +717,23 @@ boot().catch(err=>{
   main.innerHTML=`<div class="empty">${t('No se pudo abrir la agenda.','Ezin izan da agenda ireki.')}<a class="btn" href="/">${t('Reintentar','Saiatu berriro')}</a></div>`;
 });
 function profile(id) {
-  const sheets=reports.filter(r=>!reviewed||r.verified);
+  if(!board)return;
+  const sheets=selectedReports(rowsFor(data,board),reviewed);
   const p=playerStats(sheets).find(row=>norm(row.name)===id);
   if(!p||!editor)return;
-  const lines=teamGames(pilot).map(g=>{
+  const lines=teamGames(sheetChoice).map(g=>{
     const report=sheets.find(r=>r.id===g.id);
     return {g,line:report?.players.find(row=>norm(row.name)===id)};
   }).filter(({line})=>line);
-  const chart=lines.map(({g,line})=>`<button class="statBar" data-a="edit" data-id="${g.id}" title="${simple(g.day)} · ${esc(title(g.homeId===pilot?g.away:g.home))}"><span>${line.played===false?'–':line.points}</span><i style="height:${Math.max(3,Math.round(line.points/Math.max(1,p.max)*115))}px"></i><small>${simple(g.day)}</small></button>`).join('');
+  const chart=lines.map(({g,line})=>`<button class="statBar" data-a="edit" data-id="${g.id}" title="${simple(g.day)} · ${esc(title(g.homeId===sheetChoice?g.away:g.home))}"><span>${line.played===false?'–':line.points}</span><i style="height:${Math.max(3,Math.round(line.points/Math.max(1,p.max)*115))}px"></i><small>${simple(g.day)}</small></button>`).join('');
   modal.className='wideModal';
-  modal.innerHTML=`<div class="bar"><span class="tag">${I(LockKeyhole,15)} JMA Ointxe · ${tr('Oro')}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
+  modal.innerHTML=`<div class="bar"><span class="tag">${I(LockKeyhole,15)} ${esc(label(sheetChoice))}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
     <h2>${esc(p.name)}</h2>
     <div class="summaryLine">${p.pj} ${statTitles().pj} <em>·</em> ${p.points} ${statTitles().points} <em>·</em> ${p.avg.toFixed(1).replace('.',',')} ${statTitles().avg} <em>·</em> ${t('Máximo','Gehienez')} ${p.max}</div>
     <div class="statBars">${chart}</div>
     <p>${t('Toca una barra para abrir el acta. Los dorsales pueden cambiar de un partido a otro.','Sakatu barra bat akta irekitzeko. Dortsalak aldatu egin daitezke partiden artean.')}</p>
     <div class="scroll"><table class="roster"><thead><tr><th>${t('Rival','Aurkaria')}</th><th>#</th>${statHead('points free_throws twos threes fouls started')}</tr></thead>
-    <tbody>${lines.reverse().map(({g,line})=>`<tr><td><button class="textlink" data-a="edit" data-id="${g.id}">${simple(g.day)} · ${esc(title(g.homeId===pilot?g.away:g.home))}</button></td><td>${esc(line.number)}</td><td>${line.points}</td><td>${line.free_throws??'–'}</td><td>${line.twos??'–'}</td><td>${line.threes??'–'}</td><td>${line.fouls??'–'}</td><td>${line.started===null?'–':line.started?t('Sí','Bai'):t('No','Ez')}</td></tr>`).join('')}</tbody></table></div>`;
+    <tbody>${lines.reverse().map(({g,line})=>`<tr><td><button class="textlink" data-a="edit" data-id="${g.id}">${simple(g.day)} · ${esc(title(g.homeId===sheetChoice?g.away:g.home))}</button></td><td>${esc(line.number)}</td><td>${line.points}</td><td>${line.free_throws??'–'}</td><td>${line.twos??'–'}</td><td>${line.threes??'–'}</td><td>${line.fouls??'–'}</td><td>${line.started===null?'–':line.started?t('Sí','Bai'):t('No','Ez')}</td></tr>`).join('')}</tbody></table></div>`;
   modal.showModal();
 }
 function compareLF2() {
