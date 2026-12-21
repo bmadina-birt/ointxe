@@ -248,15 +248,24 @@ def collect(client, games):
                     yield base(game)
             continue
         group = Group(*stage.split("-")[1:], "", "")
-        for attempt in range(2):
+        links = {}
+        wanted = {game["id"] for game in group_games}
+        for attempt in range(3):
             try:
                 rows = Gisaski(client).matches(group, refresh_existing=True)
-                links = {"gisaski-" + row["external_id"]: row["acta_url"] for row in rows}
-                break
-            except Exception:
-                links = {}
-                if not attempt:
-                    time.sleep(2)
+                links.update({"gisaski-" + row["external_id"]: row["acta_url"] for row in rows})
+                if wanted.issubset(links):
+                    break
+                reason = "incompleto"
+            except Exception as error:
+                reason = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else type(error).__name__
+                if reason in (401, 403, 429):
+                    print("Gisaski. Consulta no disponible", reason)
+                    break
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+            else:
+                print("Gisaski. Calendario de grupo", reason)
         for game in group_games:
             if game["id"] not in links:
                 yield base(game)
@@ -266,8 +275,9 @@ def collect(client, games):
 
 def run():
     totals = Counter()
-    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api, httpx.Client(timeout=20) as reader:
+    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api, httpx.Client(timeout=25, headers={"User-Agent": "OintxeAgenda/0.1"}) as reader:
         games = publish(api, "plan")
+        previous = {(g["id"], g["team"]) for g in games if g.get("last") and g["last"]["status"] != "unavailable"}
         batch = []
         for record in collect(reader, games):
             if record is None:
@@ -275,6 +285,10 @@ def run():
                 continue
             if record["status"] == "unavailable":
                 totals["unavailable"] += 1
+                # Conservar también la huella y la fecha de la última lectura válida.
+                if (record["id"], record["team"]) in previous:
+                    totals["kept"] += 1
+                    continue
             batch.append(record)
             if len(batch) == 8:
                 totals.update(publish(api, "batch", batch))
