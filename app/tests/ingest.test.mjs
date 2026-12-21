@@ -95,3 +95,16 @@ test('En Mini se requieren seis parciales y el tanteo del acta prevalece en Txik
   assert.deepEqual(games.find(p=>p.id==='gisaski-3294515').score,[34,41]);
   assert.throws(()=>inspect({...item,source:'https://baloncestoenvivo.feb.es/partido/2524885'},season));
 });
+
+test('Una imagen FVB requiere un partido vasco, un origen público y suma exacta',()=>{
+  const g=games.find(g=>g.stage.startsWith('gis-29-620-'));
+  const pts=g.score[g.side==='home'?0:1];
+  const item={...data,...g,source:'https://basketbasko.com/es/match/?matchcalluuid=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+    status:'fvb',periods:[],players:players.map((p,i)=>({...p,free_throws:i?0:pts,points:i?0:pts}))};
+  const sheet=inspect(item,season).report;
+  assert.equal(sheet.verified,false);
+  assert.equal(sheet.origin,'fvb');
+  assert.equal(inspect({...item,players:item.players.slice(1)},season).meta.status,'invalid');
+  assert.throws(()=>inspect({...item,source:source},season));
+  assert.throws(()=>inspect({...item,id:game.id,team:game.team,stamp:game.stamp},season));
+});

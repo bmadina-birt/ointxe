@@ -23,7 +23,7 @@ export function rowsFor(calendar,board) {
   return calendar.games.filter(g=>g.score&&sheetTeams(g,calendar).includes(board.team)).map(g=>{
     const report=entries.get(g.id),check=checks.get(g.id);
     const changed=!!report && Number(check?.conflict)===report.revision;
-    const status=changed?'changed':report?report.verified?'verified':'draft':
+    const status=changed?'changed':report?report.verified?'verified':report.origin==='fvb'?'proposal':'draft':
       ['photo','scan'].includes(check?.status)?'photo':'pending';
     return {g,report,check,status};
   }).sort((a,b)=>b.g.day.localeCompare(a.g.day));

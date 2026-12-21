@@ -44,10 +44,11 @@ export function inspect(item,calendar) {
   try{
     const {periods,players}=item;
     const count=/^mini/i.test(calendar.teams[team].category)?6:4;
-    if(!Array.isArray(periods)||!(periods.length===count||periods.length===count+1)||
+    // La imagen FVB aporta el tanteo acumulado. Se trata como propuesta hasta la revisión.
+    if(!Array.isArray(periods)||(fvb?periods.length!==0:(!(periods.length===count||periods.length===count+1)||
       !periods.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(p=>Number.isSafeInteger(p)&&p>=0))||
-      !sheetScore(g).every((v,i)=>periods.reduce((sum,p)=>sum+p[i],0)===v))throw Error('parciales');
-    const clean=reportData({id:g.id,team,revision:0,players,verified:true},calendar);
+      !sheetScore(g).every((v,i)=>periods.reduce((sum,p)=>sum+p[i],0)===v))))throw Error('parciales');
+    const clean=reportData({id:g.id,team,revision:0,players,verified:true,machine:true},calendar);
     if(clean.players.some(p=>p.played===null)||
       (!clean.players.every(p=>p.started===null)&&clean.players.filter(p=>p.started).length!==5))
       throw Error('participación');
