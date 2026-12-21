@@ -134,3 +134,38 @@ class NextSourcesTests(TestCase):
         with patch("builtins.print"):
             self.assertEqual(run(), 1)
         self.assertEqual([row["id"] for row in publish.call_args.args[-1]], ["dos"])
+
+    def test_expired_or_changed_group_is_queried_but_current_group_is_skipped(self):
+        from .sync_club import collect
+        last = dict(version=VERSION, status="pdf", checked=datetime.now(timezone.utc).isoformat())
+        game = dict(id="gisaski-3", stage="gis-29-618-8-1", last=last, team="a", stamp="s", day="2026-10-25")
+        with patch("agenda.sync_club.Gisaski") as gisaski:
+            self.assertEqual(list(collect(Mock(), [game])), [None])
+            gisaski.assert_not_called()
+            gisaski.return_value.matches.return_value = [dict(external_id="3", acta_url="")]
+            for previous in [None, last | {"status":"unavailable"}, last | {"checked":"2020-01-01T00:00:00Z"}]:
+                self.assertEqual(next(collect(Mock(), [game | {"last": previous}]))["status"], "missing")
+            self.assertEqual(gisaski.call_count, 3)
+
+    def test_connection_budget_is_per_host_and_resets_after_success(self):
+        from .sync_club import Reader, SourcePaused
+        calls = []
+        def server(request):
+            calls.append(request.url.host)
+            if request.url.path == "/timeout":
+                raise httpx.ConnectTimeout("prueba")
+            return httpx.Response(int(request.url.path[1:]))
+        with Reader(transport=httpx.MockTransport(server)) as client:
+            for _ in range(3):
+                client.get("https://a.example/503")
+            client.get("https://a.example/200")
+            for _ in range(4):
+                with self.assertRaises(httpx.ConnectTimeout):
+                    client.get("https://a.example/timeout")
+            with self.assertRaises(SourcePaused):
+                client.get("https://a.example/200")
+            self.assertEqual(client.get("https://b.example/200").status_code, 200)
+            client.get("https://b.example/429")
+            with self.assertRaises(SourcePaused):
+                client.get("https://b.example/200")
+            self.assertEqual(len(calls), 10)
