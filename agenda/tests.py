@@ -133,6 +133,30 @@ class FuenteCompeticionTests(TestCase):
         entry = match_from(BeautifulSoup(html, "html.parser").select_one(".partido"), group, {"29-618-87"})
         self.assertEqual(entry["date"], "2026-12-13")
 
+    def test_suspension_anunciada_en_la_fila_vinculada(self):
+        from bs4 import BeautifulSoup
+        from .importers.gisaski import match_from
+        from .management.commands.exportar_club import public_status
+
+        html = """
+        <div class="card"><header>Jornada 1 (20/12/2026)</header>
+        <div class="date">20/12/2026</div>
+        <div class="metas"><a data-partido="123"></a><span class="time">10:45</span></div>
+        <div class="row partidoVinculado"><div class="danger">Partido suspendido.</div></div>
+        <div class="row partido">
+          <div class="left"><span class="equipo">Local</span></div>
+          <div class="right"><a class="fichaEquipo" href="?equipo=704"><span class="equipo">Ointxe</span></a></div>
+        </div></div>"""
+        group = Group("29", "618", "245", "9", "Mini", "A-2")
+        row = BeautifulSoup(html, "html.parser").select_one(".partido")
+        entry = match_from(row, group, {"29-618-704"})
+        self.assertEqual(entry["date"], "2026-12-20")
+        self.assertIsNone(entry["home_score"])
+        match = Fixture(status=entry["status"], notice=entry["notice"])
+        self.assertEqual(public_status(match), "suspended")
+        match.notice = "Partido cancelado."
+        self.assertEqual(public_status(match), "cancelled")
+
     def test_la_feb_debe_cuadrar_aciertos_y_tanteo(self):
         from .importers.feb import parse_team_totals
 

@@ -128,10 +128,12 @@ def match_from(row, group, known_teams):
     note = html_text(row.select_one(".comentario, .observacion, .obs"))
     if not note and meta:
         note = html_text(meta.select_one(".comentario, .observacion, .obs"))
+    # La federación también comunica suspensiones en la fila de cambio de fecha.
     if not note:
+        linked_text = html_text(linked) if moved else ""
         note_match = re.search(
             r"Partido (?:aplazado|cancelado|suspendido|anulado)[^.]*\.?",
-            f"{html_text(meta)} {html_text(row)}", re.I,
+            f"{linked_text} {html_text(meta)} {html_text(row)}", re.I,
         )
         note = note_match[0] if note_match else ""
     home_score, away_score = score_for(row)
