@@ -1,3 +1,4 @@
+import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
   LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,
@@ -8,7 +9,7 @@ import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.
 import {clubRequest} from './requests.mjs';
 import {aggregate,extended,displayStat,suggestions} from './advanced.mjs';
 import {reportData,sheetScore,sheetKey} from './api/report.mjs';
-import {coverage,rowsFor,selectedReports} from './sheets.mjs';
+import {coverage,rowsFor} from './sheets.mjs';
 
 const $=q=>document.querySelector(q);
 const main=$('#main'), modal=$('#detail');
@@ -445,7 +446,7 @@ function playerBoard() {
     loadReports();
     return selector+`<div class="loading">${t('Consultando actas…','Aktak kargatzen…')}</div>`;
   }
-  const rows=rowsFor(data,board),valid=selectedReports(rows,reviewed);
+  const rows=rowsFor(data,board),view=rosterView(board,rows,reviewed),{valid}=view;
   const feb=boxSheets(valid),available=rows.some(r=>r.report?.players.some(p=>p.box));
   const extra=showFeb&&available, included=extra?feb:valid;
   const proposals=rows.filter(r=>r.status==='proposal').length;
@@ -464,6 +465,7 @@ function playerBoard() {
   <p><span class="sheetCategory">${esc(cat(sheetChoice))}</span><b>${included.length} / ${extra?rows.filter(r=>r.g.stage==='2026-feb-lf2-b').length:rows.length} ${t('partidos incluidos','partida kontuan hartuta')}.</b>
   ${included.some(r=>!r.verified)?t('Datos provisionales.','Behin-behineko datuak.'):''}
   ${extra?febHelp():t('Se agrupan por nombre dentro del equipo. Los tiros son aciertos. El asterisco indica un total parcial y el guion un dato desconocido.','Talde barruan izenaren arabera elkartuta. Saskiratzeak soilik. Izartxoa batuketa partziala da eta marra datu ezezaguna.')}</p>
+  ${linkControl(view,t)}
   ${proposals?`<p class="note">${t('Las lecturas de imágenes se suman al confirmar cada acta.','Irudietatik irakurritako datuak akta bakoitza baieztatu ondoren batuko dira.')}
   <button class="textlink" data-a="sheetFilter" data-id="proposal">${states().proposal} (${proposals}) ${I(ChevronRight,15)}</button></p>`:''}
   ${!included.length?(proposals&&!reviewed&&!extra?'':`<p>${reviewed?t('Aún no hay actas revisadas para esta vista.','Oraindik ez dago akta berrikusirik ikuspegi honetan.'):t('Todavía no hay actas con datos para este equipo.','Talde honen aktetan ez dago daturik oraindik.')}</p>`):`${extra?shortcuts():''}<div class="scroll"><table class="roster${extra?' febStats':''}"><thead><tr><th>${t('Jugador/a','Jokalaria')}</th>${Object.entries(titles).map(([k,label])=>`<th scope="col" data-key="${k}" title="${labels[k]}" aria-sort="${sort===k?'descending':'none'}"><button data-a="sort" aria-label="${labels[k]}" data-id="${k}" class="${sort===k?'accent':''}">${label}${sort===k?' ↓':''}</button></th>`).join('')}</tr></thead>
@@ -502,7 +504,7 @@ function originalSheet(source){
   return '';
 }
 function teammates(){
-  return suggestions(rowsFor(data,board).filter(r=>r.report&&r.status!=='changed').map(r=>r.report),editing.id);
+  return suggestions(rosterView(board,rowsFor(data,board),false).valid,editing.id);
 }
 function pickerRows(){
   const options=teammates();
@@ -556,7 +558,7 @@ function edit(id) {
   ${entry.report?.players.every(p=>p.started==null)?`<p class="note">${t('El quinteto inicial no está confirmado. Se muestran guiones hasta comprobarlo.','Hasierako bostekoa baieztatu gabe dago. Marrak agertuko dira egiaztatu arte.')}</p>`:''}
   ${editing.note&&!editing.verified?`<p class="note">${esc(reviewNote(editing.note,eu))}</p>`:''}
   ${periods?`<p>${periods}</p>`:''}
-  <p>${t('Solo integrantes de este equipo. Deja en blanco las cifras desconocidas. Si un nombre cambia entre actas, unifica la grafía para sumar sus partidos.','Talde honetako jokalariak soilik. Utzi hutsik datu ezezagunak. Erabili izen bera akta guztietan.')}</p>
+  <p>${t('Solo integrantes de este equipo. Deja en blanco las cifras desconocidas. Para agrupar grafías distintas usa «Unificar nombres» en la tabla.','Talde honetako jokalariak soilik. Utzi hutsik datu ezezagunak. Idazkera desberdinak biltzeko, erabili taulako «Izenak bateratu».')}</p>
   ${pickerRows()}
   <div class="scroll"><table class="edit"><thead><tr><th>#</th><th>${t('Nombre','Izena')}</th><th>${t('Jugó','Jokatu')}</th>${statHead('started points free_throws twos threes fouls')}<th></th></tr></thead><tbody id="lines">${editing.players.map(playerRow).join('')}</tbody></table></div>
   <div class="bar"><button type="button" class="textlink" data-a="add">${I(Plus,17)} ${t('Jugador/a','Jokalaria')}</button><b id="points" aria-live="polite"></b></div>
@@ -759,6 +761,18 @@ document.addEventListener('click',async e=>{
     case 'sheetFilter':listFilter=id;break;
     case 'box':showFeb=id==='feb';rankSort=showFeb?'rating':'points';break;
     case 'usePlayer':return usePlayer(id);
+    case 'names':{
+      if(!editor||!board)return;
+      const current=board;
+      const heading=`<div class="bar"><h2>${t('Unificar nombres','Izenak bateratu')}</h2>${iconBtn('close',X,t('Cerrar','Itxi'))}</div><h3>${esc(label(sheetChoice))}</h3>`;
+      return namesPanel({modal,board,rows:rowsFor(data,board),t,eu,esc,heading,
+        dates:id=>simple(games.find(g=>g.id===id).day),
+        refresh:()=>{
+          if(current!==board)return;
+          if(modal.querySelector('#linkForm'))modal.close();
+          render();notify(t('Nombres actualizados','Izenak eguneratu dira'));
+        }});
+    }
     case 'player':return profile(id);
     case 'edit':return edit(id);
     case 'add':$('#lines').insertAdjacentHTML('beforeend',playerRow());return totals();
@@ -846,7 +860,7 @@ boot().catch(err=>{
 });
 function profile(id) {
   if(!board)return;
-  const sheets=selectedReports(rowsFor(data,board),reviewed);
+  const {valid:sheets}=rosterView(board,rowsFor(data,board),reviewed);
   const p=playerStats(sheets).find(row=>norm(row.name)===id);
   if(!p||!editor)return;
   const lines=teamGames(sheetChoice).map(g=>{

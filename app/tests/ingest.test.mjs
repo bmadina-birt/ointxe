@@ -1,3 +1,4 @@
+import {updateLinks} from '../api/links.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import postgres from 'postgres';
@@ -42,12 +43,26 @@ const dbAvailable=process.env.GITHUB_ACTIONS==='true'&&process.env.DATABASE_URL?
 test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislamiento por equipo',{skip:!dbAvailable},async t=>{
   const sql=postgres(process.env.DATABASE_URL,{max:1});
   t.after(()=>sql.end());
+  await sql`CREATE TEMP TABLE club_player_links (team_key text PRIMARY KEY,revision integer,links jsonb,updated_at timestamptz DEFAULT now())`;
   await sql`CREATE TEMP TABLE club_reports (game_id text PRIMARY KEY,revision integer DEFAULT 1,data jsonb,updated_at timestamptz DEFAULT now())`;
   await sql`CREATE TEMP TABLE club_sheet_checks (game_id text PRIMARY KEY,meta jsonb,checked_at timestamptz DEFAULT now())`;
   assert.equal((await receive(sql,season,[data])).saved,1);
   assert.equal((await receive(sql,season,[data])).kept,1);
   const old=await teamBoard(sql,season,game.team);
   assert.equal(old.reports.length,1);
+  assert.deepEqual(old.identity,{revision:0,links:[]});
+  const another=games.find(g=>g.team===game.team&&g.id!==game.id);
+  const otherName={name:'Otro texto',number:'9',played:true,points:5};
+  await sql`INSERT INTO club_reports (game_id,data) VALUES (${another.id},${sql.json({players:[otherName]})})`;
+  const link={team:game.team,revision:0,from:'otro texto',to:'prueba 1'};
+  assert.equal((await updateLinks(sql,season,{...link,from:'prueba 2'})).status,422);
+  assert.equal((await updateLinks(sql,season,{...link,team:'gisaski-29-618-748'})).status,422);
+  const saved=await updateLinks(sql,season,link);
+  assert.equal(saved.revision,1);
+  assert.deepEqual((await teamBoard(sql,season,game.team)).identity.links,[[link.from,link.to]]);
+  assert.equal((await updateLinks(sql,season,link)).status,409);
+  assert.deepEqual((await updateLinks(sql,season,{...link,to:null,revision:1})).links,[]);
+  await sql`DELETE FROM club_reports WHERE game_id=${another.id}`;
   assert.equal(old.reports[0].revision,1);
   assert.equal((await teamBoard(sql,season,'gisaski-29-618-748')).reports.length,0);
   assert.equal((await receive(sql,season,[{...data,hash:'b'.repeat(64)}])).saved,1);

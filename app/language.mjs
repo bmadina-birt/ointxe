@@ -77,6 +77,9 @@ export function localize(value,eu=true) {
 }
 
 const validation = new Map([
+  ['Revisa los nombres','Egiaztatu izenak.'],
+  ['Coinciden en un acta','Bi izenak akta berean ageri dira.'],
+  ['Las equivalencias han cambiado. Recarga antes de editar.','Loturak aldatu dira. Kargatu berriro editatu aurretik.'],
   ['Comprueba los nombres leídos','Egiaztatu irakurritako izenak.'],
   ['Partido o versión incorrectos','Partida edo bertsioa ez da zuzena.'],
   ['Revisa el equipo del acta','Egiaztatu aktako taldea.'],

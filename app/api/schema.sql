@@ -18,3 +18,12 @@ CREATE TABLE IF NOT EXISTS club_sheet_checks (
   checked_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 REVOKE ALL ON club_sheet_checks FROM PUBLIC;
+
+-- Grafo de equivalencias de la plantilla y la temporada. No altera club_reports.
+CREATE TABLE IF NOT EXISTS club_player_links (
+  team_key text PRIMARY KEY,
+  revision integer NOT NULL CHECK (revision > 0),
+  links jsonb NOT NULL CHECK (jsonb_typeof(links)='array'),
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+REVOKE ALL ON club_player_links FROM PUBLIC;
