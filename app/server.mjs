@@ -27,7 +27,9 @@ async function proxy(path,request,env) {
   if(!write && request.method!=='GET') return failure(405);
   if(write && (request.headers.get('origin')!==url.origin || !request.headers.get('content-type')?.startsWith('application/json'))) return failure(403);
   if(write && +(request.headers.get('content-length')||0)>32768) return failure(413);
-  let body='';
+  const team=secure&&!write?url.searchParams.get('team')||'':'';
+  if(team&&!/^[a-z0-9-]{1,70}$/.test(team))return failure(400);
+  let body=team;
   if(write) {
     try {body=await request.text();} catch {return failure(400);}
     if(new TextEncoder().encode(body).length>32768)return failure(413);
@@ -37,7 +39,7 @@ async function proxy(path,request,env) {
   if(write)upstream.set('Content-Type','application/json');
   // No dependemos de AbortSignal.timeout, que no está disponible en todos los runtimes.
   try {
-    const target=new Request(api+(secure?'actas':'agenda'),{
+    const target=new Request(api+(secure?'actas':'agenda')+(team?'?team='+team:''),{
       headers:upstream,redirect:'manual',...(write?{method:'PUT',body}:{})
     });
     const r=await fetch(target);

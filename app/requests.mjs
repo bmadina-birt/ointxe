@@ -8,7 +8,7 @@ async function timed(url,init) {
   } finally {clearTimeout(timer);}
 }
 async function request(path,body,force) {
-  const isReport=path==='/api/actas';
+  const isReport=path.startsWith('/api/actas');
   const init=body===undefined?{method:'GET'}:{method:'PUT',body};
   const headers=body===undefined?{}:{'Content-Type':'application/json'};
   let response;
@@ -19,13 +19,13 @@ async function request(path,body,force) {
     if(response.status!==202)return response;
     const {transfer}=await response.json();
     if(!/^\d{13}\.[0-9a-f]{64}$/.test(transfer))throw Error('Permiso incorrecto');
-    return timed(service+'/actas',{...init,headers:{...headers,'X-Club-Pass':transfer},credentials:'omit',referrerPolicy:'no-referrer'});
+    return timed(service+path.slice(4),{...init,headers:{...headers,'X-Club-Pass':transfer},credentials:'omit',referrerPolicy:'no-referrer'});
   }
   if(!response||response.status>=500)return timed(service+'/agenda',{credentials:'omit',referrerPolicy:'no-referrer'});
   return response;
 }
 export async function clubRequest(path,body,force=false) {
-  if(!['/api/actas','/api/agenda'].includes(path)||(body!==undefined&&path!=='/api/actas'))throw Error('Ruta incorrecta');
+  if((!['/api/actas','/api/agenda'].includes(path)&&!/^\/api\/actas\?team=[a-z0-9-]{1,70}$/.test(path))||(body!==undefined&&path!=='/api/actas'))throw Error('Ruta incorrecta');
   // Un único reintento para lecturas transitorias. Las escrituras nunca se repiten en un bucle.
   if(body===undefined) {
     try {

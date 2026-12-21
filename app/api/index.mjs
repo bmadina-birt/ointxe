@@ -3,6 +3,7 @@ import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
 import { clubOrigin, checkGrant } from '../bridge.mjs';
 import { acceptsCalendar } from './calendar.mjs';
 import { reportData } from './report.mjs';
+import { plan,receive,teamBoard } from './ingest.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -15,7 +16,7 @@ function internal(request) {
 }
 
 // Solo el flujo identificado, desde la rama principal, puede renovar los resultados públicos.
-async function validWorkflow(req) {
+async function validWorkflow(req,audience='ointxe-calendar') {
   const issuer='https://token.actions.githubusercontent.com';
   const parse=part=>JSON.parse(Buffer.from(part,'base64url'));
   try {
@@ -23,7 +24,7 @@ async function validWorkflow(req) {
     if (!token || token.length>12000) return false;
     const [header,body,signature,extra]=token.split('.');
     const meta=parse(header), claims=parse(body), now=Date.now()/1000;
-    if (extra!==undefined || meta.alg!=='RS256' || claims.iss!==issuer || claims.aud!=='ointxe-calendar' ||
+    if (extra!==undefined || meta.alg!=='RS256' || claims.iss!==issuer || claims.aud!==audience ||
         !(claims.nbf<=now+10 && claims.exp>now) || claims.repository!=='bmadina-birt/ointxe' ||
         claims.ref!=='refs/heads/main' || !['schedule','workflow_dispatch','push'].includes(claims.event_name) ||
         claims.workflow_ref!=='bmadina-birt/ointxe/.github/workflows/agenda.yml@refs/heads/main') return false;
@@ -49,10 +50,22 @@ async function route(req) {
     const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
     return reply({total:data.games.length,updated:updated.length===1});
   }
+  if (['/sheets/plan','/sheets/batch'].includes(pathname) && req.method==='POST') {
+    if(!await validWorkflow(req,'ointxe-sheets'))return deny();
+    const data=await calendar();
+    if(pathname.endsWith('/plan')){
+      const checks=await sql`SELECT game_id AS id,meta,checked_at AS checked FROM club_sheet_checks`;
+      return reply(plan(data,checks));
+    }
+    if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>280000)return deny();
+    try {return reply(await receive(sql,data,await req.json()));}
+    catch(e){return reply({error:'Lote no procesado'},e.code?503:422);}
+  }
   if (pathname!=='/actas') return reply({},404);
   const fromServer=internal(req);
   if (!fromServer && (!req.headers.has('x-club-pass')||req.headers.get('origin')!==clubOrigin)) return deny();
-  let raw='';
+  const team=req.method==='GET'?new URL(req.url).searchParams.get('team')||'':'';
+  let raw=team;
   if (req.method==='PUT') {
     if (!req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length'))>32768) return deny();
     // Limitar también los envíos sin Content-Length antes de verificar la firma.
@@ -71,8 +84,11 @@ async function route(req) {
   }
   if (!fromServer && !await checkGrant(req,process.env.CLUB_TRANSFER_KEY,raw))return deny();
   if (req.method==='GET') {
-    const reports=await sql`SELECT game_id AS id,revision,data FROM club_reports`;
-    return reply(reports.map(({id,revision,data})=>({id,revision,...data})));
+    const seasonData=await calendar();
+    const chosen=team||Object.keys(seasonData.teams).find(id=>seasonData.teams[id].pilot);
+    const board=await teamBoard(sql,seasonData,chosen);
+    if(!board)return reply({},404);
+    return reply(team?board:board.reports);
   }
   if (req.method!=='PUT') return reply({},405);
   let body;
@@ -82,7 +98,7 @@ async function route(req) {
   try {changes=reportData(body,publicData);} catch(e) {return reply({error:e.message},422);}
   const rows=body.revision===0
     ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${body.id},${sql.json({...changes,origin:'manual',periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
-    : await sql`UPDATE club_reports SET data=data || ${sql.json(changes)}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${body.id} AND revision=${body.revision} RETURNING revision,data`;
+    : await sql`UPDATE club_reports SET data=data || ${sql.json({...changes,automatic:false})}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${body.id} AND revision=${body.revision} RETURNING revision,data`;
   if (!rows.length) return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
   return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
 }

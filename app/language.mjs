@@ -78,8 +78,8 @@ export function localize(value,eu=true) {
 
 const validation = new Map([
   ['Partido o versión incorrectos','Partida edo bertsioa ez da zuzena.'],
-  ['Selecciona el equipo piloto','Aukeratu talde pilotua.'],
-  ['Revisa el número de jugadoras','Egiaztatu jokalari kopurua.'],
+  ['Revisa el equipo del acta','Egiaztatu aktako taldea.'],
+  ['Revisa el número de jugadores','Egiaztatu jokalari kopurua.'],
   ['Falta el nombre o el dorsal','Izena edo dortsala falta da.'],
   ['Hay nombres o dorsales repetidos','Izenak edo dortsalak errepikatuta daude.'],
   ['Revisa la participación','Egiaztatu nork jokatu duen.'],

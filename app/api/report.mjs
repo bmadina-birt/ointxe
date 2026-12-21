@@ -1,9 +1,25 @@
+// Una ficha pertenece a un solo equipo del club. Los derbis requieren dos fichas.
+export function sheetTeam(game,calendar) {
+  const ids=[game.homeId,game.awayId].filter(Boolean);
+  if(ids.length!==1)return null;
+  const team=calendar.teams[ids[0]];
+  if(!team)return null;
+  if(!game.stage && team.pilot)return ids[0];
+  return /^gis-29-618-/.test(game.stage) && /^(s[eé]nior|j[uú]nior|cadete)\b/i.test(team.category)
+    ? ids[0] : null;
+}
+
+export function sheetGames(calendar,team) {
+  return calendar.games.filter(g=>g.score&&sheetTeam(g,calendar)===team);
+}
+
 export function reportData(body, calendar) {
   const match = calendar.games.find(item => item.id === body.id);
   if (!match?.score || !Number.isSafeInteger(body.revision) || body.revision < 0) throw Error('Partido o versión incorrectos');
-  const side = [match.homeId, match.awayId].findIndex(id => calendar.teams[id]?.pilot);
-  if (side < 0) throw Error('Selecciona el equipo piloto');
-  if (!Array.isArray(body.players) || body.players.length < 1 || body.players.length > 18) throw Error('Revisa el número de jugadoras');
+  const team=sheetTeam(match,calendar);
+  if(!team || (body.team ?? (calendar.teams[team].pilot?team:null))!==team)throw Error('Revisa el equipo del acta');
+  const side=match.homeId===team?0:1;
+  if (!Array.isArray(body.players) || body.players.length < 1 || body.players.length > 18) throw Error('Revisa el número de jugadores');
   const numbers = new Set(), names = new Set();
   const players = body.players.map(input => {
     const name = String(input.name ?? '').trim().replace(/\s+/g,' ');
