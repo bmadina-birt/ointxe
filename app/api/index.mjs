@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
 import { clubOrigin, checkGrant } from '../bridge.mjs';
+import { acceptsCalendar } from './calendar.mjs';
 import { reportData } from './report.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
@@ -44,13 +45,9 @@ async function route(req) {
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
     const data=await req.json(), old=await calendar();
-    const ids=new Set(data.games.map(g=>g.id));
-    if (data.version!==1 || data.season!==season || data.games.length!==ids.size ||
-        old.games.some(g=>!ids.has(g.id)) || data.games.some(g=>!data.stages[g.stage] || !data.teams[g.homeId||g.awayId]) ||
-        JSON.stringify(data).match(/"(players|reports|acta_url|fingerprint|licence|scoresheet)"\s*:/i) ||
-        Date.parse(data.updated)>Date.now()+60000) return reply({error:'La agenda está incompleta'},422);
+    if (!acceptsCalendar(old,data))return reply({error:'La agenda está incompleta'},422);
     const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
-    return reply({total:ids.size,updated:updated.length===1});
+    return reply({total:data.games.length,updated:updated.length===1});
   }
   if (pathname!=='/actas') return reply({},404);
   const fromServer=internal(req);
