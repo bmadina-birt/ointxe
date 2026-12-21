@@ -132,6 +132,8 @@ class DigitalSheet:
             raise ActaError("Los parciales no cuadran con el marcador final.")
         return tuple(periods)
 
+    top, bottom = 110, 639
+
     def scoring(self, away):
         last, counts = 0, Counter()
         for band in range(4):
@@ -139,12 +141,12 @@ class DigitalSheet:
             score_x = (341.4 if away else 326.2) + 72.12 * band
             counts_in_band = [
                 word for word in self.words
-                if 110 < word.y < 639 and abs(word.x - score_x) < 2.7 and word.text.isdecimal()
+                if self.top < word.y < self.bottom and abs(word.x - score_x) < 2.7 and word.text.isdecimal()
             ]
             shirts = sorted(
                 (
                     word for word in self.words
-                    if 110 < word.y < 639 and abs(word.x - shirt_x) < 2.7 and word.text.isdecimal()
+                    if self.top < word.y < self.bottom and abs(word.x - shirt_x) < 2.7 and word.text.isdecimal()
                 ),
                 key=lambda word: word.y,
             )
@@ -208,7 +210,7 @@ class DigitalSheet:
         return tuple(players)
 
 
-def parse(data, *, allow_unknown_starters=False, team_side=None):
+def parse(data, *, allow_unknown_starters=False, team_side=None, youth_periods=None):
     if team_side not in (None, "home", "away"):
         raise ActaError("El equipo no corresponde a ningún lado del acta.")
     if not data.startswith(b"%PDF") or len(data) > MAX_PDF_BYTES:
@@ -217,7 +219,11 @@ def parse(data, *, allow_unknown_starters=False, team_side=None):
         with pdfplumber.open(BytesIO(data)) as pdf:
             if not pdf.pages:
                 raise ActaError("El PDF no tiene páginas.")
-            sheet = DigitalSheet(pdf.pages[0])
+            if youth_periods:
+                from .youth import YouthSheet
+                sheet = YouthSheet(pdf.pages[0], youth_periods)
+            else:
+                sheet = DigitalSheet(pdf.pages[0])
             header = sheet.header()
             periods = sheet.periods()
             players = []

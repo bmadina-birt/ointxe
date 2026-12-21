@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
 import { clubOrigin, checkGrant } from '../bridge.mjs';
 import { acceptsCalendar, retainSuspensions } from './calendar.mjs';
-import { reportData } from './report.mjs';
+import { reportData, sheetKey, sheetTeam } from './report.mjs';
 import { plan,receive,teamBoard } from './ingest.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
@@ -96,9 +96,19 @@ async function route(req) {
   let changes;
   const publicData=await calendar();
   try {changes=reportData(body,publicData);} catch(e) {return reply({error:e.message},422);}
+  const game=publicData.games.find(g=>g.id===body.id);
+  const target=sheetTeam(game,publicData,body.team), key=sheetKey(game,target);
+  changes.team=target;
+  if(body.revision>0&&game.stage==='2026-feb-lf2-b'){
+    const [old]=await sql`SELECT data FROM club_reports WHERE game_id=${key} AND revision=${body.revision}`;
+    for(const p of changes.players){
+      const line=old?.data.players.find(q=>q.number===p.number&&q.name===p.name);
+      if(line?.box&&Object.keys(p).every(k=>p[k]===line[k]))p.box=line.box;
+    }
+  }
   const rows=body.revision===0
-    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${body.id},${sql.json({...changes,origin:'manual',periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
-    : await sql`UPDATE club_reports SET data=data || ${sql.json({...changes,automatic:false})}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${body.id} AND revision=${body.revision} RETURNING revision,data`;
+    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${key},${sql.json({...changes,origin:'manual',periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
+    : await sql`UPDATE club_reports SET data=data || ${sql.json({...changes,automatic:false})}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${key} AND revision=${body.revision} RETURNING revision,data`;
   if (!rows.length) return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
   return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
 }

@@ -68,3 +68,44 @@ class SyncTests(TestCase):
         with self.assertRaises(ActaError):
             reader.roster(False, makes)
         self.assertTrue(all(p["started"] is None for p in reader.roster(False, makes, allow_unknown_starters=True)))
+
+class NextSourcesTests(TestCase):
+    def test_basque_matches_both_sides_and_category(self):
+        from .importers.basque import match_for, visible
+        game = dict(stage='gis-29-620-154-1',day='2026-10-10',side='away',home='Rival A',away='Ointxe')
+        row = dict(idCategorySigned='644',idGroup='2879',season='2026',matchDay='2026-10-10 12:00:00',
+                   nameLocalTeam='Rival "A"',nameVisitorTeam='OINTXE',idVisitorTeam='16000',
+                   categoryRecordVisibility='1',competitionRecordVisibility='1',dmrVisiblePublicPlayerStats='1',
+                   resultsVisibles=True)
+        self.assertEqual(match_for(game,[row]),row)
+        self.assertIsNone(match_for(game,[row,row]))
+        self.assertIsNone(match_for(game,[row|dict(nameVisitorTeam='Rival')]))
+        self.assertTrue(visible(row))
+        self.assertFalse(visible(row|dict(dmrVisiblePublicPlayerStats='0')))
+
+    def test_boxscore(self):
+        from .importers.boxscore import extract,FIELDS
+        game = dict(side='away',home='A',away='B',day='2026-12-19',score=[20,10])
+        head = '<tr>'+''.join('<th>'+v+'</th>' for v in FIELDS)+'</tr>'
+        values = ['<img>','10','Ejemplo','18:45','10','3/5 60%','1/2','4/7','1/1',
+                  '2','1','3','3','0','0','1','0','0','1','2','17','+6']
+        row = '<tr>'+''.join('<td>'+v+'</td>' for v in values)+'</tr>'
+        html = ('<div class="fecha">19/12/2026</div>1º C 5/1 2º C 5/2 3º C 5/3 4º C 5/4'
+                '<h1>A</h1><table>'+head+'</table><h1>B</h1><table>'+head+row+'</table>')
+        p = extract(game,html)['players'][0]
+        self.assertEqual((p['box']['seconds'],p['box']['twoAttempts'],p['box']['rebounds'],p['started']),(1125,5,3,True))
+        self.assertEqual(extract(game,html.replace('19/12','20/12')),{'status':'date'})
+        with self.assertRaises(ValueError):
+            extract(game,html.replace('5/4','5/3'))
+
+    def test_four_or_six_and_incomplete(self):
+        from .importers.youth import YouthSheet
+        f=object.__new__(YouthSheet)
+        f.count=6
+        f.words=[Word('A',364,368,y) for y in [666,679,692,705]]
+        f.words += [Word('5',x-3,x,y) for x in (392,441,501,550) for y in [666,679,692]]
+        f.words += [Word('30',x-3,x,727) for x in (436,551)]
+        self.assertEqual(f.periods(),((5,5),)*6)
+        f.words.pop(6)
+        with self.assertRaises(ActaError):
+            f.periods()
