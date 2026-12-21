@@ -10,3 +10,11 @@ CREATE TABLE IF NOT EXISTS club_reports (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 REVOKE ALL ON club_calendar, club_reports FROM PUBLIC;
+
+-- Metadatos de importación privados. No se guarda el PDF.
+CREATE TABLE IF NOT EXISTS club_sheet_checks (
+  game_id text PRIMARY KEY,
+  meta jsonb NOT NULL,
+  checked_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+REVOKE ALL ON club_sheet_checks FROM PUBLIC;

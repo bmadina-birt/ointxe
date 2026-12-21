@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/agenda.yml'
       - 'agenda/importers/**'
+      - 'agenda/sync_club.py'
       - 'agenda/management/commands/exportar_club.py'
       - 'agenda/data/formats.json'
   schedule:
@@ -70,3 +71,24 @@ jobs:
           node-version: 24
       - name: Publicar los datos colectivos con la identidad del flujo
         run: node app/scripts/sync.mjs /tmp/agenda/temporada.json
+  actas:
+    needs: publicar
+    if: github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - name: Preparar lector aislado
+        run: python -m pip install --no-cache-dir -q -r requirements.txt
+      - name: Comprobar actas y enviar solo al servicio privado
+        run: |
+          ulimit -c 0
+          python -B -m agenda.sync_club 2>/dev/null
