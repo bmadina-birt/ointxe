@@ -1,3 +1,4 @@
+import {updateLinks} from './links.mjs';
 import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
 import { clubOrigin, checkGrant } from '../bridge.mjs';
@@ -95,6 +96,10 @@ async function route(req) {
   try {body=JSON.parse(raw);} catch {return reply({},400);}
   let changes;
   const publicData=await calendar();
+  if(body?.action==='identity'){
+    const result=await updateLinks(sql,publicData,body);
+    return reply(result,result.status||200);
+  }
   try {changes=reportData({...body,machine:false},publicData);} catch(e) {return reply({error:e.message},422);}
   const game=publicData.games.find(g=>g.id===body.id);
   const target=sheetTeam(game,publicData,body.team), key=sheetKey(game,target);

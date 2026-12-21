@@ -451,3 +451,27 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
   .sheetFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sheetFilters button{align-items:center;justify-content:center;gap:4px}
 }
+
+.nameTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 20px 14px}
+.nameTools button,.nameTools span{font-size:14px}
+.nameTools span{background:var(--wash);color:var(--violet);padding:4px 9px;border-radius:10px}
+.nameTools span[role=alert]{color:#724706;background:#fff2dc}
+.namesPanel{max-width:780px}
+.namesPanel p{font-size:16px}
+.namesPanel h3{margin:18px 0 12px}
+.pair,.pairFields{width:100%;display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:14px;text-align:left}
+.pair{padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pair b{color:var(--violet)}
+button.pair:hover{background:var(--wash)}
+.pair span,.pair strong,.pairFields label{min-width:0;overflow-wrap:anywhere}
+.pair small,.pairFields small{display:block;color:var(--muted);font-size:14px;margin-top:3px;font-weight:450}
+.pairFields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.pairFields select{width:100%;font-size:16px;padding:12px 8px;background:#fff;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+#linkForm{margin-top:16px;padding:16px;background:var(--bg);border-radius:12px;font-weight:600}
+#linkForm .btn:disabled{opacity:.5;cursor:default}
+#linkError{color:#ab1742}
+@media(max-width:600px){
+  .pairFields{grid-template-columns:1fr}
+  .pair{grid-template-columns:1fr 1fr;gap:10px}
+  .pair>:last-child{grid-column:span 2;justify-self:start}
+}

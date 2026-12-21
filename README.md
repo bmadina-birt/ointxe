@@ -99,7 +99,7 @@ En **Estadísticas → Jugadores y actas** o en la pestaña **Actas** de un equi
 - En **Por confirmar** se muestran las propuestas del lector de impresos de Basketbasko. Abre el enlace al partido, coteja nombres, dorsales, anotación, faltas y participación y completa los nombres marcados con #. Una propuesta solo cuenta después de marcar **Revisada con el original** y guardar.
 - En **Por transcribir**, usa **Elegir de otras actas del equipo** para añadir nombre y dorsal a partir de otra jornada. Comprueba los dos datos. La participación y la anotación se introducen a mano. El contador de puntos contrasta el total del equipo con el tanteo del acta.
 
-La agregación utiliza el nombre normalizado, independiente del dorsal. Cuando hay dos grafías distintas se corrige el nombre en cada acta. Si hubiera homónimas, hay que desambiguarlas antes de validar los acumulados. Los tiros son aciertos. La aplicación no deduce minutos, porcentajes de tiro, asistencias o rebotes de las actas de cantera.
+La agregación utiliza el nombre normalizado, con independencia del dorsal. En **Unificar nombres** se comparan variantes de la misma plantilla y temporada, con sus dorsales y fechas. Elige la grafía visible y confirma o deshaz la unión. Las sugerencias nunca se aplican solas. Si las dos grafías figuran en la misma acta, se impide la unión. Si coinciden más adelante, el grupo se pausa. Se conservan las actas originales y las estadísticas de tiro. Las equivalencias se guardan en la tabla privada `club_player_links`, con control de versión. Aplica la definición de esta tabla en `app/api/schema.sql` antes de actualizar la función. Los tiros son aciertos. La aplicación no deduce minutos, porcentajes de tiro, asistencias o rebotes de las actas de cantera.
 
 ## Operación
 

@@ -1,3 +1,4 @@
+import {readLinks,seasonTeam} from './links.mjs';
 import {createHash} from 'node:crypto';
 import {sheetTeam,sheetTeams,sheetKey,reportData,sheetGames,sheetScore} from './report.mjs';
 
@@ -125,7 +126,8 @@ export async function teamBoard(sql,calendar,team){
   const checks=await sql`SELECT game_id AS id,meta->>'source' AS source,meta->>'status' AS status,
     meta->>'conflict' AS conflict,checked_at AS checked FROM club_sheet_checks WHERE game_id IN ${sql(ids)}`;
   const totals=await sql`SELECT game_id AS id, data->>'verified' AS reviewed FROM club_reports`;
-  return {team,checks:checks.map(row=>({...row,id:mapping.get(row.id)})),totals,reports:reports.map(({id,revision,data})=>{
+  const identity=await readLinks(sql,seasonTeam(calendar,team));
+  return {team,identity,checks:checks.map(row=>({...row,id:mapping.get(row.id)})),totals,reports:reports.map(({id,revision,data})=>{
     const {hash,automatic,...fields}=data;
     return {id:mapping.get(id),revision,...fields};
   })};
