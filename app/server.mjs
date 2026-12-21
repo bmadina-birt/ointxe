@@ -55,11 +55,36 @@ async function proxy(path,request,env) {
   return failure(503);
 }
 
+// Solo la agenda colectiva se comparte en la caché del centro de datos.
+// Las respuestas al navegador siguen sin poder almacenarse en una caché HTTP.
+async function agenda(request,env,ctx){
+  const path='/api/agenda';
+  const network=()=>proxy(path,request,env);
+  if(request.method!=='GET'||!ctx?.waitUntil||!globalThis.caches?.default)return network();
+  const cache=globalThis.caches.default;
+  const key=new Request(new URL('/api/agenda?cache=public-v1',request.url));
+  if(request.headers.get('x-club-refresh')!=='1'){
+    try {
+      const hit=await cache.match(key);
+      if(hit?.status===200)return new Response(hit.body,{headers:{...baseHeaders,
+        'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store'}});
+    } catch { /* La caché puede no estar disponible en el entorno de ejecución. */ }
+  }
+  const response=await network();
+  if(response.status===200) {
+    const copy=response.clone();
+    const cached=new Response(copy.body,{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=600'}});
+    ctx.waitUntil(Promise.resolve().then(()=>cache.put(key,cached)).catch(()=>{}));
+  }
+  return response;
+}
+
 // El empaquetador añade únicamente ficheros de la carpeta pública.
 export function handler(files) {
-  return {async fetch(request,env={}) {
+  return {async fetch(request,env={},ctx) {
     const {pathname}=new URL(request.url);
-    if(['/api/agenda','/api/actas','/api/perfil'].includes(pathname)) return proxy(pathname,request,env);
+    if(pathname==='/api/agenda')return agenda(request,env,ctx);
+    if(['/api/actas','/api/perfil'].includes(pathname)) return proxy(pathname,request,env);
     const key=pathname==='/'?'/index.html':pathname;
     if(!Object.hasOwn(files,key)) return new Response('404',{status:404});
     const [mime,content]=files[key];
