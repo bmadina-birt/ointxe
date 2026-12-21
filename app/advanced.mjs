@@ -9,6 +9,8 @@ export function aggregate(lines) {
   const row={count:games.length,shots:{}};
   for(const key of measures)row[key]=games.length&&games.every(l=>Number.isFinite(l.box[key]))
     ? games.reduce((sum,l)=>sum+l.box[key],0):null;
+  row.points=games.length && games.every(l=>Number.isFinite(l.points))?games.reduce((sum,l)=>sum+l.points,0):null;
+  row.avg=row.points==null?null:row.points/row.count;
   row.minutes=row.seconds==null?null:row.seconds/games.length;
   for(const [key,[hit,attempt]] of Object.entries(shooting)){
     if(games.some(l=>!Number.isFinite(l[hit])||!Number.isFinite(l.box[attempt]))) {row[key]=null;continue;}
@@ -37,6 +39,7 @@ export function displayStat(row,key){
     const s=Math.round(n);
     return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   }
+  if(key==='avg')return n.toFixed(1).replace('.',',');
   if(key in shooting)return n.toFixed(1).replace('.',',')+' %';
   return key==='plusMinus'&&n>0?'+'+n:String(n);
 }

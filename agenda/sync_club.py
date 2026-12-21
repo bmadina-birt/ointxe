@@ -42,6 +42,35 @@ TEAM_NAMES = {
 }
 
 
+class SourcePaused(httpx.RequestError):
+    """El servidor no responde. Se volverá a consultar en la próxima ejecución."""
+
+
+class Reader(httpx.Client):
+    """Limita los errores consecutivos por servidor solo durante esta ejecución."""
+    def __init__(self, **options):
+        super().__init__(timeout=httpx.Timeout(22, connect=7),
+                         headers={"User-Agent": "OintxeAgenda/0.1"}, **options)
+        self.failures = Counter()
+
+    def send(self, request, **options):
+        host = request.url.host
+        if self.failures[host] >= 4:
+            raise SourcePaused("Servidor en pausa", request=request)
+        try:
+            response = super().send(request, **options)
+        except httpx.TransportError:
+            self.failures[host] += 1
+            raise
+        if response.status_code in (401, 403, 429):
+            self.failures[host] = 4
+        elif response.status_code >= 500 or response.status_code == 408:
+            self.failures[host] += 1
+        else:
+            self.failures[host] = 0
+        return response
+
+
 def publish(client, endpoint, items=None):
     """El permiso dura pocos minutos y no sale del trabajo de main."""
     for attempt in range(3):
@@ -95,13 +124,14 @@ def inspect(client, game, url):
                            (VERSION == 3 and last["version"] in (1,2) and not game.get("youth")))
     same = compatible and last["link"] == hashlib.sha256(url.encode()).hexdigest()
     if not url.lower().endswith(".pdf"):
-        return None if same and last["status"] == "photo" else base(game, url, "photo")
+        if same and last["status"] == "photo":
+            if fresh(game):
+                return None
+            return base(game, url, "photo") | {"unchanged": True, "hash": last["hash"]}
+        return base(game, url, "photo")
     headers = {}
     if same and last["hash"] and last["status"] != "unavailable":
-        age = (datetime.now(timezone.utc) - datetime.fromisoformat(last["checked"])).total_seconds()
-        # Últimas jornadas: más frecuentes. Revisar también rectificaciones tardías a igual URL.
-        days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(game["day"]).date()).days
-        if age < (16 * 3600 if days <= 10 else 7 * 86400):
+        if fresh(game):
             return None
         if last["etag"]:
             headers["If-None-Match"] = last["etag"]
@@ -135,15 +165,25 @@ def inspect(client, game, url):
         return doc
 
 
+def fresh(game):
+    """El plan ya descarta la marca si cambia fecha, grupo, equipos o tanteo."""
+    last = game.get("last")
+    if not last or last["status"] not in ("pdf", "photo", "scan", "fvb", "feb"):
+        return False
+    expected = 4 if game.get("stage", "").startswith("gis-29-620-") else VERSION
+    compatible = expected == 3 and last["version"] in (1, 2) and not game.get("youth")
+    if not compatible and last["version"] != expected:
+        return False
+    now = datetime.now(timezone.utc)
+    age = (now - datetime.fromisoformat(last["checked"])).total_seconds()
+    days = (now.date() - datetime.fromisoformat(game["day"]).date()).days
+    return 0 <= age < (16 * 3600 if days <= 10 else 7 * 86400)
+
+
 def recent(game, url, version=VERSION):
-    last=game.get("last")
-    if not last or last["version"]!=version or last["link"]!=hashlib.sha256(url.encode()).hexdigest():
-        return False
-    if last['status']=='unavailable':
-        return False
-    age = (datetime.now(timezone.utc) - datetime.fromisoformat(last["checked"])).total_seconds()
-    days = (datetime.now(timezone.utc).date() - datetime.fromisoformat(game["day"]).date()).days
-    return age < (16 * 3600 if days <= 10 else 7 * 86400)
+    last = game.get("last")
+    return (fresh(game) and last["version"] == version
+            and last["link"] == hashlib.sha256(url.encode()).hexdigest())
 
 
 def fingerprint(result):
@@ -215,7 +255,15 @@ def collect(client, games):
     for game in games:
         groups[game["stage"]].append(game)
     widget=None
-    for stage, group_games in groups.items():
+    # Los servidores son independientes. No volver a abrir un grupo completo vigente.
+    def priority(stage):
+        return 0 if stage == "2026-feb-lf2-b" else 1 if stage.startswith("gis-29-620-") else 2
+
+    for stage in sorted(groups, key=priority):
+        group_games = groups[stage]
+        if all(fresh(game) for game in group_games):
+            yield from (None for _ in group_games)
+            continue
         if stage=="2026-feb-lf2-b":
             for game in group_games:
                 yield feb_sheet(client,game)
@@ -231,10 +279,12 @@ def collect(client, games):
                     widget=widget or basque.Basketbasko(client)
                     candidates=widget.group(stage)
                     break
+                except SourcePaused:
+                    break
                 except Exception as error:
                     code=error.response.status_code if isinstance(error,httpx.HTTPStatusError) else type(error).__name__
                     print("Basketbasko. Lectura de", "grupo" if widget else "competición",code)
-                    if code in (401,403) or attempt:
+                    if code in (401,403,429) or attempt:
                         break
                     time.sleep(3)
             if candidates is None:
@@ -257,6 +307,8 @@ def collect(client, games):
                 if wanted.issubset(links):
                     break
                 reason = "incompleto"
+            except SourcePaused:
+                break
             except Exception as error:
                 reason = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else type(error).__name__
                 if reason in (401, 403, 429):
@@ -275,7 +327,7 @@ def collect(client, games):
 
 def run():
     totals = Counter()
-    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api, httpx.Client(timeout=25, headers={"User-Agent": "OintxeAgenda/0.1"}) as reader:
+    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api, Reader() as reader:
         games = publish(api, "plan")
         previous = {(g["id"], g["team"]) for g in games if g.get("last") and g["last"]["status"] != "unavailable"}
         batch = []

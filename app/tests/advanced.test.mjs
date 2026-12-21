@@ -12,6 +12,8 @@ test('FEB acumula aciertos e intentos, promedia tiempos y excluye ausencias y ot
   const games=[line,next,{...line,played:false},{...line,box:undefined}].map(p=>({players:[p]}));
   const [row]=extended(playerStats(games),games);
   assert.equal(row.count,2);
+  assert.equal(row.points,5);
+  assert.equal(displayStat(row,'avg'),'2,5');
   assert.equal(displayStat(row,'minutes'),'10:32');
   assert.equal(displayStat(row,'plusMinus'),'+5');
   assert.equal(displayStat(row,'rebounds'),'8');
