@@ -6,7 +6,7 @@ import {add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerSt
 import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from './language.mjs';
 import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.mjs';
 import {clubRequest} from './requests.mjs';
-import {reportData} from './api/report.mjs';
+import {reportData,sheetScore} from './api/report.mjs';
 import {coverage,rowsFor,selectedReports} from './sheets.mjs';
 
 const $=q=>document.querySelector(q);
@@ -349,7 +349,9 @@ const states=()=>({
 const reason=entry=>{
   if(entry.status==='changed')return t('Acta modificada','Akta aldatuta');
   if(entry.status==='verified')return t('Revisada','Berrikusita');
+  if(entry.status==='draft'&&entry.report.players.every(p=>p.started==null))return t('Revisar quinteto','Egiaztatu bostekoa');
   if(entry.status==='draft')return (entry.report.origin==='manual'?t('Manual','Eskuz'):'PDF')+' · '+t('Revisar','Berrikusi');
+  if(entry.check?.status==='scan')return t('Escaneo · Transcribir','Eskaneatua · Transkribatu');
   if(entry.status==='photo')return t('Foto · Transcribir','Argazkia · Transkribatu');
   return ({
     date:t('Fecha distinta','Beste data bat'),teams:t('Revisar equipos','Egiaztatu taldeak'),
@@ -419,7 +421,7 @@ function playerRow(p={}) {
     <td>${iconBtn('remove',Trash2,t('Quitar fila','Kendu errenkada'),'bare','type="button"')}</td></tr>`;
 }
 function totals() {
-  const g=games.find(g=>g.id===editing.id),total=points(g,sheetChoice)[0];
+  const g=games.find(g=>g.id===editing.id),total=sheetScore(g)[g.homeId===sheetChoice?0:1];
   const sum=[...modal.querySelectorAll('[name="points"]')].reduce((s,i)=>s+(+i.value||0),0);
   $('#points').textContent=sum+' / '+total+' '+t('puntos','puntu');
   $('#points').className=sum===total?'good':'';
@@ -435,8 +437,10 @@ function edit(id) {
   modal.className='wideModal';
   modal.innerHTML=`<form id="report"><div class="bar"><h2>${t('Acta','Akta')} · ${simple(g.day)}</h2>${iconBtn('close',X,t('Cerrar','Itxi'),'square','type="button"')}</div>
   <h3>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h3>
+  ${differentScore(g)?`<p class="note">${t('Marcador del acta para la anotación individual','Jokalarien puntuak kalkulatzeko aktako emaitza')} · <strong>${sheetScore(g).join(' – ')}</strong></p>`:''}
   ${source?.startsWith('https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/')?link(source,t('Consultar acta original','Ikusi jatorrizko akta')):''}
   ${['pending','changed'].includes(entry.status)?`<p class="note">${reason(entry)} · ${t('Contrasta el documento antes de guardar.','Gorde aurretik, alderatu jatorrizko dokumentuarekin.')}</p>`:''}
+  ${entry.report?.players.every(p=>p.started==null)?`<p class="note">${t('El quinteto inicial no está confirmado. Se muestran guiones hasta comprobarlo.','Hasierako bostekoa baieztatu gabe dago. Marrak agertuko dira egiaztatu arte.')}</p>`:''}
   ${editing.note&&!editing.verified?`<p class="note">${esc(reviewNote(editing.note,eu))}</p>`:''}
   ${periods?`<p>${periods}</p>`:''}
   <p>${t('Solo integrantes de este equipo. Deja en blanco las cifras desconocidas. Si un nombre cambia entre actas, unifica la grafía para sumar sus partidos.','Talde honetako jokalariak soilik. Utzi hutsik datu ezezagunak. Erabili izen bera akta guztietan.')}</p>

@@ -48,12 +48,21 @@ class Word:
     y: float
 
 
+class ScannedSheet(ActaError):
+    """El PDF contiene una imagen en lugar de la plantilla de texto."""
+
+
 class DigitalSheet:
     """Acta digital FEB de cuatro periodos con tanteo arrastrado de 160 celdas."""
 
     def __init__(self, page):
         self.scale_x = page.width / REFERENCE_WIDTH
-        self.scale_y = page.height / REFERENCE_HEIGHT
+        if not page.chars and page.images:
+            raise ScannedSheet("Acta escaneada. Requiere transcripción.")
+        # Algunos generadores imprimen la misma cuadrícula A4 en tamaño Carta.
+        # Mantienen la proporción del dibujo y dividen el pie en otra página.
+        letter = abs(page.width - 612) < 1 and abs(page.height - 792) < 1
+        self.scale_y = self.scale_x if letter else page.height / REFERENCE_HEIGHT
         if abs(self.scale_x - self.scale_y) > 0.04:
             raise ActaError("La proporción de la página no coincide con la plantilla.")
         self.page = page
@@ -151,12 +160,17 @@ class DigitalSheet:
                 last = total
         return counts, last
 
-    def roster(self, away, makes):
-        first, last = (489, 649) if away else (176, 335)
+    def roster(self, away, makes, *, allow_unknown_starters=False):
+        # En Veteranas se amplía la plantilla a 14 filas. El bloque visitante
+        # puede empezar dos filas más abajo si el local usa las adicionales.
+        first, last = (489, 675) if away else (176, 361)
         roster = [
             word for word in self.words
             if first < word.y < last and abs(word.x - 177) < 3.6 and word.text.isdecimal()
         ]
+        roster.sort(key=lambda word: word.y)
+        if len(roster) > 14 or any(not 11 < b.y - a.y < 15 for a,b in zip(roster,roster[1:])):
+            raise ActaError("No se reconoce la separación de las filas de la plantilla.")
         players = []
         for shirt in roster:
             row = [word for word in self.words if abs(word.y - shirt.y) < 3.2]
@@ -183,7 +197,10 @@ class DigitalSheet:
         if not players or len({line["number"] for line in players}) != len(players):
             raise ActaError("La lista de dorsales es incompleta o tiene duplicados.")
         if sum(line["started"] for line in players) != 5:
-            raise ActaError("El quinteto inicial necesita revisión manual.")
+            if not allow_unknown_starters:
+                raise ActaError("El quinteto inicial necesita revisión manual.")
+            for line in players:
+                line["started"] = None
         if any(not line["name"] or (line["points"] and not line["played"]) for line in players):
             raise ActaError("Una línea de la plantilla necesita revisión manual.")
         if set(number for number, _ in makes) - {line["number"] for line in players}:
@@ -191,7 +208,9 @@ class DigitalSheet:
         return tuple(players)
 
 
-def parse(data):
+def parse(data, *, allow_unknown_starters=False, team_side=None):
+    if team_side not in (None, "home", "away"):
+        raise ActaError("El equipo no corresponde a ningún lado del acta.")
     if not data.startswith(b"%PDF") or len(data) > MAX_PDF_BYTES:
         raise ActaError("Adjunta un PDF de hasta 8 MB.")
     try:
@@ -204,10 +223,14 @@ def parse(data):
             players = []
             for side in (0, 1):
                 makes, last_score = sheet.scoring(away=bool(side))
-                roster = sheet.roster(bool(side), makes)
-                if last_score != sum(pair[side] for pair in periods) or last_score != sum(
-                    row["points"] for row in roster
-                ):
+                if last_score != sum(pair[side] for pair in periods):
+                    raise ActaError("El tanteo no coincide con los parciales.")
+                # El lector web comprueba el resultado de ambos y solo extrae
+                # la plantilla del club. El comando local mantiene ambos lados.
+                if team_side is not None and team_side != ("away" if side else "home"):
+                    continue
+                roster = sheet.roster(bool(side), makes, allow_unknown_starters=allow_unknown_starters)
+                if last_score != sum(row["points"] for row in roster):
                     raise ActaError("La anotación por dorsal no reproduce el marcador.")
                 players.extend(roster)
     except (PDFSyntaxError, PDFPasswordIncorrect) as exc:

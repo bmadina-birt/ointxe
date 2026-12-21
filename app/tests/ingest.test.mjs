@@ -57,3 +57,14 @@ test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislami
   await sql`UPDATE club_reports SET data=data||'{"verified":false,"automatic":false}'::jsonb`;
   assert.equal((await receive(sql,season,[data])).kept,1);
 });
+
+test('En la prórroga contrastada se suman los puntos del acta, sin alterar el marcador de liga',()=>{
+  const played=games.find(g=>g.id==='gisaski-2007407');
+  assert.deepEqual(played.score,[84,90]);
+  assert.deepEqual(season.games.find(g=>g.id===played.id).score,[74,74]);
+  const roster=players.map((p,i)=>({...p,free_throws:i?0:90,points:i?0:90,started:null}));
+  const entry={...data,...played,players:roster,periods:[[17,22],[23,20],[14,17],[20,15],[10,16]]};
+  assert.equal(inspect(entry,season).report.players[0].points,90);
+  assert.equal(inspect({...entry,periods:entry.periods.slice(0,4)},season).meta.status,'invalid');
+  assert.equal(inspect({...entry,status:'scan'},season).report,undefined);
+});

@@ -24,7 +24,7 @@ export function rowsFor(calendar,board) {
     const report=entries.get(g.id),check=checks.get(g.id);
     const changed=!!report && Number(check?.conflict)===report.revision;
     const status=changed?'changed':report?report.verified?'verified':'draft':
-      check?.status==='photo'?'photo':'pending';
+      ['photo','scan'].includes(check?.status)?'photo':'pending';
     return {g,report,check,status};
   }).sort((a,b)=>b.g.day.localeCompare(a.g.day));
 }

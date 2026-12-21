@@ -1,6 +1,7 @@
 // Solo tanteos colectivos cotejados con el acta. Orden local/visitante.
 // No deducir una incidencia del marcador ni conservar la observación arbitral.
 const reviewed = new Map([
+  ['gisaski-2007407', {day:'2026-11-28',stage:'gis-29-618-4-4',homeId:'',awayId:'gisaski-29-618-88',score:[84,90]}],
   ['gisaski-3294515', {day:'2026-12-13',stage:'gis-29-618-12-1',homeId:'',awayId:'gisaski-29-618-812',score:[34,41]}]
 ]);
 
