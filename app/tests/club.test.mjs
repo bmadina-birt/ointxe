@@ -52,7 +52,7 @@ test('El Worker no admite acceso privado sin identidad ni escrituras desde otro 
 });
 test('La copia pública no incluye actas ni identificadores privados',async()=>{
   const call=path=>worker.fetch(new Request('https://club.example'+path));
-  for (const path of ['/','/club.js','/club.css','/manifest.webmanifest','/sw.js','/img/portada.webp']) assert.equal((await call(path)).status,200);
+  for (const path of ['/','/club.js','/club.css','/manifest.webmanifest','/sw.js','/img/portada-lf2.webp']) assert.equal((await call(path)).status,200);
   assert.equal((await call('/api/index.mjs')).status,404);
   const publicFile=await (await call('/temporada.json')).text();
   assert.doesNotMatch(publicFile,/acta_url|uploads\/actas|fingerprint|"players"|scoresheet|licence|CLUB_API_KEY/i);

@@ -1,5 +1,6 @@
 import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
+import { clubOrigin, checkGrant } from '../bridge.mjs';
 import { reportData } from './report.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
@@ -52,13 +53,33 @@ async function route(req) {
     return reply({total:ids.size,updated:updated.length===1});
   }
   if (pathname!=='/actas') return reply({},404);
-  if (!internal(req)) return deny();
+  const fromServer=internal(req);
+  if (!fromServer && (!req.headers.has('x-club-pass')||req.headers.get('origin')!==clubOrigin)) return deny();
+  let raw='';
+  if (req.method==='PUT') {
+    if (!req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length'))>32768) return deny();
+    // Limitar también los envíos sin Content-Length antes de verificar la firma.
+    const reader=req.body?.getReader();
+    if(!reader)return deny();
+    const decoder=new TextDecoder('utf-8',{fatal:true});
+    let size=0;
+    for(;;) {
+      const {value,done}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>32768){await reader.cancel();return reply({},413);}
+      raw+=decoder.decode(value,{stream:true});
+    }
+    raw+=decoder.decode();
+  }
+  if (!fromServer && !await checkGrant(req,process.env.CLUB_TRANSFER_KEY,raw))return deny();
   if (req.method==='GET') {
     const reports=await sql`SELECT game_id AS id,revision,data FROM club_reports`;
     return reply(reports.map(({id,revision,data})=>({id,revision,...data})));
   }
   if (req.method!=='PUT') return reply({},405);
-  const body=await req.json();
+  let body;
+  try {body=JSON.parse(raw);} catch {return reply({},400);}
   let changes;
   const publicData=await calendar();
   try {changes=reportData(body,publicData);} catch(e) {return reply({error:e.message},422);}
@@ -69,5 +90,21 @@ async function route(req) {
   return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
 }
 export default {async fetch(req) {
-  try {return await route(req);} catch {return reply({error:'Servicio temporalmente no disponible'},503);}
+  const path=new URL(req.url).pathname;
+  const allowed=req.headers.get('origin')===clubOrigin && ['/actas','/agenda'].includes(path);
+  const preflight=req.method==='OPTIONS';
+  let response;
+  try {
+    response=preflight?(allowed?new Response(null,{status:204}):deny()):await route(req);
+  } catch {response=reply({error:'Servicio temporalmente no disponible'},503);}
+  if(allowed) {
+    response.headers.set('Access-Control-Allow-Origin',clubOrigin);
+    response.headers.set('Vary','Origin');
+    if(preflight) {
+      response.headers.set('Access-Control-Allow-Methods',path==='/agenda'?'GET':'GET, PUT');
+      response.headers.set('Access-Control-Allow-Headers','Content-Type, X-Club-Pass');
+      response.headers.set('Access-Control-Max-Age','600');
+    }
+  }
+  return response;
 }};

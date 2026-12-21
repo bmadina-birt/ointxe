@@ -1,4 +1,5 @@
-export const api='https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/';
+import {service,grant,clubOrigin} from './bridge.mjs';
+export const api=service+'/';
 
 export function isEditor(request, env) {
   const given=request.headers.get('oai-authenticated-user-email')||'';
@@ -10,7 +11,7 @@ const baseHeaders={
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
   'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
-  'Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.afedegi.com https://imagenes.feb.es; object-src 'none'; base-uri 'none'; form-action 'self'"
+  'Content-Security-Policy':"default-src 'self'; connect-src 'self' "+service+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.afedegi.com https://imagenes.feb.es; object-src 'none'; base-uri 'none'; form-action 'self'"
 };
 
 async function proxy(path,request,env) {
@@ -25,15 +26,33 @@ async function proxy(path,request,env) {
   const write=request.method==='PUT' && secure;
   if(!write && request.method!=='GET') return failure(405);
   if(write && (request.headers.get('origin')!==url.origin || !request.headers.get('content-type')?.startsWith('application/json'))) return failure(403);
-  const auth=secure?{Authorization:'Bearer '+env.CLUB_API_KEY}:{};
+  if(write && +(request.headers.get('content-length')||0)>32768) return failure(413);
+  let body='';
+  if(write) {
+    try {body=await request.text();} catch {return failure(400);}
+    if(new TextEncoder().encode(body).length>32768)return failure(413);
+  }
+  const upstream=new Headers({Accept:'application/json'});
+  if(secure)upstream.set('Authorization','Bearer '+env.CLUB_API_KEY);
+  if(write)upstream.set('Content-Type','application/json');
+  // No dependemos de AbortSignal.timeout, que no está disponible en todos los runtimes.
   try {
-    if(write && +(request.headers.get('content-length')||0)>32768) return failure(413);
-    const body=write?await request.text():undefined;
-    if(body?.length>32768) return failure(413);
-    const r=await fetch(api+(secure?'actas':'agenda'),{method:request.method,headers:{...auth,'Content-Type':'application/json'},body,redirect:'error',signal:AbortSignal.timeout(24000)});
-    if(!r.headers.get('content-type')?.includes('application/json')) return failure(502);
-    return new Response(r.body,{status:r.status,headers});
-  } catch {return failure(503);}
+    const target=new Request(api+(secure?'actas':'agenda'),{
+      headers:upstream,redirect:'manual',...(write?{method:'PUT',body}:{})
+    });
+    const r=await fetch(target);
+    if([401,403].includes(r.status))return failure(403);
+    if(r.status<500&&r.headers.get('content-type')?.includes('application/json')&&(r.ok||r.status>=400)){
+      return new Response(r.body,{status:r.status,headers});
+    }
+    console.warn('club upstream',path,r.status);
+  } catch(e) {console.warn('club upstream',path,e.name);}
+  // El navegador no recibe la clave de la API. Una denegación de acceso nunca emite un permiso.
+  if(secure && editor && env.CLUB_TRANSFER_KEY && url.origin===clubOrigin &&
+      request.headers.get('x-club-request')==='1' && !['cross-site','same-site'].includes(request.headers.get('sec-fetch-site'))) {
+    return Response.json({transfer:await grant(env.CLUB_TRANSFER_KEY,request.method,body)},{status:202,headers});
+  }
+  return failure(503);
 }
 
 // El empaquetador añade únicamente ficheros de la carpeta pública.

@@ -94,9 +94,19 @@ La agregación utiliza el nombre normalizado, independiente del dorsal. Cuando h
 ## Operación
 
 1. El esquema mínimo para la API está en `app/api/schema.sql`. La función `club` recibe `DATABASE_URL` del proveedor y su propia clave de servicio `CLUB_API_KEY` como secreto. El código de la función está en `app/api/index.mjs`. Se empaqueta con `npx esbuild api/index.mjs --bundle --platform=node --format=esm --minify --target=node24 --outfile=dist/api/index.mjs` desde `app` y se despliega ese módulo como `index.mjs` en la raíz del ZIP. La ruta `GET /health` comprueba la lectura de la temporada. La conexión de PostgreSQL permanece en Neon.
-2. El Worker se compila con `npm run build`. El sitio utiliza `dist/server/index.js` y los secretos de ejecución `CLUB_API_KEY` y `CLUB_EDITOR_EMAIL`. El Worker usa la identidad de Sites. Para desplegarlo en una cuenta de Cloudflare independiente hay que sustituir esa verificación por la de un proveedor de identidad de confianza antes de activar las rutas privadas.
+2. El Worker se compila con `npm run build`. El sitio utiliza `dist/server/index.js` y los secretos de ejecución `CLUB_API_KEY`, `CLUB_TRANSFER_KEY` y `CLUB_EDITOR_EMAIL`. El Worker usa la identidad de Sites. Para desplegarlo en una cuenta de Cloudflare independiente hay que sustituir esa verificación por la de un proveedor de identidad de confianza antes de activar las rutas privadas.
 3. [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml) se programa a las 06:23 de Madrid y también a las 15:19 y 21:19 de sábado y domingo. Puede lanzarse manualmente en main. La publicación valida la firma de GitHub, la audiencia, el repositorio, la rama y la ruta del flujo. Una respuesta incompleta o más antigua conserva la edición anterior en Neon. No se descargan actas en el flujo público.
 4. El navegador presenta los datos empaquetados y busca en segundo plano una versión más reciente. Solo guarda la copia colectiva y preferencias. La actualización de datos es independiente de los despliegues de código. La gestión Django local y el editor web tienen almacenes distintos. Las revisiones web se guardan en Neon. La carga automática de nuevas actas al editor y los permisos para más cuentas se mantienen separados del calendario público.
+
+### Conexión de las actas
+
+El Worker comprueba la identidad antes de leer o modificar las actas. Si la conexión con Neon falla, el navegador puede completar la operación directamente. Para ello, la función `club` y el Worker comparten un segundo secreto aleatorio independiente, `CLUB_TRANSFER_KEY`, de al menos 32 bytes. Hay que configurarlo en los dos servicios como secreto de ejecución. La clave permanece en los servidores.
+
+El permiso de respaldo dura 45 segundos, viaja en una cabecera y cubre origen, ruta, método y contenido exacto. Los cambios también requieren la revisión vigente del acta. La aplicación no entrega este permiso ante un 401 o 403. Si se cambia de dominio, hay que actualizar `clubOrigin` en `app/bridge.mjs` y volver a desplegar ambos servicios. Las actas se sirven con `private, no-store` o `no-store` y no se añaden a la caché sin conexión.
+
+### Idiomas y portada
+
+Las fechas en euskera y las etiquetas federativas se traducen en `app/language.mjs`. Las traducciones de las bases están en `app/rules-eu.mjs`, asociadas al texto íntegro de cada regla. Al actualizar la temporada hay que revisar las nuevas denominaciones y los textos que hayan cambiado. La foto de la agenda procede de la [crónica del Smartlog Ointxe publicada en Goiena el 15 de noviembre de 2026](https://goiena.eus/debagoiena/1794764245156-asteburuan-jokatutako-bi-partiduak-irabazi-ditu-smartlog-ointxek). El pie de la aplicación enlaza a la fuente.
 
 ## Pruebas y contribuciones
 

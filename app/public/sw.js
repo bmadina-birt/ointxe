@@ -1,5 +1,5 @@
-const version='ointxe-20261217-1';
-const shell=['/','/club.js','/club.css','/img/escudo.png','/img/portada.webp','/img/taldea.webp','/img/teknika.webp','/img/lucentum.webp','/fonts/barlow.woff2','/fonts/inter.woff2','/temporada.json','/manifest.webmanifest'];
+const version='ointxe-20261218-2';
+const shell=['/','/club.js','/club.css','/img/escudo.png','/img/portada-lf2.webp','/img/taldea.webp','/img/teknika.webp','/img/lucentum.webp','/fonts/barlow.woff2','/fonts/inter.woff2','/temporada.json','/manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ointxe-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
