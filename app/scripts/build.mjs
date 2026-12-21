@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {readFile,mkdir,writeFile,cp,readdir,rm} from 'node:fs/promises';
+import {readFile,mkdir,cp,readdir,rm} from 'node:fs/promises';
 import {extname} from 'node:path';
 import {existsSync} from 'node:fs';
 await rm('dist',{recursive:true,force:true});
@@ -14,8 +14,10 @@ for(const name of (await readdir('dist/client',{recursive:true,withFileTypes:tru
   if(!type) throw new Error('Tipo de archivo no previsto '+path);
   files[path.replace(/^dist\/client/,'')]=[type,(await readFile(path)).toString('base64')];
 }
-const source=await readFile('server.mjs','utf8');
-await writeFile('dist/server/index.js',source+'\nexport default handler('+JSON.stringify(files)+');\n');
+await build({
+  stdin:{contents:"import {handler} from './server.mjs';export default handler("+JSON.stringify(files)+");",resolveDir:process.cwd()},
+  bundle:true,format:'esm',target:'es2022',outfile:'dist/server/index.js'
+});
 if(existsSync('.openai/hosting.json')){
   await mkdir('dist/.openai',{recursive:true});
   await cp('.openai/hosting.json','dist/.openai/hosting.json');

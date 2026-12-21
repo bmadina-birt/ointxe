@@ -1,0 +1,38 @@
+import {service} from './bridge.mjs';
+
+async function timed(url,init) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),22000);
+  try {
+    return await fetch(url,{cache:'no-store',redirect:'error',signal:controller.signal,...init});
+  } finally {clearTimeout(timer);}
+}
+async function request(path,body) {
+  const isReport=path==='/api/actas';
+  const init=body===undefined?{method:'GET'}:{method:'PUT',body};
+  const headers=body===undefined?{}:{'Content-Type':'application/json'};
+  let response;
+  try {
+    response=await timed(path,{...init,headers:isReport?{...headers,'X-Club-Request':'1'}:headers});
+  } catch(e) {if(isReport)throw e;}
+  if(isReport) {
+    if(response.status!==202)return response;
+    const {transfer}=await response.json();
+    if(!/^\d{13}\.[0-9a-f]{64}$/.test(transfer))throw Error('Permiso incorrecto');
+    return timed(service+'/actas',{...init,headers:{...headers,'X-Club-Pass':transfer},credentials:'omit',referrerPolicy:'no-referrer'});
+  }
+  if(!response||response.status>=500)return timed(service+'/agenda',{credentials:'omit',referrerPolicy:'no-referrer'});
+  return response;
+}
+export async function clubRequest(path,body) {
+  if(!['/api/actas','/api/agenda'].includes(path)||(body!==undefined&&path!=='/api/actas'))throw Error('Ruta incorrecta');
+  // Un único reintento para lecturas transitorias. Las escrituras nunca se repiten en un bucle.
+  if(body===undefined) {
+    try {
+      const first=await request(path);
+      if(first.status<500)return first;
+    } catch { /* Revalidar la sesión y obtener, si procede, un permiso nuevo. */ }
+    await new Promise(resolve=>setTimeout(resolve,450));
+  }
+  return request(path,body);
+}

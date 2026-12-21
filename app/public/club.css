@@ -46,7 +46,8 @@ nav a[aria-current]:after{content:'';position:absolute;bottom:-1px;height:3px;bo
 main{padding-top:26px;min-height:80vh;outline:none}
 .hero{background:#301158;isolation:isolate;position:relative;border-radius:20px;overflow:hidden;color:white;display:flex;align-items:center;min-height:215px;margin-bottom:26px}
 .heroIm,.hero:after,.hero:before{content:'';position:absolute;inset:0;pointer-events:none}
-.heroIm{background-image:url('/img/portada.webp');background-repeat:no-repeat;background-size:84% auto;background-position:right 19%;z-index:-3}
+.heroIm{background-repeat:no-repeat;z-index:-3}
+.portada .heroIm{background-image:url('/img/portada-lf2.webp');background-size:55% auto;background-position:right top;mask-image:linear-gradient(90deg,transparent 45%,black 58%)}
 .taldea .heroIm{background-image:url('/img/taldea.webp');background-position:right 47%;background-size:70% auto}
 .teknika .heroIm{background-image:url('/img/teknika.webp');background-position:right 43%;background-size:68% auto}
 .hero:before{background:linear-gradient(90deg,#32115e 0%,#481080fb 19%,#52149cf5 31%,#6414bcd9 42%,#6624bb54 58%,#57168310 75%,#21103021),linear-gradient(0deg,#26083e50,transparent 55%);z-index:-2}
@@ -263,14 +264,14 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
   .matchInfo{padding-right:24px}.matchInfo>span{flex-wrap:wrap;gap:3px}.matchInfo>span svg{width:12px}
   .filterFav span{display:none}.filterFav{width:42px}.faceoff{padding-left:10px;padding-right:10px}.faceoff b{font-size:12px}
   .teamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.range{font-size:23px}
-  .hero{min-height:188px}.heroIm{background-size:95% auto;background-position:170% 10%}.heroContent{padding:24px}.heroMeta{font-size:13px;gap:8px}
+  .hero{min-height:188px}.portada .heroIm{background-size:60% auto;mask-image:linear-gradient(90deg,transparent 40%,black 54%)}.heroContent{padding:24px}.heroMeta{font-size:13px;gap:8px}
 }
 @media(max-width:790px){
   .shell{width:92%}.top{height:67px}.brand{font-size:29px}.brand small{font-size:8px}.tools{gap:16px}.lang svg:first-child{display:block}
   nav{position:fixed;left:0;bottom:0;background:#fff;z-index:10;justify-content:space-around;box-shadow:0 -1px 9px #2816450a;border-top:1px solid var(--line);height:auto;width:100%;gap:0;padding:0 3px env(safe-area-inset-bottom)}
   nav a{font-size:10px;flex-direction:column;gap:6px;padding:13px 1px 12px;line-height:1;flex:1}nav svg{display:block}nav a[aria-current]:after{inset:0 auto auto;width:32px}
   footer{padding-bottom:calc(90px + env(safe-area-inset-bottom));display:grid;gap:12px}
-  main{padding-top:17px}.columns{display:block}.hero{margin-bottom:18px}.heroIm{background-position:right 15%;background-size:95% auto}
+  main{padding-top:17px}.columns{display:block}.hero{margin-bottom:18px}.portada .heroIm{background-size:57% auto;background-position:111% top;mask-image:linear-gradient(90deg,transparent 48%,black 60%)}
   .hero:before{background:linear-gradient(90deg,#371267 0%,#50138bf8 20%,#5913a2ca 40%,#5d20a711 66%),linear-gradient(0deg,#290451a8,transparent 58%)}
   .columns>aside{margin-top:20px}.filterFav{width:auto}.filterFav span{display:inline}
   .match{display:flex;gap:16px}.matchInfo{display:flex;flex:1;padding:0}.matchInfo>span{flex-wrap:nowrap}
@@ -283,7 +284,7 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
   :root{--r:14px;scrollbar-gutter:auto}
   .tools{gap:12px}.my{padding:10px 12px;font-size:11.5px;gap:6px}.my svg{width:16px}.lang{gap:3px}.brand{font-size:26px;gap:3px}.brand small{font-size:7px}
   .hero{min-height:182px;border-radius:16px}.heroContent{padding:20px;max-width:100%;width:100%}
-  .heroIm{background-size:auto 103%;background-position:34% top}
+  .portada .heroIm{left:38%;right:-30%;background-size:cover;background-position:left top;mask-image:linear-gradient(90deg,transparent,black 21%)}
   .taldea .heroIm,.teknika .heroIm{background-size:cover;background-position:center}
   .hero:before{background:linear-gradient(90deg,#351160 0%,#50138bee 23%,#6315bc55 54%,#6315bc00 76%),linear-gradient(0deg,#300657ed,transparent 65%)}
   .hero:after{display:none}
@@ -292,7 +293,7 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
   .hero:not(.portada) h1{max-width:100%;font-size:clamp(30px,8.5vw,43px)}
   .heroMeta{font-size:11px;gap:7px}.heroMeta svg{width:14px}.heroActions{right:12px;top:12px;bottom:auto;flex-direction:column;gap:8px}
   .ghost,.hero .star{width:32px;border-radius:9px}.heroActions svg{width:16px}
-  .weekBox{padding:13px}.week .square{width:33px;border-radius:9px}.range{gap:3px;font-size:clamp(17px,5vw,22px);padding:0;white-space:nowrap}.range svg{width:14px}
+  .weekBox{padding:13px}.week .square{width:33px;border-radius:9px}.range{max-width:100%;gap:3px;font-size:clamp(17px,5vw,22px);padding:0;white-space:nowrap}.range svg{width:14px}
   .bar.week{gap:7px}.todayBtn{font-size:12px;min-width:45px;padding:7px 9px}.filters{margin-top:13px;gap:6px;flex-wrap:wrap}
   .filterFav{width:36px}.filterFav span{display:none}.filters .bare{width:22px}.picker,.filterFav{height:38px;font-size:11px;border-radius:8px;padding:0 9px}
   .picker.wide,.teamSelect{font-size:13px;height:42px}.picker select{padding:0 22px 0 28px}.picker>svg{width:14px}.picker>svg:last-child{width:12px}
@@ -311,7 +312,7 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
   .matchDetail .actions{gap:8px}.actions .btn,.actions .outline{padding:11px 12px;font-size:12px}
 }
 @media(max-width:390px){
-  nav a{font-size:9px}.lang svg:first-child{display:none}.heroContent{padding:16px}.heroMeta{font-size:10px;gap:5px}.filters .picker>svg:first-child{display:none}.filters select{padding-left:8px}.range{font-size:17px;white-space:normal}.heroIm{background-position:41% top}.ball{margin-right:-3px}
+  nav a{font-size:9px}.lang svg:first-child{display:none}.heroContent{padding:16px}.heroMeta{font-size:10px;gap:5px}.filters .picker>svg:first-child{display:none}.filters select{padding-left:8px}.range{font-size:17px;white-space:normal}.portada .heroIm{right:-31%}.ball{margin-right:-3px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .statBars{display:flex;align-items:end;gap:6px;overflow:auto;background:linear-gradient(to top,#f9f7fe,transparent);padding-top:10px;border-bottom:1px solid var(--line);margin:18px 0}
@@ -348,3 +349,5 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
  .versusStat{grid-template-columns:44px minmax(0,1fr) 94px minmax(0,1fr) 44px;gap:6px;font-size:12px;padding:11px 8px}
  .versusStat span{font-size:11px}.meter{height:6px}
 }
+
+@media(max-width:580px){.week .range{white-space:normal;line-height:1.04}.week .square,.week .todayBtn{flex-shrink:0}}
