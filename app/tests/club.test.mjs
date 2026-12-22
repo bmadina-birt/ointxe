@@ -50,9 +50,19 @@ test('El Worker no admite acceso privado sin identidad ni escrituras desde otro 
   assert.equal((await route.fetch(req({...who,'oai-authenticated-user-email':'otra@example.net'}),env)).status,403);
   assert.equal((await route.fetch(req({...who,origin:'https://otro.example','content-type':'application/json'},'PUT'),env)).status,403);
 });
+test('La portada se sirve desde la app y se precarga también para uso sin conexión',async()=>{
+  const call=path=>worker.fetch(new Request('https://club.example'+path));
+  const [html,css,sw]=await Promise.all(['/','/club.css','/sw.js'].map(async path=>(await call(path)).text()));
+  const cover=html.match(/<link rel="preload" as="image" href="(\/img\/[\w-]+\.webp)"/)?.[1];
+  assert.ok(cover);
+  assert.ok(css.includes(cover)&&sw.includes(cover));
+  const image=await call(cover);
+  assert.equal(image.status,200);
+  assert.equal(image.headers.get('content-type'),'image/webp');
+});
 test('La copia pública no incluye actas ni identificadores privados',async()=>{
   const call=path=>worker.fetch(new Request('https://club.example'+path));
-  for (const path of ['/','/club.js','/club.css','/manifest.webmanifest','/sw.js','/img/portada-lf2.webp']) assert.equal((await call(path)).status,200);
+  for (const path of ['/','/club.js','/club.css','/manifest.webmanifest','/sw.js']) assert.equal((await call(path)).status,200);
   assert.equal((await call('/api/index.mjs')).status,404);
   const publicFile=await (await call('/temporada.json')).text();
   assert.doesNotMatch(publicFile,/acta_url|uploads\/actas|fingerprint|"players"|scoresheet|licence|CLUB_API_KEY/i);
