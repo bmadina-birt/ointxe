@@ -507,3 +507,89 @@ button.pair:hover{background:var(--wash)}
   .numberLines summary{padding:14px;font-size:14px}
   .numberLines p{padding:0 14px}
 }
+
+/* Carteles */
+.hero .posterLaunch{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;aspect-ratio:auto;height:40px;padding:0 14px;font-size:13px;font-weight:700}
+.posterHeader{display:flex;gap:22px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.posterHeader h1{font-size:clamp(34px,4vw,48px);letter-spacing:-.02em}
+.posterHeader .back{margin:0}
+.posterHeader>span{margin-left:auto;color:var(--muted);font-size:12px}
+.posterGrid{display:grid;grid-template-columns:minmax(320px,.86fr) minmax(390px,1.14fr);gap:24px;align-items:start}
+.posterEditor,.posterPreview{min-width:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:24px}
+.posterEditor{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.posterEditor strong,.posterField,.posterCheck{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.posterEditor strong{margin-bottom:7px}
+.posterField{flex-direction:column;align-items:stretch;min-width:0;gap:6px}
+.posterField select{font-size:14px;font-weight:530;width:100%;border:1px solid #dcd9e5;background:white;border-radius:10px;height:43px;padding:0 28px 0 12px;text-overflow:ellipsis}
+.posterField select:hover{border-color:#b89ce4}
+.posterTabs{display:flex;gap:4px;padding:4px;background:#f3f1f8;border-radius:11px}
+.posterTabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:660;min-height:36px;border-radius:8px;color:#625b73}
+.posterTabs button:hover{background:#ece5f8}
+.posterTabs button[aria-pressed=true]{color:var(--purple);background:white;box-shadow:0 1px 5px #290c4919}
+.posterEditor>.posterTabs:first-child button{min-height:40px;font-size:14px}
+.posterEditor>.posterTabs:first-child button[aria-pressed=true]{background:var(--purple);color:white}
+.posterDesign{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:14px}
+.posterPhotos{display:flex;gap:10px;align-items:end}
+.posterPhotos label{flex:1}
+.posterPhotos button{height:43px}
+.posterCheck{cursor:pointer;width:fit-content}
+.posterCheck input{width:17px;height:17px;margin:0}
+.posterEditor small,.posterMeta small{color:var(--muted)}
+.posterPreview{padding:0 0 19px;overflow:hidden;text-align:center}
+.posterFrame{isolation:isolate;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 45% 45%,#e0d9ec,#f2eff9);padding:24px;border-bottom:1px solid var(--line)}
+.posterFrame canvas{display:block;width:min(100%,max(350px,49vh));height:auto;box-shadow:0 7px 22px #1f0c4424,0 1px 2px #1f0c4420}
+.posterFrame.story canvas{width:min(100%,max(253px,34.45vh))}
+.posterFrame [role=status]{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#f1eef7;color:var(--violet);font-weight:600}
+.posterMeta,.posterPager{display:flex;align-items:center;justify-content:center;gap:19px;flex-wrap:wrap}
+.posterMeta{margin:15px 16px;row-gap:7px}
+.posterPager{gap:12px;font-size:13px}
+.posterPager .square{width:34px}
+.posterPager .square:disabled{opacity:.42;cursor:default}
+.posterSave{gap:9px;margin:0 14px}
+.posterSave button{padding:12px 14px}
+.posterCopy{text-align:left;margin:16px 21px 0;border-top:1px solid var(--line);padding-top:14px;font-size:13px}
+.posterCopy summary{font-weight:650;color:var(--purple)}
+.posterCopy p{padding:14px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:var(--ink)}
+@media(max-width:980px){
+  .posterGrid{gap:14px;grid-template-columns:minmax(306px,.86fr) minmax(0,1.14fr)}
+  .posterEditor{padding:17px}
+  .posterFrame{padding:19px}
+  .posterSave button{padding:10px;font-size:12px}
+  .posterEditor .outline{padding-inline:10px}
+  .posterHeader{gap:12px}
+}
+@media(max-width:790px){
+  .posterGrid{display:flex;flex-direction:column-reverse}
+  .posterGrid>*{width:100%}
+  .posterHeader>span{margin-left:0;width:100%;font-size:11px}
+  .posterHeader{margin-bottom:13px;gap:6px 12px}
+  .posterFrame canvas{width:min(96%,410px)}
+  .posterFrame.story canvas{width:min(89%,300px)}
+  .posterFrame{padding:13px}
+  .hero .posterLaunch{padding:0;width:40px}
+  .posterLaunch span{display:none}
+}
+@media(max-width:580px){
+  .hero .posterLaunch{width:32px;height:32px}
+  .posterHeader h1{font-size:clamp(26px,7.3vw,34px)}
+  .posterEditor{padding:14px;gap:13px}
+  .posterPreview{padding-bottom:14px}
+  .posterMeta{gap:8px;margin:12px}
+  .posterPager b,.posterMeta small{font-size:11px}
+  .posterPager{gap:8px}
+  .posterSave button{padding:11px 9px;gap:6px}
+  .posterCopy{margin:12px 14px 0;padding-top:12px}
+  .posterPhotos .outline{font-size:12px}
+  .posterField select{font-size:16px}
+}
+.posterJump{display:none}
+@media(max-width:790px){
+  .posterJump{display:flex}
+  .posterHeader .posterJump{margin-left:auto;padding:9px;font-size:12px}
+  .posterGrid>*{scroll-margin:10px}
+  .posterMeta small{font-size:11px}
+}
+@media(max-width:480px){
+  .posterHeader .back{font-size:0;gap:0}
+  .posterHeader .posterJump svg{display:none}
+}
