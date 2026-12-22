@@ -1,3 +1,4 @@
+import {countsForStats} from './identity.mjs';
 import {norm} from './domain.mjs';
 
 // Un porcentaje acumulado compara aciertos e intentos de los mismos partidos FEB.
@@ -48,7 +49,7 @@ export function displayStat(row,key){
 export function suggestions(reports,gameId){
   const seen=new Set(),people=[];
   for(const row of reports){
-    if(row.id===gameId||row.origin==='fvb'&&!row.verified)continue;
+    if(row.id===gameId||!countsForStats(row))continue;
     for(const {number,name} of row.players){
       const key=norm(name);
       if(!key||/^#\d+$/.test(name)||seen.has(key))continue;

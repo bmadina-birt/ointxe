@@ -1,3 +1,5 @@
+import {paper} from './pencil.mjs';
+import {handPanel,startHandEditor} from './hand-editor.mjs';
 import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
@@ -350,7 +352,8 @@ const states=()=>({
 });
 const sameInitials=report=>report?.players.some(p=>/ · #\d+$/.test(p.name));
 const reason=entry=>{
-  if(entry.status==='proposal')return t('Lectura automática','Irakurketa automatikoa');
+  if(entry.status==='proposal')return entry.report?.origin==='hand'||entry.prepared?
+    t('Tanteo por revisar','Tanteoa egiaztatzeko'):t('Lectura automática','Irakurketa automatikoa');
   if(entry.status==='changed')return t('Acta modificada','Akta aldatuta');
   if(entry.status==='verified')return t('Revisada','Berrikusita');
   if(entry.status==='draft'&&sameInitials(entry.report))return t('Revisar nombres','Egiaztatu izenak');
@@ -524,7 +527,9 @@ function usePlayer(id){
     duplicate.querySelector('[name=points]').focus();
     return;
   }
-  let row=rows.find(row=>[...row.querySelectorAll('input,select')].every(e=>e.value===''));
+  let row=rows.find(row=>row.querySelector('[name=number]').value===person.number&&
+    row.querySelector('[name=name]').value==='#'+person.number);
+  row??=rows.find(row=>[...row.querySelectorAll('input,select')].every(e=>e.value===''));
   if(row){
     row.querySelector('[name=number]').value=person.number;
     row.querySelector('[name=name]').value=person.name;
@@ -539,7 +544,9 @@ function edit(id) {
   const g=games.find(g=>g.id===id);
   const entry=board&&rowsFor(data,board).find(r=>r.g.id===id);
   if(!entry||!editor)return;
-  editing=entry.report||{id,revision:0,players:[{}]};
+  const handwritten=paper(entry.check)||entry.report?.origin==='hand';
+  const goal=sheetScore(g)[g.homeId===sheetChoice?0:1];
+  editing=entry.report||{id,revision:0,players:entry.prepared||[{}]};
   const source=entry.check?.source||editing.source;
   const target=sheetChoice;
   const periods=editing.periods?.map((row,i)=>`<b>${i+1}${t("º",".")}</b> ${row.join(' – ')}`).join(' &nbsp; ');
@@ -548,6 +555,9 @@ function edit(id) {
   <h3>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h3>
   ${differentScore(g)?`<p class="note">${t('Marcador del acta para la anotación individual','Jokalarien puntuak kalkulatzeko aktako emaitza')} · <strong>${sheetScore(g).join(' – ')}</strong></p>`:''}
   ${originalSheet(source)}
+  ${handwritten&&!editing.verified?`<p class="note">${entry.prepared?t('Propuesta por dorsal. ','Dortsalaren araberako proposamena. '):''}${t('Comprueba cada canasta en el original. Sustituye los nombres con # y añade a quienes no anotaron. Hasta marcar la revisión, el acta queda fuera de las estadísticas.',
+    'Egiaztatu saskiratzeak jatorrizko aktan. Ordeztu # duten izenak eta gehitu punturik lortu ez dutenak. Akta berrikusi arte, datuak ez dira estatistiketan sartuko.')}</p>`:''}
+  ${handwritten?handPanel(entry,goal,t):''}
   ${editing.origin==='fvb'&&!editing.verified?`<p class="note">${t('Lectura automática de una imagen. Comprueba cada nombre, dorsal, canasta y falta en el original. Sustituye los nombres que figuren como # y marca la revisión para incluir la ficha en las estadísticas.',
     'Iruditik automatikoki irakurritako datuak. Egiaztatu izenak, dortsalak, saskiratzeak eta faltak jatorrizko aktan. Ordeztu # duten izenak eta markatu akta berrikusita estatistiketan sartzeko.')}</p>`:''}
   ${editing.players.some(p=>p.box)?`<p class="note">${t('Al modificar una fila se retiran sus estadísticas avanzadas de la FEB. Marcar la revisión sin cambiar datos las conserva.',
@@ -567,6 +577,18 @@ function edit(id) {
   <button class="btn" type="submit">${I(Save,17)} ${t('Guardar','Gorde')}</button></div></form>`;
   if(!modal.open)modal.showModal();
   totals();
+  if(handwritten){
+    const snapshot=()=>JSON.stringify([...$('#lines').querySelectorAll('input,select')].map(e=>e.value));
+    let before=snapshot();
+    startHandEditor({root:modal,entry,goal,t,fill:rows=>{
+      if(before!==snapshot())return false;
+      $('#lines').innerHTML=rows.map(playerRow).join('');
+      $('#report').elements.verified.checked=false;
+      before=snapshot();
+      totals();
+      return true;
+    }});
+  }
   $('#report').addEventListener('input',totals);
   $('#report').addEventListener('submit',async event=>{
     event.preventDefault();

@@ -5,7 +5,7 @@ import test from 'node:test';
 test('Panel privado en euskera, cambio entre los JMA, ficha y transcripción',async()=>{
 const data=JSON.parse(await readFile('dist/client/temporada.json','utf8'));
 const rows=data.games.filter(g=>g.score&&data.teams[g.homeId||g.awayId].pilot).map(g=>({id:g.id,revision:1,players:[{name:'Probako jokalaria',number:'9',played:true,points:g.score[g.homeId?0:1]}],verified:false,periods:[]}));
-const fake=()=>({addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},querySelectorAll:()=>[]});
+const fake=()=>({addEventListener(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},querySelector:()=>null,querySelectorAll:()=>[]});
 const nodes=new Map();
 const querySelector=key=>{if(!nodes.has(key))nodes.set(key,fake());return nodes.get(key);};
 const events={};
@@ -28,7 +28,7 @@ const mockFetch=async url=>{
       Object.assign(reports[0],{origin:'fvb',verified:false,
         source:'https://basketbasko.com/es/match/?matchcalluuid=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
     }
-    return Response.json({team,reports,totals:rows.concat(reports).map(({id})=>({id})),checks:[{id:games.at(-1).id,status:'photo'}]});
+    return Response.json({team,reports,totals:rows.concat(reports).map(({id})=>({id})),checks:[{id:games.at(-1).id,status:'photo',source:'https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/test.jpg'}]});
   }
   if(['/temporada.json','/api/agenda'].includes(url))return Response.json(data);
   throw Error('URL inesperada');
@@ -57,6 +57,7 @@ assert.equal((querySelector('#main').innerHTML.match(/class="reportRow"/g)||[]).
 await click('player','beste jokalaria');
 assert.ok(detail.innerHTML.includes('7 PTU')&&!detail.innerHTML.includes('775 PTU'));
 await click('edit',data.games.filter(g=>g.score&&[g.homeId,g.awayId].includes('gisaski-29-618-747')).at(-1).id);
+assert.ok(detail.innerHTML.includes('Tanteoa dortsalaren arabera')&&detail.innerHTML.includes('Taulara eraman'));
 assert.ok(detail.innerHTML.includes('Aukeratu taldeko beste aktetatik')&&detail.innerHTML.includes('data-a="usePlayer"'));
 detail.close();
 events.change({target:{id:'sheetTeam',value:'smartlog-lf2-2026'}});

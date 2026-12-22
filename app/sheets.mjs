@@ -1,4 +1,6 @@
-import {sheetTeams,sheetKey} from './api/report.mjs';
+import {countsForStats} from './identity.mjs';
+import {scoreRows} from './pencil.mjs';
+import {sheetScore,sheetTeams,sheetKey} from './api/report.mjs';
 
 // La vista solo mantiene en memoria la plantilla elegida. Los recuentos del resto
 // se calculan con ids de partido y marcas de revisión, sin nombres ni dorsales.
@@ -23,9 +25,12 @@ export function rowsFor(calendar,board) {
   return calendar.games.filter(g=>g.score&&sheetTeams(g,calendar).includes(board.team)).map(g=>{
     const report=entries.get(g.id),check=checks.get(g.id);
     const changed=!!report && Number(check?.conflict)===report.revision;
-    const status=changed?'changed':report?report.verified?'verified':report.origin==='fvb'?'proposal':'draft':
+    const plays=check?.pencil||check?.guide?.marks;
+    const prepared=!report&&scoreRows(plays,sheetScore(g)[g.homeId===board.team?0:1]);
+    const status=changed?'changed':report?report.verified?'verified':countsForStats(report)?'draft':'proposal':
+      prepared?'proposal':
       ['photo','scan'].includes(check?.status)?'photo':'pending';
-    return {g,report,check,status};
+    return {g,report,check,status,prepared};
   }).sort((a,b)=>b.g.day.localeCompare(a.g.day));
 }
 
