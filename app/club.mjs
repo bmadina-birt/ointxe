@@ -85,7 +85,7 @@ function layout(page) {
     <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos">${I(Star,18)}${t('Mis equipos','Nire taldeak')}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
   const stamp=updatedAt(data.updated,eu);
   $('#foot').innerHTML=`<span>OINTXE SASKIBALOIA · ARRASATE &nbsp; / &nbsp; ${esc(data.season)}</span>
-    <div>${link('https://www.gisaski.eus/es/competicion/jornada-actual/','Gisaski')} ${link('https://basketbasko.com/es/competicion-esf/','Basketbasko')} ${link('https://baloncestoenvivo.feb.es/equipo/1008896','FEB')} ${link('https://goiena.eus/debagoiena/1794764245156-asteburuan-jokatutako-bi-partiduak-irabazi-ditu-smartlog-ointxek',t('Foto · Goiena','Argazkia · Goiena'))}</div>
+    <div>${link('https://www.gisaski.eus/es/competicion/jornada-actual/','Gisaski')} ${link('https://basketbasko.com/es/competicion-esf/','Basketbasko')} ${link('https://baloncestoenvivo.feb.es/equipo/1008896','FEB')}</div>
     <button class="sync" data-a="reload" title="${t('Comprobar si hay una actualización','Begiratu eguneraketarik dagoen')}">${I(RefreshCw,14)} ${t('Actualizado','Eguneratuta')} ${stamp}</button>`;
 }
 function hero(name,caption,pic='portada',actions='') {

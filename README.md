@@ -146,7 +146,9 @@ El permiso de respaldo dura 45 segundos, viaja en una cabecera y cubre origen, r
 
 ### Idiomas y portada
 
-Las fechas en euskera y las etiquetas federativas se traducen en `app/language.mjs`. Las traducciones de las bases están en `app/rules-eu.mjs`, asociadas al texto íntegro de cada regla. Al actualizar la temporada hay que revisar las nuevas denominaciones y los textos que hayan cambiado. La foto de la agenda procede de la [crónica del Smartlog Ointxe publicada en Goiena el 15 de noviembre de 2026](https://goiena.eus/debagoiena/1794764245156-asteburuan-jokatutako-bi-partiduak-irabazi-ditu-smartlog-ointxek). El pie de la aplicación enlaza a la fuente.
+Las fechas en euskera y las etiquetas federativas se traducen en `app/language.mjs`. Las traducciones de las bases están en `app/rules-eu.mjs`, asociadas al texto íntegro de cada regla. Al actualizar la temporada hay que revisar las nuevas denominaciones y los textos que hayan cambiado.
+
+La portada de la agenda utiliza la segunda foto de [la publicación de Ointxe Saskibaloi Kluba del 9 de noviembre de 2026](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_ointxe-smartlogointxe-smartloggroup-activity-7525454648271601664-uRf_). Se sirve en formato WebP desde la propia aplicación, sin cargar recursos de LinkedIn. Para renovar la portada, usa un nombre de archivo nuevo, actualiza el estilo de la agenda en `app/public/club.css`, la precarga en `app/public/index.html` y la lista y versión de caché en `app/public/sw.js`. Comprueba el encuadre en móvil y escritorio.
 
 ## Pruebas y contribuciones
 
