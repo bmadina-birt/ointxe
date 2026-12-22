@@ -18,6 +18,7 @@ from .importers import basque, boxscore
 SERVICE = "https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/sheets/"
 SOURCE = re.compile(r"https://www\.afedegi\.com/baloncesto/uploads/actas/baloncesto/[\w./%-]+\.(pdf|jpg|jpeg|png)", re.I | re.ASCII)
 VERSION = 3
+HAND_VERSION = 5
 
 # Solo en estos encuentros cotejados con el calendario. Los nombres alternativos
 # corresponden al rival, no cambian la identidad de un equipo de Ointxe.
@@ -113,6 +114,20 @@ def interpret(game, result):
     return {"status": "pdf", "players": players, "periods": result.period_scores}
 
 
+def manuscript(doc, game, raw, status):
+    # La hoja sigue pendiente aunque se reconozca el tanteo completo.
+    result = doc | {"status": status, "version": HAND_VERSION}
+    try:
+        from .importers.hand import extract
+        guide = extract(bytes(raw), game)
+        if guide:
+            result["guide"] = guide
+    except Exception:
+        # Una foto ilegible o un formato desconocido permite la transcripción manual.
+        pass
+    return result
+
+
 def inspect(client, game, url):
     last = game["last"]
     if not url:
@@ -120,15 +135,13 @@ def inspect(client, game, url):
     if not SOURCE.fullmatch(url) or ".." in url or re.search("%2[ef]", url, re.I):
         return base(game)
     # La v3 conserva las lecturas anteriores de las categorías de cuatro cuartos.
-    compatible = last and (last["version"] == VERSION or
-                           (VERSION == 3 and last["version"] in (1,2) and not game.get("youth")))
+    photo = not url.lower().endswith(".pdf")
+    if last and last["status"] in ("photo", "scan"):
+        compatible = last["version"] == HAND_VERSION
+    else:
+        compatible = last and (last["version"] == VERSION or
+                               (VERSION == 3 and last["version"] in (1, 2) and not game.get("youth")))
     same = compatible and last["link"] == hashlib.sha256(url.encode()).hexdigest()
-    if not url.lower().endswith(".pdf"):
-        if same and last["status"] == "photo":
-            if fresh(game):
-                return None
-            return base(game, url, "photo") | {"unchanged": True, "hash": last["hash"]}
-        return base(game, url, "photo")
     headers = {}
     if same and last["hash"] and last["status"] != "unavailable":
         if fresh(game):
@@ -150,15 +163,17 @@ def inspect(client, game, url):
                     return doc | {"status": "format"}
                 raw.extend(chunk)
             doc.update(etag=response.headers.get("etag", ""), modified=response.headers.get("last-modified", ""))
-        if not raw.startswith(b"%PDF"):
+        if not (raw.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) if photo else raw.startswith(b"%PDF")):
             return doc
         doc["hash"] = hashlib.sha256(raw).hexdigest()
         if same and last["hash"] == doc["hash"] and last["status"] != "unavailable":
             return doc | {"status": last["status"], "unchanged": True}
+        if photo:
+            return manuscript(doc, game, raw, "photo")
         return doc | interpret(game, parse(bytes(raw), allow_unknown_starters=True, team_side=game['side'],
                                            youth_periods=game.get("youth")))
     except ScannedSheet:
-        return doc | {"status": "scan"}
+        return manuscript(doc, game, raw, "scan")
     except ActaError:
         return doc | {"status": "format"}
     except Exception:
@@ -171,6 +186,8 @@ def fresh(game):
     if not last or last["status"] not in ("pdf", "photo", "scan", "fvb", "feb"):
         return False
     expected = 4 if game.get("stage", "").startswith("gis-29-620-") else VERSION
+    if expected != 4 and last["status"] in ("photo", "scan"):
+        expected = HAND_VERSION
     compatible = expected == 3 and last["version"] in (1, 2) and not game.get("youth")
     if not compatible and last["version"] != expected:
         return False

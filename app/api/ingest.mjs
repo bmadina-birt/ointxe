@@ -1,3 +1,4 @@
+import {cleanGuide,paper} from '../pencil.mjs';
 import {readLinks,seasonTeam} from './links.mjs';
 import {createHash} from 'node:crypto';
 import {sheetTeam,sheetTeams,sheetKey,reportData,sheetGames,sheetScore} from './report.mjs';
@@ -39,6 +40,10 @@ export function inspect(item,calendar) {
   const meta={stamp:item.stamp,status,source,hash:hash||'',etag:brief(item.etag),
     modified:brief(item.modified),version};
   if(item.unchanged===true)return {meta,unchanged:true};
+  if(version===5&&hash&&paper(meta)){
+    const guide=cleanGuide(item.guide,sheetScore(g)[g.homeId===team?0:1],status==='photo');
+    if(guide)meta.guide=guide;
+  }
   if(!['pdf','feb','fvb'].includes(status))return {meta};
   if(status!==(feb?'feb':fvb?'fvb':'pdf')||(!feb&&!fvb&&!/\.pdf$/i.test(source))||!hash)throw Error('documento');
   // Una hoja incoherente queda en la cola, sin impedir la importación de las demás.
@@ -90,6 +95,8 @@ export async function receive(sql,calendar,items){
         result.kept++;
         continue;
       }
+      if(old?.meta.pencil&&paper(meta)&&meta.hash&&meta.hash===old.meta.hash&&
+         meta.source===old.meta.source&&meta.stamp===old.meta.stamp)meta.pencil=old.meta.pencil;
       if(meta.status==='unavailable' && old?.meta.source && !meta.source)meta.source=old.meta.source;
       const [saved]=await db`SELECT revision,data->>'hash' AS hash,data->>'origin' AS origin,
         data->>'automatic' AS automatic,data->>'verified' AS verified FROM club_reports WHERE game_id=${id} FOR UPDATE`;
@@ -124,10 +131,16 @@ export async function teamBoard(sql,calendar,team){
   if(!ids.length)return null;
   const reports=await sql`SELECT game_id AS id,revision,data FROM club_reports WHERE game_id IN ${sql(ids)}`;
   const checks=await sql`SELECT game_id AS id,meta->>'source' AS source,meta->>'status' AS status,
-    meta->>'conflict' AS conflict,checked_at AS checked FROM club_sheet_checks WHERE game_id IN ${sql(ids)}`;
+    meta->>'conflict' AS conflict,meta->>'stamp' AS stamp,meta->'guide' AS guide,meta->'pencil' AS pencil,checked_at AS checked FROM club_sheet_checks WHERE game_id IN ${sql(ids)}`;
   const totals=await sql`SELECT game_id AS id, data->>'verified' AS reviewed FROM club_reports`;
   const identity=await readLinks(sql,seasonTeam(calendar,team));
-  return {team,identity,checks:checks.map(row=>({...row,id:mapping.get(row.id)})),totals,reports:reports.map(({id,revision,data})=>{
+  const visible=checks.map(({stamp,guide,pencil,...row})=>{
+    const id=mapping.get(row.id);
+    // El calendario puede haber cambiado antes de la siguiente ejecución del lector.
+    const current=(guide||pencil)&&stamp===key(calendar.games.find(g=>g.id===id));
+    return current?{...row,id,guide,pencil}:{...row,id};
+  });
+  return {team,identity,checks:visible,totals,reports:reports.map(({id,revision,data})=>{
     const {hash,automatic,...fields}=data;
     return {id:mapping.get(id),revision,...fields};
   })};

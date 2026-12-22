@@ -94,7 +94,11 @@ jobs:
             sudo apt-get -q update
             sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-liberation fontconfig
           fi
-          python -B -c "from agenda.importers import printed"
+          python -B -c "from agenda.importers import printed, hand"
+          # Solo cifras de ejemplo. El lector comprueba la huella antes de utilizarlas.
+          if curl -fsS --max-time 25 https://raw.githubusercontent.com/opencv/opencv/4.12.0/samples/data/digits.png -o "$RUNNER_TEMP/ointxe-digits.png"; then
+            echo "OINTXE_DIGITS=$RUNNER_TEMP/ointxe-digits.png" >> "$GITHUB_ENV"
+          fi
       - name: Comprobar actas y enviar solo al servicio privado
         run: |
           ulimit -c 0

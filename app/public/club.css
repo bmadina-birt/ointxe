@@ -475,3 +475,20 @@ button.pair:hover{background:var(--wash)}
   .pair{grid-template-columns:1fr 1fr;gap:10px}
   .pair>:last-child{grid-column:span 2;justify-self:start}
 }
+
+.pencilPanel{padding:14px 16px;margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.pencilPanel summary{cursor:pointer;color:var(--violet);font-weight:750}
+.pencilPanel summary::marker{color:var(--purple)}
+.pencilPanel .textlink{margin:10px 0 0}
+.pencilPanel #strips:not([hidden]){display:flex;justify-content:center;align-items:flex-start;gap:8px;max-height:min(42vh,440px);overflow:auto;background:white;border-radius:8px;margin:10px 0;overscroll-behavior:contain}
+.pencilPanel canvas{display:block;width:min(46%,120px);height:auto;filter:contrast(1.3)}
+.pencilPanel textarea,.pencilTools input{font:500 16px/1.6 ui-monospace,monospace;color:var(--ink);border:1px solid var(--line);background:white;border-radius:8px;min-width:0;padding:7px}
+.pencilTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pencilTools button,.pencilTools input{min-height:44px;text-align:center;width:50px}
+.pencilTools button{border:1px solid var(--line);border-radius:9px;font-weight:750;background:white;color:var(--violet)}
+.pencilTools button:hover{background:var(--wash)}
+.pencilTools #undoPlay{width:auto;padding-inline:10px}
+.pencilPanel textarea{width:100%;margin:12px 0;resize:vertical}
+.pencilPanel .btn:disabled{opacity:.55;cursor:default}
+.pencilPanel .bar{flex-wrap:wrap;gap:8px}
+.pencilPanel #running{font-size:14px;font-weight:650;color:var(--deep);font-variant-numeric:tabular-nums}

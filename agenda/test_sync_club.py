@@ -23,15 +23,29 @@ class SyncTests(TestCase):
         for key, value, reason in [("day","2026-10-26","date"), ("home","C","teams"), ("score",[20,0],"score")]:
             self.assertEqual(interpret(self.game | {key: value}, result), {"status": reason})
 
-    def test_skip_images_unchanged_files_and_bad_origins(self):
+    def test_skip_unchanged_files_and_bad_origins(self):
         client = Mock()
         self.assertEqual(inspect(client, self.game, "")["status"], "missing")
-        self.assertEqual(inspect(client, self.game, self.url[:-3]+"jpg")["status"], "photo")
         self.assertEqual(inspect(client, self.game, "https://example.org/a.pdf")["status"], "unavailable")
         self.game["last"] = dict(version=VERSION, link=hashlib.sha256(self.url.encode()).hexdigest(),
                                  status="pdf", hash="x", checked=datetime.now(timezone.utc).isoformat())
         self.assertIsNone(inspect(client, self.game, self.url))
         client.stream.assert_not_called()
+
+    @patch("agenda.sync_club.time.sleep")
+    def test_photo_reanalysis_and_cache(self, _sleep):
+        url = self.url[:-3] + "jpg"
+        raw = b"\xff\xd8\xffunreadable"
+        last = dict(version=3, status="photo", hash="", checked=datetime.now(timezone.utc).isoformat(),
+                    link=hashlib.sha256(url.encode()).hexdigest(), etag="", modified="")
+        with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, content=raw))) as client:
+            result = inspect(client, self.game | {"last": last}, url)
+        self.assertEqual(result["status"], "photo")
+        self.assertEqual(result["version"], 5)
+        self.assertEqual(result["hash"], hashlib.sha256(raw).hexdigest())
+        self.assertNotIn("players", result)
+        self.assertNotIn("guide", result)
+        self.assertIsNone(inspect(None, self.game | {"last": last | result}, url))
 
     @patch("agenda.sync_club.time.sleep")
     def test_conditional_download(self, _sleep):

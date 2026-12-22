@@ -1,3 +1,4 @@
+import {paper} from '../pencil.mjs';
 import {updateLinks} from './links.mjs';
 import postgres from 'postgres';
 import { timingSafeEqual, createPublicKey, verify } from 'node:crypto';
@@ -111,8 +112,12 @@ async function route(req) {
       if(line?.box&&Object.keys(p).every(k=>p[k]===line[k]))p.box=line.box;
     }
   }
+  if(body.revision===0){
+    const [check]=await sql`SELECT meta->>'status' AS status,meta->>'source' AS source FROM club_sheet_checks WHERE game_id=${key}`;
+    changes.origin=paper(check)?'hand':'manual';
+  }
   const rows=body.revision===0
-    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${key},${sql.json({...changes,origin:'manual',periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
+    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${key},${sql.json({...changes,periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
     : await sql`UPDATE club_reports SET data=data || ${sql.json({...changes,automatic:false})}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${key} AND revision=${body.revision} RETURNING revision,data`;
   if (!rows.length) return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
   return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
