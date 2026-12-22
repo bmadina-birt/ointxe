@@ -1,5 +1,4 @@
-import {countsForStats} from './identity.mjs';
-import {norm} from './domain.mjs';
+import {norm,shirtOnly} from './domain.mjs';
 
 // Un porcentaje acumulado compara aciertos e intentos de los mismos partidos FEB.
 const shooting={ftPct:['free_throws','ftAttempts'],twoPct:['twos','twoAttempts'],threePct:['threes','threeAttempts']};
@@ -49,10 +48,10 @@ export function displayStat(row,key){
 export function suggestions(reports,gameId){
   const seen=new Set(),people=[];
   for(const row of reports){
-    if(row.id===gameId||!countsForStats(row))continue;
+    if(row.id===gameId)continue;
     for(const {number,name} of row.players){
       const key=norm(name);
-      if(!key||/^#\d+$/.test(name)||seen.has(key))continue;
+      if(!key||shirtOnly({name})||seen.has(key))continue;
       people.push({name,number});
       seen.add(key);
     }

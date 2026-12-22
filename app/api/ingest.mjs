@@ -1,4 +1,4 @@
-import {cleanGuide,paper} from '../pencil.mjs';
+import {cleanGuide,paper,scoreRows} from '../pencil.mjs';
 import {readLinks,seasonTeam} from './links.mjs';
 import {createHash} from 'node:crypto';
 import {sheetTeam,sheetTeams,sheetKey,reportData,sheetGames,sheetScore} from './report.mjs';
@@ -43,6 +43,10 @@ export function inspect(item,calendar) {
   if(version===5&&hash&&paper(meta)){
     const guide=cleanGuide(item.guide,sheetScore(g)[g.homeId===team?0:1],status==='photo');
     if(guide)meta.guide=guide;
+    if(guide?.marks.length){
+      const players=scoreRows(guide.marks,sheetScore(g)[g.homeId===team?0:1]);
+      return {meta,report:{origin:'hand',team,players,verified:false,source,periods:[],automatic:true,hash}};
+    }
   }
   if(!['pdf','feb','fvb'].includes(status))return {meta};
   if(status!==(feb?'feb':fvb?'fvb':'pdf')||(!feb&&!fvb&&!/\.pdf$/i.test(source))||!hash)throw Error('documento');
@@ -50,7 +54,7 @@ export function inspect(item,calendar) {
   try{
     const {periods,players}=item;
     const count=/^mini/i.test(calendar.teams[team].category)?6:4;
-    // La imagen FVB aporta el tanteo acumulado. Se trata como propuesta hasta la revisión.
+    // La imagen FVB aporta el tanteo acumulado. Se incluye tras comprobar la suma y el equipo.
     if(!Array.isArray(periods)||(fvb?periods.length!==0:(!(periods.length===count||periods.length===count+1)||
       !periods.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(p=>Number.isSafeInteger(p)&&p>=0))||
       !sheetScore(g).every((v,i)=>periods.reduce((sum,p)=>sum+p[i],0)===v))))throw Error('parciales');

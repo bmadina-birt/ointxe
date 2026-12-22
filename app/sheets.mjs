@@ -1,6 +1,6 @@
-import {countsForStats} from './identity.mjs';
+import {shirtOnly} from './domain.mjs';
 import {scoreRows} from './pencil.mjs';
-import {sheetScore,sheetTeams,sheetKey} from './api/report.mjs';
+import {reportData,sheetScore,sheetTeams,sheetKey} from './api/report.mjs';
 
 // La vista solo mantiene en memoria la plantilla elegida. Los recuentos del resto
 // se calculan con ids de partido y marcas de revisión, sin nombres ni dorsales.
@@ -24,16 +24,24 @@ export function rowsFor(calendar,board) {
   const checks=new Map(board.checks.map(r=>[r.id,r]));
   return calendar.games.filter(g=>g.score&&sheetTeams(g,calendar).includes(board.team)).map(g=>{
     const report=entries.get(g.id),check=checks.get(g.id);
-    const changed=!!report && Number(check?.conflict)===report.revision;
     const plays=check?.pencil||check?.guide?.marks;
-    const prepared=!report&&scoreRows(plays,sheetScore(g)[g.homeId===board.team?0:1]);
-    const status=changed?'changed':report?report.verified?'verified':countsForStats(report)?'draft':'proposal':
-      prepared?'proposal':
+    const goal=sheetScore(g)[g.homeId===board.team?0:1];
+    const prepared=!report&&scoreRows(plays,goal);
+    // Una secuencia válida puede llegar antes de guardarse su ficha. La edición prevalece siempre.
+    const included=report||(prepared?{id:g.id,team:board.team,origin:'hand',players:prepared,verified:false}:null);
+    let changed=!!report&&Number(check?.conflict)===report.revision;
+    if(report&&['fvb','hand'].includes(report.origin)){
+      try {
+        if(report.team&&report.team!==board.team)throw Error('Equipo');
+        reportData({id:g.id,team:board.team,revision:report.revision,players:report.players,verified:false},calendar);
+      } catch {changed=true;}
+    }
+    const status=changed?'changed':included?included.verified?'verified':'included':
       ['photo','scan'].includes(check?.status)?'photo':'pending';
-    return {g,report,check,status,prepared};
+    return {g,report,check,status,prepared,included,byNumber:!!included?.players.some(shirtOnly)};
   }).sort((a,b)=>b.g.day.localeCompare(a.g.day));
 }
 
 export function selectedReports(rows,verified) {
-  return rows.filter(r=>r.status==='verified'||(!verified&&r.status==='draft')).map(r=>r.report);
+  return rows.filter(r=>r.status==='verified'||(!verified&&r.status==='included')).map(r=>r.included||r.report);
 }

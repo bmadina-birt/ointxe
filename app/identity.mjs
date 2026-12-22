@@ -1,14 +1,13 @@
-import {norm} from './domain.mjs';
+import {norm,shirtOnly} from './domain.mjs';
 
 // Una variante pertenece a una única plantilla. Los nombres originales viven en las actas.
-export const countsForStats=r=>r.verified||!['fvb','hand'].includes(r.origin);
+
 export function directory(reports) {
   const people=new Map();
   for(const sheet of reports) {
-    if(!countsForStats(sheet))continue;
     for(const {name,number} of sheet.players){
       const key=norm(name);
-      if(!key||/^#\d+$/.test(name))continue;
+      if(!key||shirtOnly({name}))continue;
       if(!people.has(key))people.set(key,{key,name,games:new Set(),shirts:new Set()});
       const p=people.get(key);
       p.games.add(sheet.id);

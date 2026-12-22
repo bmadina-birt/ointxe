@@ -387,8 +387,8 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
 .sheetFilters button[aria-pressed=true] b{color:inherit}
 .sheetNone{padding:22px}
 .sheetsList .reportRow small{font-size:13px;padding:4px 9px;border-radius:7px;background:var(--wash)}
-.sheetsList .sheet-verified{background:#e2f6ec!important;color:#10734c}
-.sheetsList :is(.sheet-pending,.sheet-photo,.sheet-proposal){background:#fff3dd!important;color:#82520a}
+.sheetsList :is(.sheet-included,.sheet-verified){background:#e2f6ec!important;color:#10734c}
+.sheetsList :is(.sheet-pending,.sheet-photo){background:#fff3dd!important;color:#82520a}
 @media(max-width:740px){
   .sheetPicker{padding:14px;gap:10px}
   .sheetTools{gap:7px}
@@ -492,3 +492,15 @@ button.pair:hover{background:var(--wash)}
 .pencilPanel .btn:disabled{opacity:.55;cursor:default}
 .pencilPanel .bar{flex-wrap:wrap;gap:8px}
 .pencilPanel #running{font-size:14px;font-weight:650;color:var(--deep);font-variant-numeric:tabular-nums}
+
+.numberLines{margin:14px 0 0;border:1px solid var(--line);border-radius:var(--r);background:white;overflow:hidden}
+.numberLines summary{padding:18px 22px;cursor:pointer;font-weight:750;color:var(--deep);font-size:16px}
+.numberLines summary::marker{color:var(--purple)}
+.numberLines p{color:var(--muted);padding:0 22px;margin:0 0 14px;line-height:1.55;font-size:13px}
+.numberLines table{min-width:540px}
+.numberLines td:first-child .textlink{white-space:normal;text-align:left;line-height:1.35}
+.imageCount{display:inline-flex;font-size:12px;font-weight:650;color:var(--violet);background:var(--wash);padding:6px 10px;border-radius:8px;white-space:nowrap}
+@media(max-width:600px){
+  .numberLines summary{padding:14px;font-size:14px}
+  .numberLines p{padding:0 14px}
+}

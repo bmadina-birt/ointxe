@@ -115,7 +115,7 @@ def interpret(game, result):
 
 
 def manuscript(doc, game, raw, status):
-    # La hoja sigue pendiente aunque se reconozca el tanteo completo.
+    # La API comprueba las parejas de dorsal y tanteo antes de incluir la ficha.
     result = doc | {"status": status, "version": HAND_VERSION}
     try:
         from .importers.hand import extract
