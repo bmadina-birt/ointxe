@@ -2,7 +2,19 @@
 
 Agenda del club para móvil y escritorio. La aplicación permite consultar partidos de la semana, pistas y horarios, exportar eventos de calendario, guardar equipos favoritos en el dispositivo y compartir una jornada o un partido. Las fichas incluyen resultados, clasificaciones, balance por equipo y fases de competición. La navegación está en castellano y euskera. Las denominaciones de las competiciones y los resúmenes de las bases están traducidos en la app.
 
-**Temporada 2026/27** · La copia de partida de la app se verificó el 21 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
+**Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
+
+## Carteles de jornada
+
+En **Agenda** y **Resultados**, pulsa **Crear cartel** (icono de imágenes en móvil). En la ficha de cada partido hay un acceso al cartel individual. La ruta directa es `/#carteles`. La interfaz conserva su idioma y cada cartel se puede generar en euskera o castellano.
+
+1. Elige la semana, los partidos en casa o fuera, el equipo o un encuentro concreto. Si hay parón, la agenda propone la próxima semana con partidos y los resultados muestran la última con marcadores.
+2. Selecciona publicación de 1080 × 1350 o historia de 1080 × 1920. La vista previa muestra el recorte real. Puedes cambiar la foto, elegir una propia o prescindir de la imagen y ocultar la franja de patrocinio.
+3. Descarga el PNG visible o el carrusel numerado en ZIP con el texto de la jornada. **Copiar texto** incluye todos los partidos de la selección. Los carteles se exportan en el dispositivo y la publicación en redes queda en manos del club.
+
+Las imágenes contienen hasta seis partidos, en orden local y visitante. La agenda distingue aplazamientos, suspensiones y horarios pendientes. Los resultados usan el marcador federativo aunque el acta difiera. La fuente es la misma copia colectiva que usa la agenda. Comprueba la fecha de actualización antes de publicar y vuelve a generar los archivos si cambia un horario.
+
+`app/posters.mjs` selecciona los partidos y prepara el texto, `app/poster-art.mjs` dibuja el cartel y `app/poster-studio.mjs` gestiona la vista previa y la descarga. Las fotos propias permanecen en memoria mientras se edita. Usa imágenes autorizadas por el club. Los seis logotipos proceden de [patrocinadores principales de Ointxe](https://ointxe.eus/es/patrocinadores/). Para renovarlos, actualiza `app/public/img/partners`, la lista en `posters.mjs` y la caché en `app/public/sw.js`.
 
 ## Abrir la app localmente
 
