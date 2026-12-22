@@ -19,10 +19,17 @@ export const record = (games,id) => {
   });
   return {won,lost,pf,pa,form,n:finals.length};
 };
+// Un dorsal solo identifica a alguien dentro de un partido.
+export const shirtOnly=p=>/^#\s*\d+$/.test(String(p.name??'').trim());
+
+export function unassigned(reports) {
+  return reports.flatMap(r=>r.players.filter(p=>p.played!==false&&shirtOnly(p)).map(p=>({...p,id:r.id})));
+}
+
 export function playerStats(reports) {
   const rows=new Map();
   for(const sheet of reports) for(const p of sheet.players) {
-    if(p.played===false) continue;
+    if(p.played===false||shirtOnly(p)) continue;
     const id=norm(p.name);
     const row=rows.get(id)||{name:p.name,known:{},pj:0,points:0,fouls:0,free_throws:0,twos:0,threes:0,started:0,max:0};
     row.pj++;

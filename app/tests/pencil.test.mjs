@@ -31,21 +31,24 @@ test('Solo viajan lecturas numéricas válidas. El plan de sincronización no re
   assert.deepEqual(check.guide,{marks,bands});
   assert.equal(cleanGuide({bands:[[null]],marks:[['1',4]]},4,true),null);
   assert.equal(cleanGuide({bands,marks:[]},2,false),null);
-  assert.equal(inspect(item,season).report,undefined);
+  assert.equal(inspect(item,season).report.origin,'hand');
+  assert.equal(inspect({...item,guide:{bands,marks:[['1',4]]}},season).report,undefined);
   const next=plan(season,[{id:game.id,meta:{...check,pencil:marks}}]).find(p=>p.id===game.id);
   assert.ok(!('guide' in next.last||'pencil' in next.last));
 });
-test('Se distingue una propuesta de la ficha guardada y de su confirmación',()=>{
+test('La secuencia y la ficha guardada cuentan una sola vez, sin fingir revisión',()=>{
   const get=reports=>rowsFor(season,{team:game.team,checks:[check],reports}).find(r=>r.g.id===game.id);
   const entry=get([]);
-  assert.equal(entry.status,'proposal');
+  assert.equal(entry.status,'included');
+  assert.equal(selectedReports([entry],false).length,1);
   assert.equal(entry.prepared[0].points,goal);
   const body={id:game.id,revision:0,players:entry.prepared,team:game.team,verified:true};
   assert.throws(()=>reportData(body,season),/nombres/);
-  const draft={...body,verified:false,players:entry.prepared.map(p=>({...p,name:'Prueba'})),origin:'hand'};
+  const draft={...body,revision:1,verified:false,players:entry.prepared.map(p=>({...p,name:'Prueba'})),origin:'hand'};
   assert.equal(get([draft]).prepared,false);
-  assert.equal(selectedReports([get([draft])],false).length,0);
-  assert.equal(suggestions([draft],'otro').length,0);
+  assert.equal(selectedReports([get([draft])],false).length,1);
+  assert.equal(selectedReports([get([draft])],true).length,0);
+  assert.equal(suggestions([draft],'otro').length,1);
   assert.equal(selectedReports([get([{...draft,verified:true}])],true).length,1);
   const html=handPanel(entry,goal,s=>s);
   assert.match(html,/Tanteo por dorsal/);

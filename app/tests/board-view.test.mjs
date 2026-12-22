@@ -17,6 +17,10 @@ const mockFetch=async url=>{
     const team=url.split('=')[1];
     const games=data.games.filter(g=>g.score&&[g.homeId,g.awayId].includes(team));
     const reports=data.teams[team].pilot?rows:games.slice(0,1).map(g=>({id:g.id,revision:1,players:[{name:'Beste jokalaria',number:'1',played:true,points:7}],verified:true,periods:[]}));
+    if(team==='gisaski-29-618-747'){
+      const second=games[1],goal=second.score[second.homeId===team?0:1];
+      reports.push({id:second.id,team,revision:1,players:[{name:'#8',number:'8',played:true,started:null,points:goal,free_throws:goal,twos:0,threes:0,fouls:null}],verified:false,origin:'hand'});
+    }
     if(team==='smartlog-lf2-2026'){
       reports[0].id=games.find(g=>g.stage==='2026-feb-lf2-b').id;
       reports[0].origin='feb';
@@ -25,6 +29,8 @@ const mockFetch=async url=>{
         box:{seconds:752,ftAttempts:4,twoAttempts:4,threeAttempts:0,rebounds:2,assists:1,plusMinus:-2,rating:8}});
     }
     if(team==='gisaski-29-620-31'){
+      const score=games[0].score[games[0].homeId===team?0:1];
+      Object.assign(reports[0].players[0],{points:score,started:null,free_throws:null,twos:null,threes:null,fouls:null});
       Object.assign(reports[0],{origin:'fvb',verified:false,
         source:'https://basketbasko.com/es/match/?matchcalluuid=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
     }
@@ -51,7 +57,11 @@ events.change({target:{id:'sheetTeam',value:'gisaski-29-618-747'}});
 await new Promise(resolve=>setTimeout(resolve,80));
 html=querySelector('#main').innerHTML;
 assert.ok(html.includes('Beste jokalaria')&&!html.includes('Probako jokalaria'));
-assert.ok(html.includes('Argazkia · Transkribatu'));
+assert.ok(html.includes('Argazkia irakurri gabe'));
+assert.ok(html.includes('Puntuak dortsalaren arabera')&&html.includes('Papera · Dortsalekin'));
+assert.ok(!html.includes('data-a="player" data-id="8"'));
+await click('sheetFilter','hand');
+assert.equal((querySelector('#main').innerHTML.match(/class="reportRow"/g)||[]).length,1);
 await click('sheetFilter','photo');
 assert.equal((querySelector('#main').innerHTML.match(/class="reportRow"/g)||[]).length,1);
 await click('player','beste jokalaria');
@@ -78,12 +88,12 @@ detail.close();
 events.change({target:{id:'sheetTeam',value:'gisaski-29-620-31'}});
 await new Promise(resolve=>setTimeout(resolve,80));
 html=querySelector('#main').innerHTML;
-assert.ok(html.includes('Baieztatzeko')&&!html.includes('Beste jokalaria')&&!html.includes('FEB estatistikak'));
-await click('sheetFilter','proposal');
+assert.ok(html.includes('Basketbasko · Barne')&&html.includes('Beste jokalaria')&&!html.includes('FEB estatistikak'));
+await click('sheetFilter','fvb');
 assert.equal((querySelector('#main').innerHTML.match(/class="reportRow"/g)||[]).length,1);
 await click('edit',data.games.find(g=>g.score&&[g.homeId,g.awayId].includes('gisaski-29-620-31')).id);
-assert.ok(detail.innerHTML.includes('Iruditik automatikoki')&&detail.innerHTML.includes('Partida Basketbaskon'));
+assert.ok(detail.innerHTML.includes('Estatistiketan sartuta')&&detail.innerHTML.includes('Partida Basketbaskon'));
 detail.close();
 await click('lang');
-assert.ok(querySelector('#main').innerHTML.includes('Por confirmar'));
+assert.ok(querySelector('#main').innerHTML.includes('Basketbasko · Incluida'));
 });

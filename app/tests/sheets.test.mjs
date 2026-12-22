@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import season from '../public/temporada.json' with {type:'json'};
 import {sheetGames} from '../api/report.mjs';
-import {playerStats} from '../domain.mjs';
+import {playerStats,unassigned} from '../domain.mjs';
 import {coverage,rowsFor,selectedReports} from '../sheets.mjs';
 import {clubRequest} from '../requests.mjs';
 import {handler} from '../server.mjs';
@@ -27,7 +27,7 @@ test('Una foto pendiente o una discrepancia no suman partidos, una revisión pos
   const checks=[{id:a.id,status:'photo'},{id:b.id,conflict:'1'},{id:c.id,status:'photo'},{id:d.id,status:'score'}];
   const rows=rowsFor(season,{team,reports,checks});
   const state=g=>rows.find(r=>r.g.id===g.id).status;
-  assert.deepEqual([a,b,c,d].map(state),['draft','changed','photo','pending']);
+  assert.deepEqual([a,b,c,d].map(state),['included','changed','photo','pending']);
   assert.equal(selectedReports(rows,false).length,1);
   assert.equal(selectedReports(rows,true).length,0);
   reports[1].revision++;
@@ -59,9 +59,30 @@ test('Tanto el proxy como el permiso de respaldo conservan el equipo seleccionad
   await assert.rejects(clubRequest(path+'&all=1'));
 });
 
-test('La imagen leída queda fuera de las medias hasta su revisión',()=>{
-  const row=rowsFor(season,{team,reports:[{...sheet(a),origin:'fvb'}],checks:[]}).find(x=>x.g.id===a.id);
-  assert.equal(row.status,'proposal');
-  assert.deepEqual(selectedReports([row],false),[]);
-  assert.equal(selectedReports([{...row,status:'verified'}],true).length,1);
+test('La imagen con suma válida entra en las medias, las discrepancias no',()=>{
+  const score=a.score[a.homeId===team?0:1];
+  const player={number:'9',name:'Ejemplo',played:true,started:null,points:score,free_throws:score,twos:0,threes:0,fouls:null};
+  const get=report=>rowsFor(season,{team,reports:[report],checks:[]}).find(x=>x.g.id===a.id);
+  for(const origin of ['fvb','hand']){
+    const report={...sheet(a),origin,players:[player]};
+    const row=get(report);
+    assert.equal(row.status,'included');
+    assert.equal(playerStats(selectedReports([row],false))[0].points,score);
+    assert.equal(selectedReports([row],true).length,0);
+    assert.equal(get({...report,team:other}).status,'changed');
+    const invalid=get({...report,players:[{...player,points:score+1}]});
+    assert.equal(invalid.status,'changed');
+    assert.deepEqual(selectedReports([invalid],false),[]);
+  }
+});
+
+test('El mismo dorsal sin identificar en dos partidos no crea un jugador ficticio',()=>{
+  const reports=[a,b].map((g,i)=>({id:g.id,players:[
+    {name:'#7',number:'7',points:i+1,played:true},{name:'Ejemplo',number:'19',points:4,played:true}
+  ]}));
+  assert.deepEqual(unassigned(reports).map(({id,points})=>[id,points]),[[a.id,1],[b.id,2]]);
+  const people=playerStats(reports);
+  assert.equal(people.length,1);
+  assert.equal(people[0].points,8);
+  assert.equal(people[0].avg,4);
 });

@@ -24,13 +24,13 @@ test('FEB acumula aciertos e intentos, promedia tiempos y excluye ausencias y ot
   assert.equal(displayStat(aggregate([line,{...next,box:{...next.box,plusMinus:null}}]),'plusMinus'),'–');
   assert.equal(displayStat(aggregate([]),'minutes'),'–');
 });
-test('Las sugerencias no copian estadísticas, la propia hoja ni lecturas pendientes de revisión',()=>{
+test('Las sugerencias no copian estadísticas, la propia hoja ni dorsales sin nombre',()=>{
   const cases=[
     {id:'nueva',players:[{name:'Otra',number:'7'}]},
     {id:'segunda',players:[next]},
     {id:'primera',players:[line]},
     {id:'foto',origin:'fvb',verified:false,players:[{name:'Pendiente',number:'8'}]},
     {id:'foto2',origin:'fvb',verified:true,players:[{name:'Validado',number:'6'},{name:'#7',number:'7'}]}];
-  assert.deepEqual(suggestions(cases,'nueva'),[{name:'Validado',number:'6'},{name:'EJEMPLO',number:'18'}]);
+  assert.deepEqual(suggestions(cases,'nueva'),[{name:'Validado',number:'6'},{name:'Pendiente',number:'8'},{name:'EJEMPLO',number:'18'}]);
   assert.equal(reportMessage('Comprueba los nombres leídos',true),'Egiaztatu irakurritako izenak.');
 });

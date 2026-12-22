@@ -23,10 +23,11 @@ test('Grafías y dorsales variables. Revisión reversible sin modificar los orig
   const future=row('d',p('Prueba Ejemplo A'));
   assert.equal(consolidate([future],mapping([...reports,future],links))[0].players[0].name,'Prueba Ejemplo');
 });
-test('Un dorsal compartido no es identidad. Imágenes pendientes, coincidencias y nombres extraños se excluyen',()=>{
-  const sample=[row('a',p('Persona Uno')),row('b',p('Nombre Distinto')),{...row('c',p('Persona Unó A')),origin:'fvb'}];
+test('Un dorsal compartido no es identidad. Los dorsales sin identificar se excluyen',()=>{
+  const sample=[row('a',p('Persona Uno')),row('b',p('Nombre Distinto')),{...row('c',p('#7')),origin:'fvb'}];
   assert.equal(proposals(mapping(sample,[])).length,0);
-  assert.throws(()=>changeLinks(sample,[],'persona uno','persona uno a'));
+  assert.throws(()=>changeLinks(sample,[],'persona uno','7'));
+  assert.equal(mapping(sample,[]).people.size,2);
   assert.throws(()=>changeLinks(sample,[],'persona uno','otro'));
   const overlap=row('x',p('Prueba Ejemplo'),p('Prueba Ejemplo A','13'));
   assert.throws(()=>changeLinks([...reports,overlap],[],...pair),/Coinciden/);
@@ -36,7 +37,7 @@ test('Un dorsal compartido no es identidad. Imágenes pendientes, coincidencias 
   assert.match(reportMessage('Coinciden en un acta',true),/berean/);
 });
 test('La selección de revisadas conserva la equivalencia aunque el nombre esté en un borrador',()=>{
-  const rows=reports.map((report,i)=>({report,status:i===1?'verified':'draft'}));
+  const rows=reports.map((report,i)=>({report,status:i===1?'verified':'included'}));
   const result=rosterView({identity:{links:link()}},rows,true);
   assert.equal(result.valid.length,1);
   assert.equal(result.valid[0].players[0].name,'Prueba Ejemplo');
