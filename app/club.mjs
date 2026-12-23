@@ -8,7 +8,7 @@ import {handPanel,startHandEditor} from './hand-editor.mjs';
 import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
-  LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,
+  LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,Copy,
   Globe2,CalendarRange,Images,House,LayoutDashboard} from 'lucide';
 import {title,add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerStats,unassigned} from './domain.mjs';
 import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from './language.mjs';
@@ -32,6 +32,8 @@ let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
 let publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
 // Los dos empaquetadores fijan __OINTXE_DEMO__. La autorización se aplica en el servidor.
 const desk=__OINTXE_DEMO__?null:createDesk(acceptFeed);
+// La sede privada requiere sesión. Solo se comparten rutas públicas reconstruidas.
+const publicOrigin=__OINTXE_DEMO__?location.origin:'https://ointxe-demo.bmadina.chatgpt.site';
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmt=(day,options)=>formatDate(day,options,eu);
@@ -85,8 +87,13 @@ function layout(page) {
   const items=sections();
   const heading=page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
   document.title=heading+' · Ointxe Saskibaloia'+(__OINTXE_DEMO__?' · Demo':'');
-  const demoLink=__OINTXE_DEMO__?`<a class="demoLink" href="#estadisticas/jugadoras"><b>LF2</b> ${t('Estadísticas de las jugadoras','Jokalarien estatistikak')}</a>`:'';
-  $('#head').innerHTML=`${demoLink}<div class="shell top">
+  const siteBar=__OINTXE_DEMO__?`<a class="demoLink" href="#estadisticas/jugadoras"><b>LF2</b> ${t('Estadísticas de las jugadoras','Jokalarien estatistikak')}</a>`:
+    `<div class="privateBar"><div class="shell">
+      <span>${I(LockKeyhole,14)} ${t('Área privada','Eremu pribatua')}</span>
+      ${link(publicOrigin+'/',t('Web pública','Web publikoa'),'publicSite')}
+      <button data-a="copyPublic" aria-label="${t('Copiar enlace público','Kopiatu esteka publikoa')}">${I(Copy,14)} ${t('Copiar','Kopiatu')}<span>${t('enlace público','esteka publikoa')}</span></button>
+    </div></div>`;
+  $('#head').innerHTML=`${siteBar}<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
     <div class="tools">${publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
@@ -291,7 +298,7 @@ function individualLink(id){
   if(!eligible.has(id))return '';
   const text=t('Estadísticas individuales','Jokalarien estatistikak');
   return id===leagueTeam?`<a class="textlink teamStatsLink" href="#estadisticas/jugadoras">${I(ChartColumnIncreasing,16)} ${text}</a>`
-    :link(clubOrigin+'/#estadisticas/actas/'+id,I(LockKeyhole,15)+' '+text,'textlink teamStatsLink');
+    :link(clubOrigin+'/#estadisticas/actas/'+id,I(LockKeyhole,15)+' '+text+t(' · Acceso privado',' · Sarbide pribatua'),'textlink teamStatsLink');
 }
 function teamView(id) {
   const all=teamGames(id),e=getEntry(id),stats=record(all,id);
@@ -542,7 +549,7 @@ function leagueBoard(){
   sheetChoice=leagueTeam;
   const intro=`<div class="leagueHead"><div class="teamName">${badge(team(lf).name,lf,47)}
     <div><h2>${esc(title(team(lf).name))}</h2><small>${esc(tr('Liga Femenina 2'))} · ${t('Grupo B','B multzoa')}</small></div></div>
-    ${link(clubOrigin+'/#estadisticas/actas',I(LockKeyhole,16)+' '+t('Todos los equipos y actas','Talde eta akta guztiak'),'outline')}</div>`;
+    ${link(clubOrigin+'/#estadisticas/actas',I(LockKeyhole,16)+' '+t('Área privada · Equipos y actas','Eremu pribatua · Taldeak eta aktak'),'outline')}</div>`;
   if(!board){
     if(reportError)return intro+empt(t('No se han podido consultar las estadísticas de la FEB.','Ezin izan dira FEBeko estatistikak eskuratu.'),
       `<button class="btn" data-a="reports">${t('Reintentar','Saiatu berriro')}</button>`);
@@ -867,7 +874,7 @@ function render(navigate=false) {
   if(navigate&&publisher!==null)refreshNews();
 }
 function download(list) {
-  const value=ics(list,location.origin);
+  const value=ics(list,publicOrigin);
   if(!value.includes('BEGIN:VEVENT'))return notify(t('No hay horarios confirmados','Ez dago ordutegi baieztaturik'));
   const anchor=document.createElement('a');
   anchor.href=URL.createObjectURL(new Blob([value],{type:'text/calendar;charset=utf-8'}));
@@ -875,14 +882,17 @@ function download(list) {
   anchor.click();
   setTimeout(()=>URL.revokeObjectURL(anchor.href),1500);
 }
-async function share() {
-  const url=selectedGame?location.href:location.origin+'/#agenda/'+week+'/'+group+'/'+place+'/'+day;
-  const title=selectedGame?selectedGame.home+' – '+selectedGame.away:'Ointxe · '+range(week);
+async function shareLink(url,title) {
   try{
-    if(navigator.share){await navigator.share({title,url});return;}
+    if(title&&navigator.share){await navigator.share({title,url});return;}
     await navigator.clipboard.writeText(url);
     notify(t('Enlace copiado','Esteka kopiatuta'));
   }catch(e){if(e.name!=='AbortError')window.prompt(t('Copia este enlace','Kopiatu esteka hau'),url);}
+}
+function share() {
+  const path=selectedGame?'partido/'+selectedGame.id:'agenda/'+[week,group,place,day].join('/');
+  const title=selectedGame?selectedGame.home+' – '+selectedGame.away:'Ointxe · '+range(week);
+  return shareLink(publicOrigin+'/#'+path,title);
 }
 function clearFilters() {place='';group='';day='';resultWeek='';fav=false;calendar=false;}
 window.addEventListener('hashchange',()=>render(true));
@@ -962,6 +972,7 @@ document.addEventListener('click',async e=>{
     case 'reset':clearFilters();break;
     case 'reload':refreshNews(true);return refresh(true);
     case 'share':return share();
+    case 'copyPublic':if(!__OINTXE_DEMO__)return shareLink(publicOrigin+'/');return;
     case 'ics':return download(shown);
     case 'matchIcs':return download([selectedGame]);
     case 'close':return modal.close();

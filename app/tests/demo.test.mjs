@@ -4,6 +4,8 @@ import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
+import {unzipSync,strFromU8} from 'fflate';
+import {pagesZip} from '../demo/pages.mjs';
 import {buildDemo} from '../demo/build.mjs';
 import {publishedGames,publishedLF2} from '../api/lf2.mjs';
 import {plan} from '../api/ingest.mjs';
@@ -185,7 +187,7 @@ async function view(eu,hash,getFeed=()=>Response.json(feed)){
     querySelector:()=>({focus(){}}),querySelectorAll:()=>[]});
   const node=k=>{if(!nodes.has(k))nodes.set(k,fake());return nodes.get(k);};
   const ctx={document:{querySelector:node,documentElement:{},addEventListener:(k,fn)=>{events[k]=fn;}},
-    window:fake(),location:{hash,protocol:'http:'},navigator:{},
+    window:fake(),location:{hash,protocol:'https:',origin:'https://publica.pages.dev'},navigator:{},
     history:{replaceState(a,b,value){ctx.location.hash=value;}},
     localStorage:{getItem:k=>k==='oi-eu'?String(eu):null,setItem:(k,v)=>stored.push([k,v])},
     fetch:async path=>{seen.push(path);return path==='/api/lf2'?getFeed():Response.json(data);},
@@ -193,8 +195,48 @@ async function view(eu,hash,getFeed=()=>Response.json(feed)){
   runInNewContext(js,ctx,{filename:'demo.js'});
   await new Promise(resolve=>setImmediate(resolve));
   const click=(a,id,tab)=>events.click({target:{closest:s=>s==='[data-a]'?{dataset:{a,id,tab}}:null}});
-  return {node,click,stored,seen,main:node('#main'),modal:node('#detail')};
+  return {node,click,stored,seen,navigator:ctx.navigator,main:node('#main'),modal:node('#detail')};
 }
+
+test('El calendario público se comparte desde el dominio público actual',async()=>{
+  const hash='#agenda/2027-01-04/smartlog-lf2-2026/home/2027-01-09';
+  const v=await view(false,hash);
+  const links=[];
+  assert.doesNotMatch(v.node('#head').innerHTML,/copyPublic|privateBar/);
+  v.navigator.share=async({url})=>links.push(url);
+  await v.click('share');
+  assert.deepEqual(links,['https://publica.pages.dev/'+hash]);
+});
+
+test('El paquete de Pages coincide con los recursos de la web pública y filtra las rutas privadas',async t=>{
+  const files=unzipSync(await pagesZip());
+  const get=path=>strFromU8(files[path]);
+  assert.deepEqual(JSON.parse(get('_routes.json')),{version:1,include:['/api/*'],exclude:[]});
+  assert.match(get('_headers'),/X-Robots-Tag: noindex/);
+  assert.match(get('404.html'),/404/);
+  for(const [name,bytes] of Object.entries(files)){
+    if(name.startsWith('_')||name==='404.html')continue;
+    const res=await request('/'+name);
+    assert.equal(res.status,200,name);
+    assert.deepEqual(bytes,new Uint8Array(await res.arrayBuffer()),name);
+  }
+  for(const f of await readdir('public/img',{recursive:true,withFileTypes:true})){
+    if(f.isFile())assert.ok(files[join(f.parentPath,f.name).slice('public/'.length)]);
+  }
+  const module=await import('data:text/javascript;base64,'+Buffer.from(files['_worker.js']).toString('base64'));
+  const call=path=>module.default.fetch(new Request('https://publica.pages.dev'+path));
+  const upstream=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    upstream.push(url);
+    return Response.json(url.endsWith('/lf2')?feed:data);
+  });
+  for(const path of ['/api/actas','/api/edicion','/api/fotos','/api/perfil','/api/noticias']){
+    assert.equal((await call(path)).status,404);
+  }
+  assert.deepEqual(await (await call('/api/agenda')).json(),data);
+  assert.deepEqual(await (await call('/api/lf2')).json(),feed);
+  assert.deepEqual(upstream,[service+'/agenda',service+'/lf2']);
+});
 
 test('El enlace anterior y la pestaña de jugadoras abren la liga, sus perfiles y el partido en ambos idiomas',async()=>{
   for(const eu of [false,true]){
@@ -223,6 +265,7 @@ test('El enlace anterior y la pestaña de jugadoras abren la liga, sus perfiles 
 
 test('Cantera enlaza al sitio autenticado y solo Liga Femenina 2 ofrece las cifras individuales públicas',async()=>{
   const cadete=await view(false,'#equipo/jma-ointxe-oro-2026');
+  assert.match(cadete.main.innerHTML,/Acceso privado/);
   assert.ok(cadete.main.innerHTML.includes(clubOrigin+'/#estadisticas/actas/jma-ointxe-oro-2026'));
   const smartlog=await view(true,'#equipo/'+leagueTeam);
   assert.ok(smartlog.main.innerHTML.includes('href="#estadisticas/jugadoras"'));

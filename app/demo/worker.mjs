@@ -30,7 +30,7 @@ export function publicCalendar(data){
       data.competitions[data.stages[g.stage].competition]?.rules);
 }
 
-const headers={
+export const headers={
   'X-Robots-Tag':'noindex, nofollow, noarchive, noimageindex',
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
@@ -60,7 +60,7 @@ async function published(url,ctx){
 
 // Independiente del Worker privado. No usa sus rutas, variables ni permisos.
 export function demoWorker(files){
-  return {async fetch(request,_env,ctx){
+  return {async fetch(request,env,ctx){
     if(!['GET','HEAD'].includes(request.method))return error(405);
     const url=new URL(request.url);
     const path=url.pathname==='/'?'/index.html':url.pathname;
@@ -68,6 +68,8 @@ export function demoWorker(files){
       if(path==='/api/lf2'&&url.search)return error(400);
       try{return await published(url,ctx);}catch{return error(503);}
     }
+    // Pages normalmente sirve los estáticos sin invocar el Worker.
+    if(files===null)return path.startsWith('/api/')?error(404):env.ASSETS.fetch(request);
     if(!Object.hasOwn(files,path))return error(404);
     const [mime,content]=files[path];
     const bytes=request.method==='HEAD'?null:typeof Uint8Array.fromBase64==='function'
