@@ -63,6 +63,23 @@ test('La portada se sirve desde la app y se precarga también para uso sin conex
   assert.equal(image.status,200);
   assert.equal(image.headers.get('content-type'),'image/webp');
 });
+test('Cada sección tiene una foto local distinta y disponible sin conexión',async()=>{
+  const call=path=>worker.fetch(new Request('https://club.example'+path));
+  const [css,sw]=await Promise.all(['/club.css','/sw.js'].map(async path=>(await call(path)).text()));
+  const photos=[];
+  for(const section of ['resultados','equipos','clasificaciones','estadisticas']){
+    const path='/img/headers/'+section+'.webp';
+    const rule=css.split('.'+section+' .heroIm{')[1]?.split('}')[0];
+    assert.ok(rule?.includes(path)&&sw.includes(path),section);
+    const response=await call(path);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-type'),'image/webp');
+    const bytes=Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.ok(!photos.some(photo=>photo.equals(bytes)),section);
+    photos.push(bytes);
+  }
+});
 test('La copia pública no incluye actas ni identificadores privados',async()=>{
   const call=path=>worker.fetch(new Request('https://club.example'+path));
   for (const path of ['/','/club.js','/club.css','/manifest.webmanifest','/sw.js']) assert.equal((await call(path)).status,200);

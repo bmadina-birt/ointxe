@@ -205,7 +205,7 @@ function results() {
   const selected=g=>matchesFilters(g)&&(!resultWeek||monday(g.day)===resultWeek);
   const pending=unscored.filter(selected);
   shown=all.filter(selected);
-  return hero(t('Resultados','Emaitzak'),`${I(ClipboardList,18)} ${all.length} ${t('partidos finalizados','partida amaituta')}`,'taldea',posterLink('resultados',resultWeek))+
+  return hero(t('Resultados','Emaitzak'),`${I(ClipboardList,18)} ${all.length} ${t('partidos finalizados','partida amaituta')}`,'resultados',posterLink('resultados',resultWeek))+
   `<div class="columns"><div class="primary"><div class="weekBox">
   <label class="picker wide">${I(CalendarDays)}<select id="resultWeek" aria-label="${t('Semana','Astea')}"><option value="">${t('Toda la temporada','Denboraldi osoa')}</option>${weeks.map(d=>`<option value="${d}" ${resultWeek===d?'selected':''}>${range(d)} · ${d.slice(0,4)}</option>`).join('')}</select>${I(ChevronDown)}</label>${filterPanel()}</div>
   ${pending.length?`<details class="unscored" ${shown.length?'':'open'}>
@@ -232,7 +232,7 @@ function teams(saved) {
   const gamesFav=games.filter(g=>favGame(g)&&upcoming(g));
   shown=gamesFav;
   return (levelFilter?`<a class="back" href="#equipos">${t('Todos los equipos','Talde guztiak')}</a>`:'')+
-    hero(saved?t('Mis equipos','Nire taldeak'):levelFilter?tr(levelFilter):t('Equipos','Taldeak'),`${I(Users)}${count} ${t('equipos','talde')}`,'taldea',saved&&count?iconBtn('ics',CalendarPlus,t('Guardar calendario','Gorde egutegia'),'ghost'):'')+
+    hero(saved?t('Mis equipos','Nire taldeak'):levelFilter?tr(levelFilter):t('Equipos','Taldeak'),`${I(Users)}${count} ${t('equipos','talde')}`,'equipos',saved&&count?iconBtn('ics',CalendarPlus,t('Guardar calendario','Gorde egutegia'),'ghost'):'')+
     (saved&&!count?empt(t('Marca la estrella en los equipos que quieres seguir.','Markatu jarraitu nahi dituzun taldeen izarra.'),`<a class="btn" href="#equipos">${t('Elegir equipos','Aukeratu taldeak')} ${I(ArrowRight)}</a>`):
     `${!saved?`<div class="browse"><label class="search">${I(Search)}<input id="search" type="search" placeholder="${t('Buscar equipo o categoría','Bilatu taldea edo kategoria')}" value="${esc(query)}"></label><a href="#favoritos" class="textlink">${I(Star,17)} ${t('Mis equipos','Nire taldeak')} (${stars.size})</a></div>`:''}
     <div id="cards">${cards(saved)}</div>${saved?`<div class="bar"><h2>${t('Próximos partidos','Hurrengo partidak')}</h2><a href="#equipos" class="textlink">${I(Plus,17)} ${t('Añadir equipo','Gehitu taldea')}</a></div>
@@ -278,7 +278,7 @@ function tablePanel(id,entry) {
 }
 function standings() {
   const id=leader,e=getEntry(id);
-  return hero(t('Clasificaciones','Sailkapenak'),`${I(Trophy)} ${Object.values(data.stages).filter(s=>s.table.length).length} ${t('tablas disponibles','sailkapen eskuragarri')}`,'teknika')+
+  return hero(t('Clasificaciones','Sailkapenak'),`${I(Trophy)} ${Object.values(data.stages).filter(s=>s.table.length).length} ${t('tablas disponibles','sailkapen eskuragarri')}`,'clasificaciones')+
     `<label class="picker teamSelect">${I(Users)}<select id="leader" aria-label="${t('Elegir equipo','Aukeratu taldea')}">${teamOptions(id,false)}</select>${I(ChevronDown,16)}</label><div class="columns"><div class="primary">${tablePanel(id,e)}</div><aside>${rules(id,e)}</aside></div>`;
 }
 const tabs=(options,selected,action)=>`<div class="tabs">${options.map(([id,text])=>`<button data-a="${action}" data-tab="${id}" class="${selected===id?'active':''}">${text}</button>`).join('')}</div>`;
@@ -287,7 +287,7 @@ function teamView(id) {
   const stat=`${stats.n} ${t('jugados','jokatuta')}<em>·</em>${stats.won} ${t('victorias','garaipen')}<em>·</em>${stats.lost} ${t('derrotas','porrot')}`;
   shown=all.filter(upcoming);
   return `<a href="#equipos" class="back">${I(ArrowLeft,16)} ${t('Todos los equipos','Talde guztiak')}</a>`+
-    hero(title(team(id).name),esc(cat(id)),'taldea',favBtn(id)+iconBtn('ics',CalendarPlus,t('Calendario del equipo','Taldearen egutegia'),'ghost'))+
+    hero(title(team(id).name),esc(cat(id)),'equipos',favBtn(id)+iconBtn('ics',CalendarPlus,t('Calendario del equipo','Taldearen egutegia'),'ghost'))+
     `<div class="summaryLine">${stat}</div>
     ${tabs([['calendario',t('Partidos','Partidak')],['tabla',t('Clasificación','Sailkapena')],['formato',t('Competición','Lehiaketa')],...(eligible.has(id)&&editor?[['actas',t('Actas','Aktak')]]:[])],teamTab,'teamTab')}
     <div class="columns"><div class="primary">
@@ -504,7 +504,7 @@ function playerBoard() {
 }
 function statistics() {
   const count=games.filter(g=>g.score).length;
-  return hero(t('Estadísticas','Estatistikak'),`${I(ChartColumnIncreasing)} ${count} ${t('partidos con resultado','partida emaitzarekin')}`,'teknika')+
+  return hero(t('Estadísticas','Estatistikak'),`${I(ChartColumnIncreasing)} ${count} ${t('partidos con resultado','partida emaitzarekin')}`,'estadisticas')+
   tabs([['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')],...(editor?[['actas',t('Jugadores y actas','Jokalariak eta aktak')]]:[])],statsTab,'statsTab')+
   (statsTab==='actas'&&editor?playerBoard():statsTab==='lf2'?compareLF2():clubStats());
 }
