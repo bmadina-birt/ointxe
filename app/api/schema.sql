@@ -27,3 +27,15 @@ CREATE TABLE IF NOT EXISTS club_player_links (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 REVOKE ALL ON club_player_links FROM PUBLIC;
+
+-- Noticias editables. La agenda y las actas se sincronizan por separado.
+CREATE TABLE IF NOT EXISTS club_news (
+  id text PRIMARY KEY,
+  revision integer NOT NULL CHECK (revision > 0),
+  draft jsonb,
+  live jsonb,
+  archived boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (draft IS NOT NULL OR live IS NOT NULL)
+);
+REVOKE ALL ON club_news FROM PUBLIC;

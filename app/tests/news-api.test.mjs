@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import postgres from 'postgres';
+import {writeNews,newsRows} from '../api/news.mjs';
+import {newArticle} from '../news.mjs';
+import calendar from '../public/temporada.json' with {type:'json'};
+
+const dbAvailable=process.env.GITHUB_ACTIONS==='true'&&process.env.DATABASE_URL?.endsWith('@127.0.0.1:5432/ointxe');
+test('PostgreSQL efímero permite editar, programar y archivar con revisión atómica',{skip:!dbAvailable},async t=>{
+  const sql=postgres(process.env.DATABASE_URL,{max:1});
+  t.after(()=>sql.end());
+  const schema=await readFile('api/schema.sql','utf8');
+  const definition=schema.match(/CREATE TABLE IF NOT EXISTS club_news [^;]+/)[0];
+  await sql.unsafe(definition.replace('CREATE TABLE IF NOT EXISTS','CREATE TEMP TABLE'));
+  const article=newArticle('n-'+crypto.randomUUID());
+  article.es.title='Nuevo campus';
+  article.es.intro='Inscripción';
+  const save=(action,revision)=>writeNews(sql,{action,revision,article},calendar);
+  const draft=await save('draft',0);
+  assert.equal(draft.row.revision,1);
+  assert.equal((await newsRows(sql,true))[0].draft.es.title,'Nuevo campus');
+  assert.equal((await newsRows(sql,false)).items.length,0);
+  assert.equal((await save('draft',0)).status,409);
+  assert.equal((await save('publish',1)).row.revision,2);
+  article.es.title='Cambios privados';
+  assert.equal((await save('draft',2)).row.revision,3);
+  assert.equal((await newsRows(sql,false)).items[0].es.title,'Nuevo campus');
+  const results=await Promise.all([save('draft',3),save('draft',3)]);
+  assert.equal(results.filter(r=>r.status===409).length,1);
+  article.start='2098-01-01T12:30';
+  assert.equal((await save('publish',4)).row.revision,5);
+  assert.equal((await newsRows(sql,false)).items.length,0);
+  assert.equal((await newsRows(sql,false)).next,article.start);
+  await save('archive',5);
+  assert.equal((await newsRows(sql,false)).next,'');
+  assert.equal((await save('restore',6)).row.draft.es.title,'Cambios privados');
+});

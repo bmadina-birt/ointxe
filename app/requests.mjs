@@ -8,7 +8,7 @@ async function timed(url,init) {
   } finally {clearTimeout(timer);}
 }
 async function request(path,body,force) {
-  const isReport=path.startsWith('/api/actas');
+  const isReport=path!=='/api/agenda';
   const init=body===undefined?{method:'GET'}:{method:'PUT',body};
   const headers=body===undefined?{}:{'Content-Type':'application/json'};
   let response;
@@ -25,7 +25,7 @@ async function request(path,body,force) {
   return response;
 }
 export async function clubRequest(path,body,force=false) {
-  if((!['/api/actas','/api/agenda'].includes(path)&&!/^\/api\/actas\?team=[a-z0-9-]{1,70}$/.test(path))||(body!==undefined&&path!=='/api/actas'))throw Error('Ruta incorrecta');
+  if((!['/api/actas','/api/agenda','/api/edicion','/api/noticias'].includes(path)&&!/^\/api\/actas\?team=[a-z0-9-]{1,70}$/.test(path))||(body!==undefined&&!['/api/actas','/api/edicion'].includes(path)))throw Error('Ruta incorrecta');
   // Un único reintento para lecturas transitorias. Las escrituras nunca se repiten en un bucle.
   if(body===undefined) {
     try {

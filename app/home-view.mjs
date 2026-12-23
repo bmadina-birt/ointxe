@@ -2,7 +2,7 @@ import {CalendarDays,ChevronLeft,ChevronRight,MapPin,Images,Star,Newspaper,Troph
 import {ours,title,norm} from './domain.mjs';
 import {homeEdition,homeSchedule,readStory,teamLevel,official,youthLevels} from './home.mjs';
 
-const img=key=>'/img/home/'+key+'.webp';
+import {picture as img,articleHTML,uploaded} from './news.mjs';
 const sponsors=[
   ['mu','Mondragon Unibertsitatea','https://www.mondragon.edu/'],
   ['smartlog','Smartlog','https://smartlog-group.com/'],
@@ -24,10 +24,10 @@ export function homeHero(stories,selected,{t,I,esc,shortDay}) {
     <img class="leadPhoto" src="${img(slide.photo)}" fetchpriority="high" alt="">
     <div class="leadShade"></div>
     <div class="shell leadInner">
-      <div class="leadWords" aria-live="polite" aria-atomic="true">
+      <div class="leadWords" aria-live="polite" aria-atomic="true" ${slide.lang?`lang="${slide.lang}"`:''}>
         <div class="leadKicker"><i></i>${esc(slide.label)}${slide.day?`<span></span><time datetime="${slide.day}">${esc(shortDay(slide.day))}</time>`:''}</div>
         <h1 class="${slide.lines.some(line=>line.length>17)?'longTitle':''}">${slide.lines.map(line=>`<span>${esc(line)}</span>`).join(' ')}</h1>
-        <p>${esc(slide.intro)}</p>
+        <p>${esc(slide.intro.length>165?slide.intro.slice(0,162)+'…':slide.intro)}</p>
         <a href="${esc(target)}" class="leadLink">${I(slide.target?CalendarDays:Newspaper,18)}${action}</a>
       </div>
       ${count>1?`<div class="leadNav">
@@ -148,21 +148,27 @@ export function newsView(ctx,key) {
   if(!s)return `<section class="newsArchive">${back}<h1>${t('Actualidad','Albisteak')}</h1>
     ${newsCards(homeEdition(data,now,eu).stories,ctx)}
   </section>`;
-  const photo=s.photo==='smartlog'?'lf2':s.photo;
-  return `<article class="storyPage art-${photo}">
-    <a href="#actualidad" class="back">${I(Newspaper,17)}${t('Todas las noticias','Albiste guztiak')}</a>
+  return storyPage(s,ctx);
+}
+export function storyPage(s,{t,esc,I,full,matchRow},preview=false) {
+  const photo=!s.manual&&s.photo==='smartlog'?'lf2':s.photo;
+  const credit=s.credit||(uploaded(photo)?'Ointxe Saskibaloia':t('Foto de archivo','Artxiboko argazkia')+' · Ointxe Saskibaloia');
+  return `<article class="storyPage art-${esc(photo)}" ${s.lang?`lang="${s.lang}"`:''}>
+    ${preview?'':`<a href="#actualidad" class="back">${I(Newspaper,17)}${t('Todas las noticias','Albiste guztiak')}</a>`}
     <span class="storyMeta"><b>${esc(s.label)}</b><time datetime="${s.day}">${esc(full(s.day))}</time></span>
     <h1>${esc(s.headline)}</h1>
     <p class="storyIntro">${esc(s.intro)}</p>
-    <figure><img src="${img(photo)}" alt=""><figcaption>${t('Foto de archivo','Artxiboko argazkia')} · Ointxe Saskibaloia</figcaption></figure>
+    <figure><img src="${img(photo)}" alt=""><figcaption>${esc(credit)}</figcaption></figure>
+    ${s.body?`<div class="articleText">${articleHTML(s.body,esc)}</div>`:''}
+    ${s.gallery?.length?`<div class="articleGallery">${s.gallery.map(id=>`<a target="_blank" rel="noopener" href="${img(id)}"><img src="${img(id)}" alt="${t('Ampliar foto','Handitu argazkia')}" loading="lazy"></a>`).join('')}</div>`:''}
     ${s.details.map(p=>`<p>${esc(p)}</p>`).join('')}
     ${s.game?`<div class="storyGames"><h2>${esc(s.meta)}</h2><div class="games">${matchRow(s.game)}</div>
       ${s.more?`<h2>${t('Próximo partido','Hurrengo partida')}</h2><div class="games">${matchRow(s.more)}</div>`:''}
     </div>`:''}
     <div class="actions">
       ${s.team?`<a class="btn" href="#equipo/${esc(s.team)}">${I(Users,17)}${t('Ver equipo','Ikusi taldea')}</a>
-      <a class="outline" href="#clasificaciones/${esc(s.team)}/${esc(s.game.stage)}">${I(Trophy,17)}${t('Clasificación','Sailkapena')}</a>`:''}
-      ${s.url?`<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${s.action}</a>`:''}
+      <a class="outline" href="#clasificaciones/${esc(s.team)}${s.game?'/'+esc(s.game.stage):''}">${I(Trophy,17)}${t('Clasificación','Sailkapena')}</a>`:''}
+      ${s.url&&/^https:\/\//i.test(s.url)?`<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.action)}</a>`:''}
     </div>
   </article>`;
 }

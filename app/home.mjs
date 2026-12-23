@@ -1,5 +1,6 @@
 import {add,involves,monday,norm,ours,points,record,title} from './domain.mjs';
 import {formatDate,localize} from './language.mjs';
+import {asStory,newArticle} from './news.mjs';
 
 export const clubPages={
   club:['/es/club/','/kluba/'],school:['/es/saskieskola-es/','/saskieskola/'],
@@ -117,6 +118,37 @@ function editorial(today,eu,archive=false) {
   return items;
 }
 
+// Las noticias ya existentes pasan a ser editables conservando sus enlaces.
+export function initialNews(){
+  const originals=editorial('2026-12-23',false),translations=editorial('2026-12-23',true);
+  const fields=s=>({title:s.headline,intro:s.intro,body:s.details.join('\n'),url:s.url,action:s.action});
+  return originals.map((s,i)=>({
+    id:s.key,revision:0,archived:false,draft:null,
+    live:{...newArticle(s.key),category:i?'inclusive':'campus',photo:s.photo,start:s.day+'T09:00',
+      end:i?'':'2026-12-31T00:00',es:fields(s),eu:fields(translations[i])}
+  }));
+}
+
+export function matchArticle(id,data,today,gameId){
+  const g=data.games.find(g=>g.id===gameId&&scored(g)&&g.day<=today);
+  if(!g)return null;
+  const base=newArticle(id);
+  const all=[...data.games].sort(order);
+  for(const lang of ['es','eu']){
+    const story=gameStory(data,g,all,today,lang==='eu');
+    base[lang]={...base[lang],title:story.headline.slice(0,130),intro:story.intro,body:story.details.join('\n')};
+    base.photo=story.photo;
+    base.team=story.team;
+  }
+  return {...base,game:gameId,category:'game'};
+}
+
+function manualNews(data,today,eu,archive=false){
+  const {items=[],hidden=[]}=data.news||{};
+  const defaults=editorial(today,eu,archive).filter(s=>!hidden.includes(s.key));
+  return [...items.map(p=>asStory(p,data,eu)),...defaults];
+}
+
 export function homeEdition(data,today,eu=false) {
   const all=[...data.games].sort(order),current=all.filter(g=>g.day<=today&&scored(g)).reverse();
   const lf=all.filter(g=>g.id.startsWith('feb-'));
@@ -132,8 +164,10 @@ export function homeEdition(data,today,eu=false) {
       reports.push(gameStory(data,g,all,today,eu));
     }
   }
-  const stories=[...editorial(today,eu),...reports].sort((a,b)=>b.day.localeCompare(a.day));
-  const main=stories.find(x=>x.key===latest?.id);
+  const manual=manualNews(data,today,eu);
+  const hasReport=g=>manual.some(s=>s.game?.id===g.key);
+  const stories=[...manual,...reports.filter(g=>!hasReport(g))].sort((a,b)=>(b.stamp||b.day).localeCompare(a.stamp||a.day));
+  const main=latest&&stories.find(x=>x.key===latest.id||x.game?.id===latest.id);
   const preview=next&&(!latest||latest.day<add(today,-10))?{
     key:'previa-'+next.id,day:next.day,photo:'smartlog',label:localize(data.teams[ours(next)].category,eu),
     headline:`${title(next.home)} – ${title(next.away)}`,
@@ -141,8 +175,13 @@ export function homeEdition(data,today,eu=false) {
     intro:`${title(next.home)} – ${title(next.away)} · ${dayText(next.day,eu)}`,target:'#partido/'+next.id
   }:null;
   const primary=preview||main;
-  const others=stories.filter(s=>s!==primary);
-  const slides=[primary,...others.filter(s=>s.photo!==primary?.photo)].filter(Boolean).slice(0,3);
+  const slots=[1,2,3].map(n=>stories.filter(s=>s.slot===n).sort((a,b)=>b.rank-a.rank)[0]);
+  const choices=[primary,...stories.filter(s=>s!==primary)].filter(Boolean);
+  for(let i=0;i<slots.length;i++){
+    if(!slots[i])slots[i]=choices.find(s=>!slots.includes(s)&&!slots.some(x=>x?.photo===s.photo))||choices.find(s=>!slots.includes(s));
+  }
+  const slides=slots.filter(Boolean);
+  const others=stories.filter(s=>s!==slides[0]);
   if(!slides.length)slides.push({
     key:'club',photo:'eskola',label:'Arrasate',headline:'Ointxe Saskibaloia',lines:['Ointxe','Saskibaloia'],
     intro:eu?'Ezagutu gure taldeak eta haien egutegia.':'Conoce a nuestros equipos y consulta su calendario.',
@@ -155,5 +194,5 @@ export function homeEdition(data,today,eu=false) {
 export function readStory(data,today,eu,key) {
   const game=data.games.find(g=>g.id===key&&g.day<=today&&scored(g));
   if(game)return gameStory(data,game,[...data.games].sort(order),today,eu);
-  return editorial(today,eu,true).find(s=>s.key===key);
+  return manualNews(data,today,eu,true).find(s=>s.key===key);
 }
