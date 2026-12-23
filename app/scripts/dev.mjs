@@ -1,7 +1,8 @@
-import './build.mjs';
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
-const {default:worker}=await import('../dist/server/index.js');
+const demo=process.argv.includes('--demo');
+if(!demo)await import('./build.mjs');
+const {default:worker}=demo?await import('../demo/dist/server/index.js'):await import('../dist/server/index.js');
 const arg=process.argv.indexOf('--port');
 const port=Number(arg<0?process.env.PORT:process.argv[arg+1])||5173;
 createServer(async(req,res)=>{

@@ -1,0 +1,73 @@
+import {service} from '../bridge.mjs';
+
+// Solo estructuras colectivas. Un cambio de formato exige revisar el contrato
+// antes de que pueda entrar en la caché o enviarse a los visitantes.
+const scalar=v=>v===null||['string','number','boolean'].includes(typeof v);
+const pair=v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite);
+const link=v=>v===''||v===null||typeof v==='string'&&
+  /^https:\/\/(?:baloncestoenvivo\.feb\.es\/(?:partido|equipo)\/\d+$|www\.feb\.es\/ligafemenina|www\.gisaski\.eus\/(?:es\/competicion\/calendario\/|site\/contenido\/media\/sistemas-de-juego-)|basketbasko\.com\/es\/(?:documentacion|\d+\/)|imagenes\.feb\.es\/Imagen\.aspx\?|www\.afedegi\.com\/baloncesto\/GDA\/images\/Fotosclubes\/)/i.test(v)
+  &&!/(?:actas?|scoresheets?|\.\.)/i.test(v);
+const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const list=valid=>v=>Array.isArray(v)&&v.every(valid);
+const map=valid=>v=>object(v)&&Object.keys(v).every(k=>/^[a-z0-9-]+$/.test(k)&&valid(v[k]));
+function fields(names,nested={}){
+  const allowed=new Set(names.split(' '));
+  return v=>object(v)&&Object.keys(v).every(k=>Object.hasOwn(nested,k)?nested[k](v[k]):allowed.has(k)&&scalar(v[k]));
+}
+const entry=fields('stage position played outlook');
+const team=fields('name category pilot',{entries:list(entry)});
+const competition=fields('name organizer cup',{url:link,rules:list(v=>Array.isArray(v)&&v.length===2&&v.every(x=>typeof x==='string'))});
+const totals=fields('games points rebounds assists steals turnovers blocks rating',{two:pair,three:pair,free:pair});
+const row=fields('position name played won lost for against points club',{badge:link,totals});
+const stage=fields('competition name kind updated',{url:link,table:list(row)});
+const game=fields('id stage day hour home away homeId awayId venue town round status archived',{score:v=>v===null||pair(v),source:link});
+const valid=fields('version season updated',{games:list(game),teams:map(team),stages:map(stage),competitions:map(competition)});
+export function publicCalendar(data){
+  return valid(data)&&data.version===1&&Number.isFinite(Date.parse(data.updated))&&
+    data.games?.length>0&&data.teams&&data.stages&&data.competitions&&
+    data.games.every(g=>data.teams[g.homeId||g.awayId]?.entries&&data.stages[g.stage]?.table&&
+      data.competitions[data.stages[g.stage].competition]?.rules);
+}
+
+const headers={
+  'X-Robots-Tag':'noindex, nofollow, noarchive, noimageindex',
+  'X-Content-Type-Options':'nosniff',
+  'Referrer-Policy':'no-referrer',
+  'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
+  'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afedegi.com https://imagenes.feb.es; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+};
+const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
+async function agenda(url,ctx){
+  const cache=globalThis.caches?.default;
+  const key=new Request(url.origin+'/api/agenda');
+  const hit=cache&&await cache.match(key).catch(()=>null);
+  if(hit)return hit;
+  // URL fija. No se envían a Neon ni la sesión ni las cabeceras del visitante.
+  const response=await fetch(service+'/agenda',{redirect:'error',headers:{Accept:'application/json'}});
+  if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return error(503);
+  const body=await response.arrayBuffer();
+  if(!publicCalendar(JSON.parse(new TextDecoder().decode(body))))return error(503);
+  // Reutilizar el JSON de Neon evita volver a serializar la temporada en cada fallo de caché.
+  const result=new Response(body,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
+    'Cache-Control':'public, max-age=60, s-maxage=600'}});
+  if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,result.clone()).catch(()=>{}));
+  return result;
+}
+
+// Independiente del Worker privado. No usa sus rutas, variables ni permisos.
+export function demoWorker(files){
+  return {async fetch(request,_env,ctx){
+    if(!['GET','HEAD'].includes(request.method))return error(405);
+    const url=new URL(request.url);
+    const path=url.pathname==='/'?'/index.html':url.pathname;
+    if(path==='/api/agenda'&&request.method==='GET'){
+      try{return await agenda(url,ctx);}catch{return error(503);}
+    }
+    if(!Object.hasOwn(files,path))return error(404);
+    const [mime,content]=files[path];
+    const bytes=request.method==='HEAD'?null:typeof Uint8Array.fromBase64==='function'
+      ?Uint8Array.fromBase64(content):Uint8Array.from(atob(content),c=>c.charCodeAt(0));
+    return new Response(bytes,{headers:{...headers,'Content-Type':mime,
+      'Cache-Control':/^\/(img|fonts)\//.test(path)?'public, max-age=86400':'no-cache'}});
+  }};
+}
