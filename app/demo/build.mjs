@@ -23,7 +23,7 @@ async function bundle(entry,define){
   return result.outputFiles[0].text;
 }
 
-export async function buildDemo(){
+export async function publicFiles(){
   const files={};
   function add(name,body){
     const type=types[extname(name)];
@@ -48,12 +48,19 @@ export async function buildDemo(){
   const shell=Object.keys(files).filter(p=>!p.endsWith('.txt')).map(p=>p==='/index.html'?'/':p);
   const version='ointxe-demo-'+createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,12);
   add('sw.js',await bundle('public/sw.js',{__OINTXE_CACHE__:JSON.stringify(version),__OINTXE_ASSETS__:JSON.stringify(shell)}));
+  return files;
+}
+
+export async function buildWorker(files){
   // Un solo módulo ESM, sin secretos, bindings ni dependencias de ejecución.
   const worker=await build({
     stdin:{contents:"import {demoWorker} from './demo/worker.mjs';export default demoWorker("+JSON.stringify(files)+");",resolveDir:process.cwd()},
     bundle:true,minify:true,target:'es2022',format:'esm',write:false
   });
   return worker.outputFiles[0].contents;
+}
+export async function buildDemo(){
+  return buildWorker(await publicFiles());
 }
 if(import.meta.main){
   const content=await buildDemo();

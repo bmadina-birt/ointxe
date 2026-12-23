@@ -8,12 +8,24 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 [La presentación pública](https://ointxe-demo.bmadina.chatgpt.site) y la aplicación privada utilizan dos Workers independientes. La web pública conserva las portadas, las fotografías de archivo, las cabeceras originales y las noticias deportivas automáticas. Las fotos subidas desde el panel y la administración permanecen en la web privada.
 
+- **Compartir sin sesión.** Envía [la portada](https://ointxe-demo.bmadina.chatgpt.site/) o [la agenda](https://ointxe-demo.bmadina.chatgpt.site/#agenda). En la barra del área privada, **Web pública** abre la portada y **Copiar enlace público** copia su dirección. Los botones de compartir y los calendarios descargados enlazan a partidos públicos, aunque se hayan generado desde la cuenta del club.
 - **Agenda y resultados.** El Worker valida `GET /api/agenda` antes de enviar la temporada al navegador. La caché colectiva dura diez minutos. Una respuesta inesperada conserva la última copia válida en el dispositivo.
 - **[Jugadoras LF2](https://ointxe-demo.bmadina.chatgpt.site/#estadisticas/jugadoras).** Se puede ordenar la plantilla por columna, alternar entre anotación y estadísticas FEB, abrir una jugadora y pulsar una barra para consultar su partido. El enlace anterior `/#estadisticas/demo` abre esta misma vista. Solo se incluyen encuentros de la liga de Smartlog con estadísticas publicadas por la FEB. Las ausencias de datos se reflejan en el recuento de partidos.
 - **Datos de la FEB.** Al abrir la pestaña se consulta `GET /api/lf2`. El Worker solo solicita `GET /lf2` a la función `club` de Neon. La función vuelve a validar el equipo, la fase, el origen, los parciales y el marcador de las lecturas automáticas. Excluye ediciones manuales, conflictos y cualquier otra competición. Ambas rutas rechazan parámetros. La respuesta se comprueba campo a campo antes de reutilizarla en el centro de datos durante cinco minutos. Queda fuera del almacenamiento local, la caché sin conexión y el repositorio. La sincronización existente renueva los partidos sin necesidad de desplegar de nuevo.
-- **Acceso del club.** En **Todos los equipos y actas** se abre la aplicación con autenticación. La opción **Estadísticas individuales** de cada ficha de cantera lleva directamente a su equipo tras acceder con la cuenta autorizada. El Worker público carece de credenciales de edición, rutas de actas y acceso al almacén de fotografías privadas. Cualquiera con el enlace puede consultar la parte pública. Se conserva `noindex` en la presentación.
+- **Acceso del club.** En **Área privada · Equipos y actas** se abre la aplicación con autenticación. La opción **Estadísticas individuales** de cada ficha de cantera lleva directamente a su equipo tras acceder con la cuenta autorizada. El Worker público carece de credenciales de edición, rutas de actas y acceso al almacén de fotografías privadas. Cualquiera con el enlace puede consultar la parte pública. Se conserva `noindex` en la presentación.
 
 Desde `app` con Node 24, ejecuta `npm ci` y `npm run dev:demo` para probarla. `npm run build:demo` genera el módulo ESM independiente `app/demo/dist/server/index.js` para un Worker de Cloudflare sin secretos ni enlaces a otros recursos de la cuenta. Publica solo ese módulo en el Worker de demostración. `npm run build` genera el Worker privado, que requiere la identidad de Sites. Para comprobar ambos paquetes ejecuta `npm run build && npm test`.
+
+### Publicación directa en Cloudflare Pages
+
+Con Node 24, ejecuta `npm ci` y `npm run build:pages` desde `app`. El archivo `demo/dist/Ointxe-Cloudflare.zip` contiene la parte pública con sus imágenes, fuentes y copia de la temporada. La función solo atiende `/api/*` y consulta la agenda y LF2 en Neon. No se necesitan credenciales de la aplicación privada.
+
+1. Abre [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) y crea un proyecto de Pages de [carga directa](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+2. Elige un nombre disponible y sube el ZIP sin descomprimir. Publica el sitio.
+3. Comprueba en una ventana privada la portada, `/#agenda` y `/#estadisticas/jugadoras`. Verifica que `/api/actas` y `/api/edicion` devuelvan 404.
+4. Si la nueva dirección pasa a ser la principal, actualiza el origen público de la versión privada en `app/club.mjs` y su prueba en `app/tests/sharing.test.mjs`. Publica la aplicación privada conservando su restricción de acceso.
+
+Para publicar cambios de código o de fotografías, genera otro ZIP y súbelo al mismo proyecto. Las actualizaciones de partidos y estadísticas llegan mediante las consultas automáticas existentes.
 
 ## Portada del club
 

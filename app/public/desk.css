@@ -1,4 +1,17 @@
 /* Comunicación · acceso y artículos */
+.privateBar{background:var(--deep);color:#fff;font-size:12px;font-weight:650}
+.privateBar .shell,.privateBar .shell>span,.privateBar a,.privateBar button{display:flex;align-items:center;gap:5px}
+.privateBar .shell{min-height:38px;gap:16px;flex-wrap:wrap}
+.privateBar .shell>span{margin-right:auto;color:var(--turquoise)}
+.privateBar a,.privateBar button{min-height:32px}
+.privateBar button{gap:3px}
+.privateBar button svg{margin-right:3px}
+.privateBar a:hover,.privateBar button:hover{color:var(--turquoise)}
+.privateBar :focus-visible{outline-color:var(--turquoise);outline-offset:0}
+@media(max-width:540px){
+  .privateBar .shell{gap:0 10px;font-size:11px}
+  .privateBar button span{display:none}
+}
 .tools:has(.adminEntry){gap:13px}
 .adminEntry,.deskIcon{display:grid;place-items:center;min-width:37px;min-height:37px;color:#62586f;border-radius:10px}
 .adminEntry:hover,.adminEntry[aria-current],.deskIcon:hover{color:var(--purple);background:var(--wash)}
