@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {unzipSync,strFromU8} from 'fflate';
 import {posterGames,posterWeeks,defaultWeek,paginate,posterPlan,partners} from '../posters.mjs';
 import {startPosters,posterArchive} from '../poster-studio.mjs';
+import {drawPoster} from '../poster-art.mjs';
 import data from '../public/temporada.json' with {type:'json'};
 
 const now='2026-12-22',ids=Object.keys(data.teams);
@@ -89,10 +90,38 @@ test('Los archivos de los carteles son locales, están en la caché y el patroci
   assert.deepEqual(Object.keys(p.assets),['logo']);
 });
 
+function posterContext(){
+  return new Proxy({measureText:()=>({actualBoundingBoxAscent:10}),createLinearGradient:()=>({addColorStop(){}})},
+    {get:(obj,key)=>obj[key]||(()=>{})});
+}
+
+test('Los carteles de partido, agenda y resultados utilizan el turquesa de la web',async()=>{
+  const css=await readFile('public/club.css','utf8');
+  const accent=css.match(/--turquoise:\s*(#[\da-f]{6})/i)?.[1];
+  assert.equal(accent,'#8dc3d9');
+  for(const format of ['post','story'])for(const eu of [true,false])for(const results of [true,false]){
+    const match=results?'feb-2524961':'feb-2524964';
+    const week=results?'2026-12-14':'2027-01-04';
+    for(const choice of [{match},{week}]){
+      const plan=posterPlan(data,{...choice,format,eu,results,photo:'none',sponsors:false});
+      const ctx=posterContext(),highlights=[];
+      ctx.fillText=value=>{if(ctx.fillStyle===accent)highlights.push(value);};
+      drawPoster(ctx,plan,{logo:{width:200,height:169}});
+      if(choice.match){
+        const row=plan.rows[0];
+        assert.ok(highlights.some(s=>s.includes(row.category.toUpperCase())));
+        if(results)assert.ok(highlights.includes(String(row.score[row.isHome?0:1])));
+      }else{
+        const day=plan.pages[0][0].when.toUpperCase();
+        assert.ok(highlights.includes(day)||highlights.includes(plan.span.toUpperCase()));
+      }
+    }
+  }
+});
+
 test('El ZIP contiene el carrusel numerado completo y un solo texto UTF-8',async()=>{
   const p=posterPlan(data,{week:'2027-01-04',photo:'none',sponsors:false});
-  const ctx=new Proxy({measureText:()=>({actualBoundingBoxAscent:10}),createLinearGradient:()=>({addColorStop(){}})},
-    {get:(obj,key)=>obj[key]||(()=>{})});
+  const ctx=posterContext();
   let i=0;
   const canvas={getContext:()=>ctx,toBlob:cb=>cb(new Blob(['imagen '+(++i)]))};
   const archive=await posterArchive(p,{logo:{width:200,height:169}},canvas);

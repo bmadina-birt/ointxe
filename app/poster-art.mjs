@@ -1,6 +1,6 @@
 import {partners} from './posters.mjs';
 
-const ink='#201335',purple='#6322bc',dark='#260d49',gold='#ffcc38',white='#ffffff';
+const ink='#201335',purple='#6322bc',dark='#260d49',turquoise='#8dc3d9',white='#ffffff';
 const two=n=>String(n).padStart(2,'0');
 const up=s=>s.toUpperCase();
 
@@ -64,20 +64,20 @@ export function drawPoster(c,p,assets,index=0) {
     court(-140,y*.1,525,2,'#ffffff22');
     court(-140,y*.1,562,2,'#ffffff20');
     slash(554,0,y,78,'#ac6bff1d');
-    for(let i=0;i<3;i++) slash(1027+i*26,0,top+69,12,i===2?gold:'#ffffffba');
+    for(let i=0;i<3;i++) slash(1027+i*26,0,top+69,12,i===2?turquoise:'#ffffffba');
     c.restore();
   }
   function footer(y) {
     block(0,y,W,H-y,dark);
     const center=(y+band)/2;
-    for(let i=0;i<3;i++)slash(64+i*16,center-13,26,9,i===0?gold:'#9850f5');
+    for(let i=0;i<3;i++)slash(64+i*16,center-13,26,9,i===0?turquoise:'#9850f5');
     text('AUPA OINTXE!',124,center,32,white);
     text('OINTXE.EUS',W-edge,center,23,white,230,'right',750);
     if(p.pages.length>1){
       const size=32;
       const width=p.pages.length*size+50;
-      text(two(index+1),540-width/2-5,center,27,gold,48,'right');
-      for(let i=0;i<p.pages.length;i++)block(540-(width-50)/2+i*size,center-3,size-6,6,i===index?gold:'#ffffff59');
+      text(two(index+1),540-width/2-5,center,27,turquoise,48,'right');
+      for(let i=0;i<p.pages.length;i++)block(540-(width-50)/2+i*size,center-3,size-6,6,i===index?turquoise:'#ffffff59');
       text(two(p.pages.length),540+width/2,center,27,white,48);
     }
     if(!p.sponsors)return;
@@ -99,7 +99,7 @@ export function drawPoster(c,p,assets,index=0) {
     const seam=top+(end-top)*.608;
     photo(seam+55);
     path([[0,seam+28],[W,seam-50],[W,end],[0,end]],gradient(0,seam,W,end,[[0,'#3b0e72'],[1,'#6623c9']]));
-    path([[0,seam+26],[743,seam-28],[735,seam-10],[0,seam+42]],gold);
+    path([[0,seam+26],[743,seam-28],[735,seam-10],[0,seam+42]],turquoise);
     path([[770,seam-30],[W,seam-52],[W,seam-36],[760,seam-13]],'#9e5aff');
     court(1144,end+75,365,2,'#ffffff30');
     court(1144,end+75,320,2,'#ffffff21');
@@ -109,12 +109,12 @@ export function drawPoster(c,p,assets,index=0) {
     const mid=top+(seam-top)*.515;
     const font=story?169:153;
     text(headline[0],edge-4,mid-font*.412,font,white,581);
-    text(headline[1],edge-4,mid+font*.412,font,gold,581);
+    text(headline[1],edge-4,mid+font*.412,font,turquoise,581);
     text(up(r.when),edge,seam-159,35,white,636,'left',800);
     text(up(results?r.local:r.time),edge-2,seam-68,results?81:111,white,620);
     const pitch=end-seam;
     const label=[r.category,r.round].filter(Boolean).join('   /   ');
-    text(up(label),edge,seam+pitch*.188,27,gold,W-2*edge,'left',750);
+    text(up(label),edge,seam+pitch*.188,27,turquoise,W-2*edge,'left',750);
     const scores=!!r.score;
     const maxName=scores?757:W-2*edge;
     const namesize=Math.min(106,pitch*.224);
@@ -122,13 +122,13 @@ export function drawPoster(c,p,assets,index=0) {
       const y=seam+pitch*at;
       const club=side?r.isAway:r.isHome;
       text(name,edge-2,y,namesize,club?white:'#e5ceff',maxName);
-      if(scores)text(String(r.score[side]),W-edge,y,namesize,club?gold:white,170,'right');
+      if(scores)text(String(r.score[side]),W-edge,y,namesize,club?turquoise:white,170,'right');
     };
     pair(r.home,.391,0);
     block(edge,seam+pitch*.511,W-2*edge,2,'#ffffff45');
     pair(r.away,.63,1);
     const context=results?r.court:[r.local,r.court].filter(Boolean).join('   /   ');
-    slash(63,seam+pitch*.865-16,32,10,gold);
+    slash(63,seam+pitch*.865-16,32,10,turquoise);
     text(context,85,seam+pitch*.865,33,white,W-edge-85,'left',650);
     footer(end);
   }
@@ -142,20 +142,20 @@ export function drawPoster(c,p,assets,index=0) {
     crest(edge,top+31,110);
     text(season,edge+143,top+78,25,white,130,'left',750);
     if(scope){
-      slash(365,top+55,47,215,gold);
+      slash(365,top+55,47,215,turquoise);
       text(up(scope),466,top+78,27,ink,180,'center',850);
     }
     const heading=up(p.heading);
     text(heading,edge-3,top+(header-top)*.562,story?162:142,white,results?710:610);
     const date=up(sameDay?rows[0].when:p.span);
-    slash(65,header-91,36,12,gold);
-    text(date,92,header-73,33,gold,729,'left',800);
+    slash(65,header-91,36,12,turquoise);
+    text(date,92,header-73,33,turquoise,729,'left',800);
     if(p.pages.length>1){
       slash(937,header-107,107,185,purple);
       text(two(index+1),959,header-56,55,white,85,'center');
       text('/ '+two(p.pages.length),1032,header-49,31,white,66,'center');
     }
-    block(0,header-9,W,9,gold);
+    block(0,header-9,W,9,turquoise);
     block(0,header,W,end-header,white);
     const scale=Math.min(1.24,row/150);
     rows.forEach((r,i)=>{

@@ -1,6 +1,6 @@
 @font-face{font-family:Inter;src:url('/fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:Barlow;src:url('/fonts/barlow.woff2') format('woff2');font-weight:800;font-display:swap}
-:root{--purple:#6b28c5;--violet:#5620a8;--deep:#281043;--bg:#f6f6fa;--ink:#1d1930;--muted:#706d80;--line:#e6e5ec;--wash:#f3edfe;--r:16px;--shadow:0 2px 6px #30225104,0 1px 2px #30225104;font:14px/1.48 Inter,Arial,sans-serif;color:var(--ink);background:var(--bg);font-synthesis:none;scrollbar-gutter:stable}
+:root{--purple:#6b28c5;--turquoise:#8dc3d9;--turquoise-dark:#256681;--violet:#5620a8;--deep:#281043;--bg:#f6f6fa;--ink:#1d1930;--muted:#706d80;--line:#e6e5ec;--wash:#f3edfe;--r:16px;--shadow:0 2px 6px #30225104,0 1px 2px #30225104;font:14px/1.48 Inter,Arial,sans-serif;color:var(--ink);background:var(--bg);font-synthesis:none;scrollbar-gutter:stable}
 *{box-sizing:border-box}
 body,h1,h2,h3,h4,p{margin:0}
 body:has(dialog[open]){overflow:hidden}
@@ -53,10 +53,10 @@ main{padding-top:26px;min-height:80vh;outline:none}
 .taldea .heroIm{background-image:url('/img/taldea.webp');background-position:right 47%;background-size:70% auto}
 .teknika .heroIm{background-image:url('/img/teknika.webp');background-position:right 43%;background-size:68% auto}
 .hero:before{background:linear-gradient(90deg,#32115e 0%,#481080fb 19%,#52149cf5 31%,#6414bcd9 42%,#6624bb54 58%,#57168310 75%,#21103021),linear-gradient(0deg,#26083e50,transparent 55%);z-index:-2}
-.hero:after{width:54%;inset:-170% auto -107% -16%;border-radius:100%;border:1.5px solid #fff1;box-shadow:0 0 0 35px #fff03a02,0 0 0 36px #fff1,0 0 0 87px #fff03a02,0 0 0 88px #fff1;z-index:-1}
+.hero:after{width:54%;inset:-170% auto -107% -16%;border-radius:100%;border:1.5px solid #fff1;box-shadow:0 0 0 35px #ffffff02,0 0 0 36px #fff1,0 0 0 87px #ffffff02,0 0 0 88px #fff1;z-index:-1}
 .heroContent{padding:32px 42px;max-width:76%}
 .eyebrow{font-size:11.5px;text-transform:uppercase;letter-spacing:.15em;font-weight:750;color:#fbf6ff;gap:10px}
-.eyebrow i,.marker{background:#ffbc37;display:block;transform:skewX(-11deg);border-radius:2px;width:5px;height:16px}
+.eyebrow i,.marker{background:var(--turquoise);display:block;transform:skewX(-11deg);border-radius:2px;width:5px;height:16px}
 h1{font-size:clamp(50px,5vw,75px);letter-spacing:-.02em;line-height:1.01;margin:12px 0 18px;text-shadow:0 1px 12px #29104822}
 .heroMeta{font-weight:500;font-size:14px;color:#f1e4ff;gap:12px;flex-wrap:wrap}
 .heroMeta b{font-weight:690;color:white}
@@ -89,7 +89,8 @@ aside{display:grid;gap:21px}
 .picker.wide{width:100%}
 .filterFav{justify-content:center;padding:0 17px}
 .filterFav.active{background:var(--wash);color:var(--purple)}
-.active>svg,.star.saved svg{fill:#ffbf36;stroke:#bf8300}
+.filterFav.active>svg,.star.saved svg{fill:var(--turquoise);stroke:var(--turquoise-dark)}
+.hero .star.saved svg{stroke:var(--turquoise)}
 .bare,.star{border:0;color:var(--muted);background:none;width:33px}
 .bare:hover{color:var(--purple)}
 .chip{display:inline-flex;margin-top:16px;padding:8px 12px}
@@ -321,7 +322,7 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
 .statBars{display:flex;align-items:end;gap:6px;overflow:auto;background:linear-gradient(to top,#f9f7fe,transparent);padding-top:10px;border-bottom:1px solid var(--line);margin:18px 0}
 .statBar{display:flex;align-items:center;flex-flow:column;gap:8px;min-width:42px;flex:1;font-size:12px;font-weight:650}
 .statBar i{display:block;width:60%;max-width:35px;background:var(--purple);border-radius:5px 5px 0 0}
-.statBar:hover i{background:#ffbc37}
+.statBar:hover i,.meter i{background:var(--turquoise);box-shadow:inset 0 0 0 1px var(--turquoise-dark)}
 .statBar small{color:var(--muted);font-size:10px;padding-bottom:7px}
 .roster button{text-align:left}
 .wideModal h3+.textlink{margin:10px 0}
@@ -337,9 +338,9 @@ dialog .actions{margin:22px 0;justify-content:flex-start}
 .versusStat span{font-size:13px;font-weight:600}
 .versusStat small{display:block;font-size:11px;font-weight:500}
 .meter{height:8px;display:flex;background:#f2eff7;border-radius:20px}
-.meter i{background:#ffb33c;border-radius:inherit}
+.meter i{border-radius:inherit}
 .meter:nth-child(2){justify-content:end}
-.meter:nth-child(2) i{background:var(--purple)}
+.meter:nth-child(2) i{background:var(--purple);box-shadow:none}
 .comparison p{padding:10px 24px 20px;font-size:12px}
 @media(max-width:580px){
  .expandTable{display:flex;margin:-5px 16px 14px;font-size:12px}

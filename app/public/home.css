@@ -33,7 +33,7 @@
 }
 /* Portada y actualidad */
 main.shell:has(.clubFront){width:100%;padding:0}
-.clubFront{--gold:#ffca3a;--ink:#221635;--plum:#210b40;--accent:#6520ba;--gap:clamp(36px,4vw,60px);font-size:16px}
+.clubFront{--ink:#221635;--plum:#210b40;--accent:#6520ba;--gap:clamp(36px,4vw,60px);font-size:16px}
 .clubFront h1,.clubFront h2,.storyPage h1,.newsArchive h1{max-width:100%;margin:0;text-shadow:none}
 .clubFront a:focus-visible,.clubFront button:focus-visible{outline:3px solid #954bec;outline-offset:3px}
 .leadStage{color:white;background:#210842;position:relative;isolation:isolate;overflow:hidden;touch-action:pan-y pinch-zoom}
@@ -51,15 +51,15 @@ main.shell:has(.clubFront){width:100%;padding:0}
 .leadKicker,.homeKicker,.storyMeta,.leadLink,.frontTitle,.homeAction,.headlineLocation>span,.hubActions,.leadNav,.leadControls,.leadBars,.academyLinks,.academyLinks a,.scheduleTitle{display:flex;align-items:center}
 .leadKicker,.homeKicker,.storyMeta b{font-weight:780;letter-spacing:.105em;text-transform:uppercase;line-height:1.35}
 .leadKicker{font-size:13px;gap:12px}
-.leadKicker i,.homeKicker i,.frontTitle h2:before{display:block;width:6px;height:1.35em;background:var(--gold);transform:skewX(-12deg);border-radius:1px;flex:none}
+.leadKicker i,.homeKicker i,.frontTitle h2:before{display:block;width:6px;height:1.35em;background:var(--turquoise);transform:skewX(-12deg);border-radius:1px;flex:none}
 .leadKicker>span{width:3px;height:3px;border-radius:50%;background:#dfcfef;margin:0 2px}
 .leadKicker>time{color:#ebdff7;font-weight:600;letter-spacing:.04em}
 .leadWords h1{font-size:clamp(58px,6.1vw,99px);line-height:.96;letter-spacing:-.018em;text-wrap:initial;margin:18px 0}
 .leadWords h1.longTitle{font-size:clamp(44px,4.35vw,72px);overflow-wrap:anywhere}
 .leadWords h1 span{display:block}
 .leadWords p{font-size:clamp(16px,1.3vw,20px);line-height:1.47;color:#f8f2ff;max-width:min(91%,468px);text-wrap:pretty;letter-spacing:-.01em}
-.leadLink{margin-top:24px;width:fit-content;padding:0 21px;min-height:46px;font-weight:750;font-size:14px;gap:10px;color:#27113a;border-radius:9px;background:var(--gold)}
-.leadLink:hover{background:#ffdf80}
+.leadLink{margin-top:24px;width:fit-content;padding:0 21px;min-height:46px;font-weight:750;font-size:14px;gap:10px;color:#27113a;border-radius:9px;background:var(--turquoise)}
+.leadLink:hover{background:#ade0f2}
 .leadStage .leadLink:focus-visible,.leadStage button:focus-visible,.academy a:focus-visible,.clubLinks a:focus-visible{outline-color:white}
 .leadNav{position:absolute;inset:auto 0 70px;justify-content:space-between}
 .leadControls{gap:10px}
@@ -69,7 +69,7 @@ main.shell:has(.clubFront){width:100%;padding:0}
 .leadBars button{padding:14px 0;width:33px}
 .leadBars button:before{content:'';display:block;height:4px;border-radius:2px;background:#ffffff61}
 .leadBars button:hover:before{background:#ffffffbe}
-.leadBars button[aria-pressed=true]:before{background:var(--gold)}
+.leadBars button[aria-pressed=true]:before{background:var(--turquoise)}
 .headlineGame{margin-top:-47px;position:relative;display:grid;grid-template-columns:1fr 2.45fr 1fr;align-items:center;min-height:151px;padding:24px 32px;background:white;border-radius:18px;box-shadow:0 7px 25px #2108410c,0 2px 6px #21084106;outline:1px solid #30134a08}
 .headlineGame:hover .btn{background:var(--violet)}
 .headlineLeague{padding-right:16px}
@@ -129,9 +129,9 @@ main.shell:has(.clubFront){width:100%;padding:0}
 .academy .shell{padding:52px 0}
 .academy h2{font-size:clamp(45px,5vw,75px);margin:10px 0 25px}
 .academyLinks{gap:9px;flex-wrap:wrap;max-width:65%}
-.academyLinks a{border:1px solid #fff6;padding:10px 14px;border-radius:9px;color:white;font-size:14px;font-weight:650;gap:9px;background:#21053d42}
-.academyLinks a:hover{background:#fff2}
-.academyLinks span{color:var(--gold);font-weight:800}
+.academyLinks a{border:1px solid #fff6;padding:10px 14px;border-radius:9px;color:white;font-size:14px;font-weight:650;gap:9px;background:#21053d99}
+.academyLinks a:hover{background:var(--plum);border-color:var(--turquoise)}
+.academyLinks span{color:var(--turquoise);font-weight:800}
 .academySchool{display:inline-block;font-size:15px;font-weight:700;color:white;margin-top:24px;text-decoration:underline;text-underline-offset:4px}
 .frontSponsors{padding:45px 0;background:white;text-align:center}
 .frontSponsors h2{font-size:29px}
@@ -143,7 +143,7 @@ main.shell:has(.clubFront){width:100%;padding:0}
 .clubLinks .shell>div{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
 .clubLinks b{font-size:17px;margin-bottom:4px}
 .clubLinks div>div a{font-size:15px;color:#e4d7f3}
-.clubLinks div>div a:hover{color:var(--gold)}
+.clubLinks div>div a:hover{color:var(--turquoise)}
 body:has(.clubFront) footer{margin-top:0!important;border:0}
 .storyPage,.newsArchive{font-size:16px}
 .newsArchive h1,.storyPage h1{font-size:clamp(40px,4.7vw,68px);line-height:1;letter-spacing:-.018em;margin:15px 0 27px;overflow-wrap:anywhere}

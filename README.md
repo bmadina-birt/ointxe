@@ -6,6 +6,10 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 ## Portada del club
 
+El morado identifica a Ointxe. Los detalles de portada, agenda, favoritos, estadísticas, administración y carteles usan el turquesa de la equipación 2026/27 (`#8DC3D9`, aproximado a partir de las fotos). Los botones turquesa llevan texto morado oscuro. Sobre fondo claro, las estrellas y las barras tienen un contorno más oscuro. El ámbar identifica avisos, borradores y actas pendientes.
+
+La variable `--turquoise` de `app/public/club.css` y la paleta de `app/poster-art.mjs` comparten el mismo tono. Al cambiarlo, comprueba los carteles con `npm test` desde `app/` y actualiza la versión de caché en `app/public/sw.js`.
+
 En `/` o `/#inicio` aparecen los destacados, el siguiente encuentro de LF2, la actualidad, la jornada, la cantera y los patrocinadores. Se cambia de destacado con las flechas, el teclado o deslizando el dedo. La barra de navegación conserva los accesos directos a la agenda, los resultados y el resto de secciones. Durante el parón, desde Inicio se abre la próxima semana con partidos. **Hoy** permite volver a la semana actual.
 
 - **Deporte.** `app/home.mjs` prepara en el dispositivo los resúmenes de LF2, cantera y Ondoan con la misma copia colectiva que usa la agenda. El liderato requiere que la posición, los partidos jugados y las victorias de la clasificación concuerden con los resultados de esa fase. La jornada omite citas aplazadas, suspendidas o canceladas y puede filtrarse por favoritos. La ficha de cada partido conserva el marcador federativo. La portada no solicita actas ni incorpora datos individuales.
