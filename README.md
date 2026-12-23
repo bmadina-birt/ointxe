@@ -1,8 +1,24 @@
 # Ointxe Saskibaloia · Arrasate
 
-Agenda del club para móvil y escritorio. La aplicación permite consultar partidos de la semana, pistas y horarios, exportar eventos de calendario, guardar equipos favoritos en el dispositivo y compartir una jornada o un partido. Las fichas incluyen resultados, clasificaciones, balance por equipo y fases de competición. La navegación está en castellano y euskera. Las denominaciones de las competiciones y los resúmenes de las bases están traducidos en la app.
+Web del club para móvil y escritorio, en euskera y castellano. Desde la portada se puede consultar la actualidad, localizar partidos de la semana, exportar eventos de calendario, guardar equipos favoritos en el dispositivo y compartir una jornada o un partido. Las fichas incluyen resultados, clasificaciones, balance por equipo y fases de competición. Las denominaciones de las competiciones y los resúmenes de las bases están traducidos en la app.
 
 **Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
+
+## Portada del club
+
+En `/` o `/#inicio` aparecen los destacados, el siguiente encuentro de LF2, la actualidad, la jornada, la cantera y los patrocinadores. Se cambia de destacado con las flechas, el teclado o deslizando el dedo. La barra de navegación conserva los accesos directos a la agenda, los resultados y el resto de secciones. Durante el parón, desde Inicio se abre la próxima semana con partidos. **Hoy** permite volver a la semana actual.
+
+- **Deporte.** `app/home.mjs` prepara en el dispositivo los resúmenes de LF2, cantera y Ondoan con la misma copia colectiva que usa la agenda. El liderato requiere que la posición, los partidos jugados y las victorias de la clasificación concuerden con los resultados de esa fase. La jornada omite citas aplazadas, suspendidas o canceladas y puede filtrarse por favoritos. La ficha de cada partido conserva el marcador federativo. La portada no solicita actas ni incorpora datos individuales.
+- **Actualidad.** `/#actualidad` reúne la selección vigente. Las noticias deportivas enlazan con el partido, el equipo y la clasificación de esa fase. Para una actividad del club, añade una entrada bilingüe en `editorial()` con identificador estable, fechas de visibilidad, foto y enlace a la fuente. El campus deja de destacarse el 31 de diciembre de 2026 y conserva su enlace directo. Las publicaciones del club se seleccionan manualmente. El proceso de sincronización deportiva sigue siendo el mismo.
+- **Cantera y club.** Las categorías llevan al directorio filtrado, por ejemplo `/#equipos/cadete`. Los accesos institucionales, las altas de socios, la escuela y la tienda apuntan a la web de Ointxe en el idioma seleccionado. Esta versión conserva el acceso privado de la aplicación.
+
+### Fotografías y escudos
+
+Las imágenes se sirven desde `app/public/img/home` en WebP. Las fotos son de archivo del club y pueden corresponder a otra jornada. Para cambiarlas, actualiza la referencia en `app/home-view.mjs` o `app/home.mjs`, la precarga del destacado en `app/public/index.html` y la caché en `app/public/sw.js`. Antes de difundir la web públicamente, confirma con el club los permisos de uso de las imágenes, especialmente las de cantera.
+
+- [Smartlog Ointxe](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_preparaci%C3%B3n-innovaci%C3%B3n-actitud-activity-7529072255243472896-yO0b) (portada y noticia), [Ondoan](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_hay-derrotas-que-no-restan-ense%C3%B1an-fortalecen-activity-7518945346710859777-_eo-) y [Ointxapeldunak](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_smartlog-group-ointxapeldunak-berriro-activity-7518559647386042369-IcSA), de las publicaciones de Ointxe.
+- [Campus](https://ointxe.eus/wp-content/uploads/2026/11/ointxe-kanpusa-2025-01-tiroa.jpg), [cantera](https://ointxe.eus/wp-content/uploads/2026/09/ANG_9195f.jpg) y [escuela](https://ointxe.eus/wp-content/uploads/2026/09/ANG_1516f.jpg), del sitio del club. [Programa del campus](https://ointxe.eus/gabonetako-kanpusa/).
+- [Escudo del Basket Almeda](https://imagenes.feb.es/Imagen.aspx?i=1008887&ti=1), de la FEB.
 
 ## Carteles de jornada
 

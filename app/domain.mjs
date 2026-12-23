@@ -3,6 +3,7 @@ export const date = iso => new Date(iso+'T12:00:00Z');
 export const iso = d => d.toISOString().slice(0,10);
 export const add = (day,n) => iso(new Date(+date(day)+n*86400000));
 export const monday = day => add(day,-((date(day).getUTCDay()+6)%7));
+export const title=name=>String(name||'').toLowerCase().replace(/(^|[ -/.])\p{L}/gu,s=>s.toUpperCase()).replace(/\b(Cd|Cb|Isb|Jma|Skt|Lks|Ue|Ehu|Urb|Bkl|Upv|Jko|Ez|Uz|Ask|Sbt|Lbk|Cbf|Gdko|Ek|Cbc|Ira|Aab|Kft|Acb|Sbc|Gbc|Ska)\b/g,s=>s.toUpperCase());
 export const norm = s => String(s||'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[\W_]+/g,' ').trim();
 export const involves = (g,id) => g.homeId===id || g.awayId===id;
 export const ours = g => g.homeId||g.awayId;

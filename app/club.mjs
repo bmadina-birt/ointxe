@@ -1,12 +1,14 @@
 import {paper} from './pencil.mjs';
 import {mountPosters,startPosters} from './poster-studio.mjs';
+import {homeView,homeHero,newsView} from './home-view.mjs';
+import {homeEdition,homeSchedule,teamLevel,youthLevels} from './home.mjs';
 import {handPanel,startHandEditor} from './hand-editor.mjs';
 import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
   LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,
-  Globe2,CalendarRange,Images} from 'lucide';
-import {add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerStats,unassigned} from './domain.mjs';
+  Globe2,CalendarRange,Images,House} from 'lucide';
+import {title,add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerStats,unassigned} from './domain.mjs';
 import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from './language.mjs';
 import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.mjs';
 import {clubRequest} from './requests.mjs';
@@ -24,18 +26,17 @@ const save=(key,value)=>{try{localStorage.setItem('oi-'+key,JSON.stringify(value
 let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const title=name=>String(name||'').toLowerCase().replace(/(^|[ -/.])\p{L}/gu,s=>s.toUpperCase()).replace(/\b(Cd|Cb|Isb|Jma|Skt|Lks|Ue|Ehu|Urb|Bkl|Upv|Jko|Ez|Uz|Ask|Sbt|Lbk|Cbf|Gdko|Ek|Cbc|Ira|Aab|Kft|Acb|Sbc|Gbc|Ska)\b/g,s=>s.toUpperCase());
 const fmt=(day,options)=>formatDate(day,options,eu);
 const tr=value=>localize(value,eu);
 const shortDay=d=>cap(fmt(d,{weekday:'short',day:'numeric',month:'short'}).replaceAll('.',''));
 const full=d=>cap(fmt(d,{weekday:'long',day:'numeric',month:'long'}));
 const simple=d=>fmt(d,{day:'2-digit',month:'2-digit'});
-const now=madrid();
+let now=madrid(),slide=0,homeFav=false,levelFilter='';
 let week=monday(now),day='',calendar=false,resultWeek='',query='',group='',place='',fav=false;
 let opponent='',statsTab='club',teamTab='calendario',leader='smartlog-lf2-2026',stageChoice='',rankSort='points';
 let data,ids,lf,pilot,games,eligible,loadingReports=false,reportError='',selectedGame,editing,shown=[],toastTimer,matchReturn;
 const favGame=g=>stars.has(g.homeId)||stars.has(g.awayId);
-const sections=()=>[['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn]];
+const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy,t('Tabla','Taula')],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn,t('Datos','Datuak')]];
 const routes=()=>location.hash.slice(1).split('/');
 const team=id=>data.teams[id];
 const stage=g=>data.stages[g.stage];
@@ -54,12 +55,8 @@ function status(g) {
   return g.status==='pending'||!g.hour?t('Por confirmar','Zehazteke'):g.hour;
 }
 const cat=id=>tr(team(id).category.replace('Benjamin','Benjamín'));
-const category=id=>{
-  const c=norm(team(id).category);
-  if(c.includes('benjamin'))return 'Benjamín';
-  return ['Mini','Infantil','Cadete','Júnior'].find(v=>c.includes(norm(v)))||'Sénior';
-};
-const order=['Sénior','Júnior','Cadete','Infantil','Mini','Benjamín'];
+const category=id=>teamLevel(team(id).category);
+const order=['Sénior',...youthLevels];
 const label=id=>title(team(id).name)+' · '+cat(id);
 const teamOptions=(selected,all=true)=>(all?`<option value="">${t('Todos los equipos','Talde guztiak')}</option>`:'')+ids.map(id=>`<option value="${esc(id)}" ${selected===id?'selected':''}>${esc(label(id))}</option>`).join('');
 const link=(url,content,cls='textlink')=>safeUrl(url)?`<a class="${cls}" href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${content} ${I(ArrowUpRight,16)}</a>`:'';
@@ -75,13 +72,14 @@ const range=from=>weekRange(from,eu);
 function layout(page) {
   document.documentElement.lang=eu?'eu':'es';
   $('.skip').textContent=t('Saltar al contenido','Edukira joan');
-  const selected=page==='equipo'?'equipos':page;
+  const news=['actualidad','noticia'].includes(page);
+  const selected=page==='equipo'?'equipos':news?'inicio':page;
   const items=sections();
-  const heading=page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
+  const heading=news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
   document.title=heading+' · Ointxe Saskibaloia';
   $('#head').innerHTML=`<div class="shell top">
-    <a class="brand" href="#agenda" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
-    <nav>${items.map(([path,name,icon])=>`<a href="#${path}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span></a>`).join('')}</nav>
+    <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
+    <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
     <div class="tools"><button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
     <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos">${I(Star,18)}${t('Mis equipos','Nire taldeak')}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
   const stamp=updatedAt(data.updated,eu);
@@ -96,7 +94,7 @@ function hero(name,caption,pic='portada',actions='') {
     <div class="heroActions">${actions}</div></section>`;
 }
 function badge(name,id='',size=32,stageId='') {
-  let src=id?'/img/escudo.png':name==='LUCENTUM ALICANTE'?'/img/lucentum.webp':'';
+  let src=id?'/img/escudo.png':name==='LUCENTUM ALICANTE'?'/img/lucentum.webp':name==='BASKET ALMEDA'?'/img/home/almeda.webp':'';
   if(!src) {
     const row=data.stages[stageId]?.table.find(row=>norm(row.name)===norm(name));
     if(row?.badge)src=safeUrl(row.badge);
@@ -219,17 +217,18 @@ function teamCard(id) {
   <div>${next?`${I(CalendarDays,16)}${simple(next.day)} · ${esc(opp(next))}`:latest?`${I(ClipboardList,16)}${points(latest,id).join(' – ')} · ${esc(opp(latest))}`:t('Ver el equipo','Ikusi taldea')}${I(ChevronRight,17)}</div></a></article>`;
 }
 function cards(saved) {
-  const found=ids.filter(id=>(!saved||stars.has(id))&&norm(label(id)+' '+team(id).category).includes(norm(query)));
+  const found=ids.filter(id=>(!levelFilter||category(id)===levelFilter)&&(!saved||stars.has(id))&&norm(label(id)+' '+team(id).category).includes(norm(query)));
   return order.map(c=>{
     const pool=found.filter(id=>category(id)===c);
     return pool.length?`<section class="cardBlock"><h2>${esc(tr(c))} <small>${pool.length}</small></h2><div class="teamGrid">${pool.map(teamCard).join('')}</div></section>`:'';
   }).join('')||empt(t('Sin equipos para esta búsqueda','Ez da talderik aurkitu'));
 }
 function teams(saved) {
-  const count=saved?stars.size:ids.length;
+  const count=saved?stars.size:levelFilter?ids.filter(id=>category(id)===levelFilter).length:ids.length;
   const gamesFav=games.filter(g=>favGame(g)&&upcoming(g));
   shown=gamesFav;
-  return hero(saved?t('Mis equipos','Nire taldeak'):t('Equipos','Taldeak'),`${I(Users)}${count} ${t('equipos','talde')}`,'taldea',saved&&count?iconBtn('ics',CalendarPlus,t('Guardar calendario','Gorde egutegia'),'ghost'):'')+
+  return (levelFilter?`<a class="back" href="#equipos">${t('Todos los equipos','Talde guztiak')}</a>`:'')+
+    hero(saved?t('Mis equipos','Nire taldeak'):levelFilter?tr(levelFilter):t('Equipos','Taldeak'),`${I(Users)}${count} ${t('equipos','talde')}`,'taldea',saved&&count?iconBtn('ics',CalendarPlus,t('Guardar calendario','Gorde egutegia'),'ghost'):'')+
     (saved&&!count?empt(t('Marca la estrella en los equipos que quieres seguir.','Markatu jarraitu nahi dituzun taldeen izarra.'),`<a class="btn" href="#equipos">${t('Elegir equipos','Aukeratu taldeak')} ${I(ArrowRight)}</a>`):
     `${!saved?`<div class="browse"><label class="search">${I(Search)}<input id="search" type="search" placeholder="${t('Buscar equipo o categoría','Bilatu taldea edo kategoria')}" value="${esc(query)}"></label><a href="#favoritos" class="textlink">${I(Star,17)} ${t('Mis equipos','Nire taldeak')} (${stars.size})</a></div>`:''}
     <div id="cards">${cards(saved)}</div>${saved?`<div class="bar"><h2>${t('Próximos partidos','Hurrengo partidak')}</h2><a href="#equipos" class="textlink">${I(Plus,17)} ${t('Añadir equipo','Gehitu taldea')}</a></div>
@@ -661,6 +660,25 @@ function matchDetail(g) {
   if(!modal.open)modal.showModal();
 }
 let lastPage='',activeRoute='',posterState;
+const frontTools=()=>({t,eu,tr,cat,I,esc,now,full,shortDay,status,placeName,data,stars,favGame,matchRow,badge,matchName:(g,who)=>side(g,who,22)});
+function chooseSlide(index) {
+  const stage=$('.leadStage');
+  if(!stage)return;
+  const {slides}=homeEdition(data,now,eu);
+  if(!slides.length)return;
+  slide=(index+slides.length)%slides.length;
+  stage.outerHTML=homeHero(slides,slide,frontTools());
+}
+let swipe;
+document.addEventListener('touchstart',e=>{
+  swipe=e.touches.length===1&&e.target.closest('.leadStage')?e.touches[0]:null;
+},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(!swipe)return;
+  const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY;
+  swipe=null;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)chooseSlide(slide+(dx<0?1:-1));
+},{passive:true});
 function render(navigate=false) {
   let [page,id]=routes();
   if(page==='partido') {
@@ -678,14 +696,21 @@ function render(navigate=false) {
   }
   selectedGame=null;
   if(modal.open)modal.close();
-  if(!['agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='agenda';
+  if(!['inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
   const changed=activeRoute!==location.hash;
   if(changed) {
     if(page==='equipos'||page==='favoritos')query='';
+    levelFilter=page==='equipos'?youthLevels.find(v=>norm(v)===id)||'':'';
     if(page==='equipo')teamTab='calendario';
     if(page==='agenda'&&lastPage&&lastPage!=='agenda')clearFilters();
     stageChoice='';
-    if(page==='clasificaciones'&&Object.hasOwn(data.teams,id))leader=id;
+    if(page==='clasificaciones'&&Object.hasOwn(data.teams,id)){
+      leader=id;
+      stageChoice=routes()[2]||'';
+    }
+    if(page==='agenda'&&!id&&['inicio','actualidad','noticia'].includes(lastPage)){
+      week=weekGames(monday(now)).length?monday(now):homeSchedule(games,now).week||monday(now);
+    }
     if(page==='estadisticas')statsTab=id==='lf2'?'lf2':id==='actas'&&editor?'actas':'club';
     if(page==='agenda'&&id&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&Number.isFinite(+date(id))) {
       week=monday(id);
@@ -700,7 +725,8 @@ function render(navigate=false) {
   lastPage=page;
   activeRoute=location.hash;
   layout(page);
-  const views={agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
+  const views={inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
+    agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
   if(page==='carteles') {
     const tools={data,route:routes(),ids,t,eu,I,label,esc,notify,now};
     if(changed||!posterState){
@@ -779,6 +805,14 @@ document.addEventListener('click',async e=>{
   if(!b)return;
   const {a,id,tab}=b.dataset;
   switch(a) {
+    case 'slide':{
+      const direction=b.closest('.leadControls')?(b===b.parentElement.firstElementChild?'first':'last'):'';
+      chooseSlide(Number(b.dataset.index));
+      const focus=direction?`.leadControls button:${direction}-child`:'.leadBars button[aria-pressed=true]';
+      $(focus)?.focus({preventScroll:true});
+      return;
+    }
+    case 'homeFav':homeFav=!homeFav;render();$('[data-a="homeFav"]')?.focus({preventScroll:true});return;
     case 'lang':eu=!eu;save('eu',eu);break;
     case 'star':
       if(stars.has(id))stars.delete(id);else stars.add(id);
@@ -903,6 +937,12 @@ async function boot() {
   refresh();
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&!modal.open){
+      const today=madrid();
+      if(today!==now){
+        if(week===monday(now)&&!day)week=monday(today);
+        now=today;
+        if(['inicio','actualidad','noticia','agenda'].includes(lastPage))render();
+      }
       refresh();
       if(board&&lastPage==='estadisticas'&&statsTab==='actas'&&Date.now()-board.fetched>30*60*1000){
         resetBoard();render();
