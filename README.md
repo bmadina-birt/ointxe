@@ -42,6 +42,19 @@ El catálogo inicial se sirve desde `app/public/img/home` en WebP. Las fotos de 
 - [Campus](https://ointxe.eus/wp-content/uploads/2026/11/ointxe-kanpusa-2025-01-tiroa.jpg), [cantera](https://ointxe.eus/wp-content/uploads/2026/09/ANG_9195f.jpg) y [escuela](https://ointxe.eus/wp-content/uploads/2026/09/ANG_1516f.jpg), del sitio del club. [Programa del campus](https://ointxe.eus/gabonetako-kanpusa/).
 - [Escudo del Basket Almeda](https://imagenes.feb.es/Imagen.aspx?i=1008887&ti=1), de la FEB.
 
+### Cabeceras de las secciones
+
+Las fotografías de archivo proceden de publicaciones oficiales de Ointxe en LinkedIn y se sirven desde `app/public/img/headers`. El encuadre se adapta al ancho de pantalla con CSS. La agenda y los carteles mantienen sus propias imágenes.
+
+| Sección | Fotografía y publicación de origen |
+| --- | --- |
+| Resultados | [Abrazo tras el partido de Smartlog Ointxe](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_preparaci%C3%B3n-innovaci%C3%B3n-actitud-activity-7529072255243472896-yO0b) |
+| Equipos | [Foto de familia del club](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_elkartasuna-ahalegina-pasioa-activity-7318529132672221185-5eqz) |
+| Clasificaciones | [Celebración con el trofeo](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_apoyomoral-compromiso-colaboraci%C3%B3n-activity-7341386400207925248-Ur0B) |
+| Estadísticas | [Contraataque de Ondoan Ointxe](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_hay-derrotas-que-no-restan-ense%C3%B1an-fortalecen-activity-7518945346710859777-_eo-) |
+
+Para sustituir una foto, actualiza el archivo WebP y su referencia en `app/public/club.css` y `app/public/sw.js`. Incrementa la versión de caché. El logotipo de la barra superior muestra solo el balón mediante un recorte CSS del escudo, que se conserva completo en las fichas.
+
 ## Carteles de jornada
 
 En **Agenda** y **Resultados**, pulsa **Crear cartel** (icono de imágenes en móvil). En la ficha de cada partido hay un acceso al cartel individual. La ruta directa es `/#carteles`. La interfaz conserva su idioma y cada cartel se puede generar en euskera o castellano.
