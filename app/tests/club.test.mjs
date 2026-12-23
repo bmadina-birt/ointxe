@@ -53,9 +53,12 @@ test('El Worker no admite acceso privado sin identidad ni escrituras desde otro 
 test('La portada se sirve desde la app y se precarga también para uso sin conexión',async()=>{
   const call=path=>worker.fetch(new Request('https://club.example'+path));
   const [html,css,sw]=await Promise.all(['/','/club.css','/sw.js'].map(async path=>(await call(path)).text()));
-  const cover=html.match(/<link rel="preload" as="image" href="(\/img\/[\w-]+\.webp)"/)?.[1];
-  assert.ok(cover);
-  assert.ok(css.includes(cover)&&sw.includes(cover));
+  const cover=html.match(/<link rel="preload" as="image" href="(\/img\/home\/[\w-]+\.webp)"/)?.[1];
+  assert.equal(cover,'/img/home/smartlog.webp');
+  assert.ok(sw.includes(cover));
+  const agenda='/img/agenda-smartlog-2627.webp';
+  assert.ok(css.includes(agenda)&&sw.includes(agenda));
+  assert.equal((await call(agenda)).status,200);
   const image=await call(cover);
   assert.equal(image.status,200);
   assert.equal(image.headers.get('content-type'),'image/webp');

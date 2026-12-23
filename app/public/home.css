@@ -1,0 +1,315 @@
+/* Navegación compartida */
+#head nav .navShort{display:none}
+#head nav{gap:clamp(16px,2.1vw,31px)}
+#head .top{gap:20px}
+@media(max-width:1110px) and (min-width:791px){
+  #head .top{gap:10px}
+  #head nav{gap:clamp(11px,1.35vw,16px)}
+  #head .tools{gap:10px}
+  #head .my{padding-inline:11px}
+  #head nav a{font-size:13px}
+}
+@media(max-width:974px) and (min-width:791px){
+  #head nav a{font-size:12px}
+  #head .tools{gap:6px}
+  #head .my{font-size:0;gap:0;padding:9px}
+  #head .my b{margin-left:4px}
+  #head .lang svg:first-child{display:none}
+  #head .brand{font-size:25px;gap:3px}
+  #head .brand small{font-size:7px}
+}
+@media(max-width:790px){
+  #head nav{gap:0}
+  #head nav a{flex:auto;min-width:0}
+  #head nav a:has(.navShort)>span:first-of-type{display:none}
+  #head nav .navShort{display:inline}
+  #head nav a:focus-visible{outline-offset:-3px}
+}
+@media(max-width:364px){
+  #head .top{gap:7px}
+  #head .my{padding:9px;font-size:10px}
+  #head .brand{font-size:22px}
+  #head .brand small{font-size:6px}
+}
+/* Portada y actualidad */
+main.shell:has(.clubFront){width:100%;padding:0}
+.clubFront{--gold:#ffca3a;--ink:#221635;--plum:#210b40;--accent:#6520ba;--gap:clamp(36px,4vw,60px);font-size:16px}
+.clubFront h1,.clubFront h2,.storyPage h1,.newsArchive h1{max-width:100%;margin:0;text-shadow:none}
+.clubFront a:focus-visible,.clubFront button:focus-visible{outline:3px solid #954bec;outline-offset:3px}
+.leadStage{color:white;background:#210842;position:relative;isolation:isolate;overflow:hidden;touch-action:pan-y pinch-zoom}
+.leadPhoto,.leadShade,.leadShade:after,.leadShade:before{position:absolute;inset:0;pointer-events:none}
+.leadPhoto{inset:0 0 0 auto;width:67%;height:100%;object-fit:cover;object-position:49% 33%;z-index:-3}
+.art-harrobia .leadPhoto{object-position:center 45%}
+.art-campus .leadPhoto{object-position:center 47%}
+.art-ondoan .leadPhoto{object-position:center 51%}
+.art-ointxapeldunak .leadPhoto{object-position:center 43%}
+.leadShade{z-index:-2;background:linear-gradient(90deg,#1f093f 0%,#2d0959 19%,#400d78 33%,#591694d4 41%,#50147c78 53%,#23103221 69%,#16072b1c 90%,#1d103126),linear-gradient(0deg,#180332b8 0%,#11012747 22%,transparent 60%)}
+.leadShade:after{content:'';inset:-45% 56% -45% auto;width:6%;transform:skewX(-19deg);background:linear-gradient(180deg,transparent 15%,#cc8eff0d 25%,#a25dff24 56%,#9f38ff0c 90%);border-right:1px solid #ffffff17}
+.leadShade:before{content:'';inset:auto auto -72% -14%;width:48%;aspect-ratio:1;border:1px solid #ffffff0f;border-radius:100%;box-shadow:0 0 0 50px #c46aff04,0 0 0 51px #ffffff0d,0 0 0 105px #ffffff02,0 0 0 106px #ffffff0e}
+.leadInner{display:flex;flex-direction:column;justify-content:center;position:relative;min-height:clamp(440px,37.7vw,567px);padding:clamp(42px,4vw,70px) 0 129px}
+.leadWords{position:relative;width:min(56%,686px)}
+.leadKicker,.homeKicker,.storyMeta,.leadLink,.frontTitle,.homeAction,.headlineLocation>span,.hubActions,.leadNav,.leadControls,.leadBars,.academyLinks,.academyLinks a,.scheduleTitle{display:flex;align-items:center}
+.leadKicker,.homeKicker,.storyMeta b{font-weight:780;letter-spacing:.105em;text-transform:uppercase;line-height:1.35}
+.leadKicker{font-size:13px;gap:12px}
+.leadKicker i,.homeKicker i,.frontTitle h2:before{display:block;width:6px;height:1.35em;background:var(--gold);transform:skewX(-12deg);border-radius:1px;flex:none}
+.leadKicker>span{width:3px;height:3px;border-radius:50%;background:#dfcfef;margin:0 2px}
+.leadKicker>time{color:#ebdff7;font-weight:600;letter-spacing:.04em}
+.leadWords h1{font-size:clamp(58px,6.1vw,99px);line-height:.96;letter-spacing:-.018em;text-wrap:initial;margin:18px 0}
+.leadWords h1.longTitle{font-size:clamp(44px,4.35vw,72px);overflow-wrap:anywhere}
+.leadWords h1 span{display:block}
+.leadWords p{font-size:clamp(16px,1.3vw,20px);line-height:1.47;color:#f8f2ff;max-width:min(91%,468px);text-wrap:pretty;letter-spacing:-.01em}
+.leadLink{margin-top:24px;width:fit-content;padding:0 21px;min-height:46px;font-weight:750;font-size:14px;gap:10px;color:#27113a;border-radius:9px;background:var(--gold)}
+.leadLink:hover{background:#ffdf80}
+.leadStage .leadLink:focus-visible,.leadStage button:focus-visible,.academy a:focus-visible,.clubLinks a:focus-visible{outline-color:white}
+.leadNav{position:absolute;inset:auto 0 70px;justify-content:space-between}
+.leadControls{gap:10px}
+.leadControls button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff9e;background:#1a102f59;border-radius:50%}
+.leadControls button:hover{background:white;color:var(--accent)}
+.leadBars{gap:6px}
+.leadBars button{padding:14px 0;width:33px}
+.leadBars button:before{content:'';display:block;height:4px;border-radius:2px;background:#ffffff61}
+.leadBars button:hover:before{background:#ffffffbe}
+.leadBars button[aria-pressed=true]:before{background:var(--gold)}
+.headlineGame{margin-top:-47px;position:relative;display:grid;grid-template-columns:1fr 2.45fr 1fr;align-items:center;min-height:151px;padding:24px 32px;background:white;border-radius:18px;box-shadow:0 7px 25px #2108410c,0 2px 6px #21084106;outline:1px solid #30134a08}
+.headlineGame:hover .btn{background:var(--violet)}
+.headlineLeague{padding-right:16px}
+.homeKicker{font-size:12px;gap:10px;color:var(--accent)}
+.homeKicker i,.frontTitle h2:before{background:var(--purple)}
+.headlineLeague h2{font-size:clamp(24px,2.1vw,32px);line-height:1;letter-spacing:-.015em;margin:10px 0 5px}
+.headlineLeague>span:last-child,.headlineLocation>span:first-child,.headlineTime time{font-weight:550;font-size:14px;color:#605771}
+.headlineTeams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;text-align:center;border-inline:1px solid var(--line);padding:2px 16px}
+.gameClub,.headlineTime,.headlineLocation{display:flex;flex-direction:column;align-items:center;gap:9px}
+.gameClub b{font-size:15px;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.02em}
+.headlineTime{gap:4px;text-wrap:balance}
+.headlineTime strong{font:800 clamp(39px,3.8vw,60px)/1 Barlow,sans-serif;letter-spacing:-.015em;color:var(--accent)}
+.headlineTime strong.unknown{font-size:23px}
+.headlineLocation{gap:14px;padding-left:17px;text-align:center}
+.headlineLocation>span{gap:6px;line-height:1.3}
+.headlineLocation svg{color:var(--purple)}
+.headlineLocation .btn{font-size:14px;min-width:139px;padding:12px 18px}
+.frontTitle{justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px}
+.frontTitle h2,.academy h2{font-size:clamp(33px,3.1vw,48px);letter-spacing:-.018em;line-height:1;display:flex;align-items:center;gap:13px}
+.frontTitle h2:before{content:'';height:.78em;width:7px;margin-left:4px}
+.frontNews,.matchHub{margin-top:var(--gap)}
+.homeAction,.frontSponsors>.shell>a{font-weight:700;font-size:14px;color:var(--accent);gap:7px}
+.homeAction:hover,.frontSponsors>.shell>a:hover,.back:hover{text-decoration:underline;text-underline-offset:4px}
+.newsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.storyTile{display:block;min-width:0}
+.storyTile>div{border-radius:15px;aspect-ratio:1.83;background:var(--deep);overflow:hidden}
+.storyTile img,.storyPage figure img{height:100%;width:100%;object-fit:cover;object-position:center 40%}
+.art-campus img{object-position:center 48%}
+.art-ondoan img{object-position:center 54%}
+.art-harrobia img{object-position:center 44%}
+.storyTile:hover h3{color:var(--purple)}
+.storyMeta{gap:13px;margin:17px 0 8px;line-height:1.45;flex-wrap:wrap;row-gap:4px}
+.storyMeta b{color:var(--purple);font-size:12px;letter-spacing:.07em}
+.storyMeta time{color:#726a80;font-size:13px;padding-left:13px;border-left:1px solid #d5cfdf}
+.storyTile h3{font-size:clamp(21px,1.65vw,26px);font-weight:780;line-height:1.18;letter-spacing:-.035em;overflow-wrap:anywhere;text-wrap:pretty}
+.hubActions{gap:20px}
+.scheduleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px}
+.scheduleColumn{border:1px solid var(--line);background:white;border-radius:var(--r);overflow:hidden}
+.scheduleTitle,.scheduleColumn>p,.scheduleItem{padding:17px 23px}
+.scheduleTitle{justify-content:space-between;flex-wrap:wrap;gap:6px}
+.scheduleTitle h3{font-size:20px}
+.scheduleTitle .homeAction{font-weight:650}
+.scheduleItem{display:flex;align-items:center;border-top:1px solid var(--line);gap:21px}
+.scheduleItem:hover{background:#faf8ff}
+.scheduleDay{text-align:center;color:#645a77;font-size:13px;font-weight:600;min-width:91px}
+.scheduleDay b{display:block;font:800 22px/1.1 Barlow,sans-serif;color:var(--ink);margin-top:4px}
+.schedulePair{flex:1;min-width:0;display:grid;gap:6px;padding-left:20px;border-left:1px solid var(--line)}
+.schedulePair small{font-size:13px;font-weight:600;color:#6b6378;display:block}
+.schedulePair>span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.schedulePair .side{font-size:15px;letter-spacing:-.015em;line-height:1.18}
+.schedulePair>span b{font:800 23px/1 Barlow,sans-serif}
+.schedulePair .homeSide b{color:var(--accent)}
+.academy{margin-top:var(--gap);position:relative;isolation:isolate;background:#280b53;color:white}
+.academy:before,.academy>img{position:absolute;inset:0;z-index:-1}
+.academy:before{content:'';background:linear-gradient(100deg,#260844 10%,#4c147f 40%,#5f1992e6 50%,#4211775e 68%,#1d053714)}
+.academy>img{inset:0 0 0 auto;width:56%;height:100%;z-index:-2;object-fit:cover;object-position:center 47%}
+.academy .shell{padding:52px 0}
+.academy h2{font-size:clamp(45px,5vw,75px);margin:10px 0 25px}
+.academyLinks{gap:9px;flex-wrap:wrap;max-width:65%}
+.academyLinks a{border:1px solid #fff6;padding:10px 14px;border-radius:9px;color:white;font-size:14px;font-weight:650;gap:9px;background:#21053d42}
+.academyLinks a:hover{background:#fff2}
+.academyLinks span{color:var(--gold);font-weight:800}
+.academySchool{display:inline-block;font-size:15px;font-weight:700;color:white;margin-top:24px;text-decoration:underline;text-underline-offset:4px}
+.frontSponsors{padding:45px 0;background:white;text-align:center}
+.frontSponsors h2{font-size:29px}
+.frontSponsors .shell>div{display:grid;grid-template-columns:repeat(6,1fr);align-items:center;gap:20px;margin:14px 0}
+.frontSponsors img{width:100%;max-width:164px;aspect-ratio:450/307;margin:auto}
+.clubLinks{background:var(--plum);color:white;padding:46px 0}
+.clubLinks .shell{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.clubLinks img{width:154px}
+.clubLinks .shell>div{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.clubLinks b{font-size:17px;margin-bottom:4px}
+.clubLinks div>div a{font-size:15px;color:#e4d7f3}
+.clubLinks div>div a:hover{color:var(--gold)}
+body:has(.clubFront) footer{margin-top:0!important;border:0}
+.storyPage,.newsArchive{font-size:16px}
+.newsArchive h1,.storyPage h1{font-size:clamp(40px,4.7vw,68px);line-height:1;letter-spacing:-.018em;margin:15px 0 27px;overflow-wrap:anywhere}
+.newsArchive .newsGrid{row-gap:38px}
+.storyPage{max-width:805px;margin:0 auto}
+.storyPage .back,.newsArchive .back{font-size:15px;margin-bottom:27px}
+.storyPage p{font-size:18px;color:#3e3654;margin:20px 0;line-height:1.65;text-wrap:pretty}
+.storyPage p.storyIntro{font-weight:600;line-height:1.5;font-size:21px}
+.storyPage figure{margin:24px 0}
+.storyPage figure img{max-height:490px;border-radius:17px}
+.storyPage figcaption{font-size:13px;color:var(--muted);margin:6px 0}
+.storyGames h2{margin:24px 0 12px;font-size:24px}
+.storyPage .actions{margin-top:24px;justify-content:flex-start}
+@media(prefers-reduced-motion:no-preference){
+  .storyTile img{transition:transform .32s ease}
+  .storyTile:hover img{transform:scale(1.035)}
+  .leadWords{animation:appear .24s ease}
+  @keyframes appear{from{opacity:.7;transform:translateY(4px)}}
+}
+@media(max-width:1060px){
+  .headlineGame{padding-inline:19px;grid-template-columns:1fr 2.45fr 1fr}
+  .headlineTeams{gap:7px;padding-inline:9px}
+  .headlineLeague>span:last-child,.headlineLocation>span:first-child,.headlineTime time{font-size:13px}
+  .gameClub b{font-size:14px}
+  .headlineLeague h2{font-size:23px}
+  .headlineLocation{padding-left:12px}
+  .headlineLeague{padding-right:10px}
+  .homeKicker{font-size:11px;gap:6px;letter-spacing:.07em}
+  .newsGrid,.scheduleGrid{gap:18px}
+  .scheduleItem,.scheduleTitle{padding:15px;gap:13px}
+  .schedulePair{padding-left:13px}
+  .schedulePair .side{font-size:14px}
+  .scheduleDay{min-width:76px}
+}
+@media(min-width:791px) and (max-width:930px){
+  .headlineGame{grid-template-columns:.94fr 2.3fr 1fr;padding-inline:14px}
+  .headlineTime time{max-width:102px}
+  .headlineLocation .btn{min-width:110px}
+  .leadWords h1{font-size:6.5vw}
+  .leadWords p{max-width:95%}
+  .leadKicker{font-size:12px}
+  .headlineTeams .badge{width:53px;height:53px}
+  .gameClub b{font-size:13px}
+  .headlineLocation>span:first-child{max-width:150px}
+}
+@media(max-width:790px){
+  .headlineGame{display:flex;flex-direction:column;justify-content:center;padding:17px 19px;gap:15px;border-radius:15px}
+  .headlineLeague,.headlineLocation{display:flex;align-items:center;width:100%;padding:0;gap:12px;flex-direction:row}
+  .headlineLeague{flex-wrap:wrap;row-gap:4px}
+  .headlineLeague h2{font:650 13px/1.3 Inter,sans-serif;letter-spacing:0;text-transform:none;margin:0}
+  .headlineLeague>span:last-child{border-left:1px solid var(--line);padding-left:10px}
+  .headlineLeague .homeKicker{margin-right:auto}
+  .headlineLocation{justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;gap:6px}
+  .headlineLocation>span:first-child{text-align:left}
+  .headlineLocation .btn{min-width:116px;font-size:13px;padding:10px 12px}
+  .headlineTeams{width:100%;border:0;gap:10px;justify-content:center}
+  .leadInner{padding:40px 0 111px;min-height:402px}
+  .leadNav{bottom:59px}
+  .leadWords{width:62%}
+  .leadWords h1{font-size:clamp(46px,7vw,57px)}
+  .leadWords h1.longTitle{font-size:36px}
+  .leadWords p{max-width:90%;font-size:16px}
+  .leadKicker{font-size:12px}
+  .leadKicker>time{font-size:11px}
+  .leadLink{min-height:41px;margin-top:18px}
+  .leadPhoto{width:71%;object-position:30% 42%}
+  .leadShade{background:linear-gradient(90deg,#200839,#350b6a 29%,#50108dbc 44%,#360a4f26 69%),linear-gradient(0deg,#17062da6,transparent 65%)}
+  .scheduleGrid{grid-template-columns:1fr}
+  .newsGrid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}
+  .frontNews .newsGrid{grid-template-columns:1.04fr 1fr}
+  .frontNews .storyTile:first-child{grid-row:span 2}
+  .frontNews .storyTile:first-child>div{aspect-ratio:1.18}
+  .frontNews .storyTile:not(:first-child)>div{aspect-ratio:2.55}
+  .storyTile h3{font-size:19px}
+  .storyMeta{margin:11px 0 6px;gap:6px}
+  .storyMeta time{padding-left:6px;font-size:12px}
+  .storyMeta b{font-size:12px;letter-spacing:.025em}
+  .frontTitle{margin-bottom:16px}
+  .academy .shell{padding:42px 0}
+  .academyLinks{max-width:66%}
+  .frontSponsors .shell>div{grid-template-columns:repeat(3,1fr);gap:8px 19px}
+  .frontSponsors img{max-width:140px}
+  .clubLinks .shell{grid-template-columns:1fr 1fr;gap:28px 14px}
+  .clubLinks img{width:136px}
+}
+@media(max-width:615px){
+  .clubFront{--gap:31px}
+  .leadInner{min-height:470px;padding:150px 0 99px;justify-content:flex-end}
+  .leadWords{width:100%}
+  .leadWords h1{font-size:clamp(42px,10.8vw,60px);margin:11px 0 12px;line-height:.98}
+  .leadWords h1.longTitle{font-size:clamp(32px,8.5vw,47px)}
+  .leadWords p{max-width:100%;font-size:16px;line-height:1.38}
+  .leadPhoto{inset:0 auto auto 0;width:100%;height:78%;object-position:43% 35%}
+  .leadStage.art-smartlog .leadPhoto{inset:0 auto auto -1%;width:117%;max-width:none;object-position:40% 40%}
+  .leadStage.art-harrobia .leadPhoto{object-position:center 47%}
+  .leadShade{background:linear-gradient(0deg,#1e063c 0%,#27074e 20%,#2d0752ed 33%,#3909688c 56%,#3210590b 82%),linear-gradient(90deg,#26074d88,#18092b0d 90%)}
+  .leadShade:after{inset:-10% 12% -10% auto;width:11%;opacity:.6}
+  .leadShade:before{display:none}
+  .leadLink{font-size:14px;margin-top:18px;padding:0 16px}
+  .leadKicker{gap:9px;font-size:11px;letter-spacing:.055em;text-shadow:0 1px 5px #200034}
+  .leadNav{bottom:42px}
+  .leadControls button{width:36px;height:36px}
+  .leadControls{gap:8px}
+  .leadBars button{width:29px}
+  .headlineGame{margin-top:-28px;gap:14px;padding:15px}
+  .headlineTeams{padding:0;gap:4px}
+  .headlineTeams .badge{width:49px;height:49px}
+  .headlineTime{max-width:128px}
+  .headlineTime time{font-size:13px;line-height:1.35}
+  .headlineTime strong{font-size:34px}
+  .headlineTime strong.unknown{font-size:19px}
+  .gameClub{gap:7px}
+  .gameClub b{font-size:13px}
+  .headlineLeague{gap:7px;line-height:1.2}
+  .headlineLeague h2{font-size:12px}
+  .headlineLeague>span:last-child{font-size:12px;padding-left:7px}
+  .headlineLocation .btn{min-width:auto;padding:10px 13px}
+  .frontTitle{gap:8px;flex-wrap:wrap}
+  .frontTitle h2{font-size:31px;gap:9px}
+  .frontTitle h2:before{width:5px;margin-left:2px}
+  .homeAction{font-size:13px}
+  .frontNews .newsGrid,.newsGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .frontNews .storyTile:first-child{grid-row:auto}
+  .frontNews .storyTile:first-child>div{aspect-ratio:1.9}
+  .frontNews .storyTile:first-child h3{font-size:23px}
+  .frontNews .storyTile:not(:first-child){display:grid;grid-template-columns:31% minmax(0,1fr);gap:5px 13px;align-content:center;border-top:1px solid var(--line);padding-top:17px}
+  .frontNews .storyTile:not(:first-child)>div{grid-row:span 2;aspect-ratio:auto;min-height:92px;border-radius:11px;position:relative}
+  .frontNews .storyTile:not(:first-child) img{position:absolute;inset:0}
+  .frontNews .storyTile:not(:first-child) h3{font-size:17px;align-self:start}
+  .frontNews .storyTile:not(:first-child) .storyMeta{margin:0;align-self:end}
+  .hubActions{gap:11px}
+  .scheduleTitle h3{font-size:18px}
+  .scheduleItem{gap:11px}
+  .scheduleDay{font-size:12px;min-width:65px;max-width:72px}
+  .scheduleDay b{font-size:19px}
+  .schedulePair{padding-left:10px}
+  .schedulePair small{font-size:12px}
+  .schedulePair .side{gap:6px}
+  .academy .shell{padding:36px 0}
+  .academy>img{width:85%;object-position:center 36%}
+  .academy:before{background:linear-gradient(110deg,#270953 15%,#400f72a1 70%,#1d053756),linear-gradient(0deg,#270549c9,transparent)}
+  .academyLinks{max-width:100%;gap:7px}
+  .academyLinks a{padding:10px;font-size:14px}
+  .academy h2{font-size:46px}
+  .frontSponsors{padding:30px 0}
+  .frontSponsors h2{font-size:25px}
+  .clubLinks{padding:31px 0}
+  .clubLinks div>div a{font-size:14px}
+  .storyPage p{font-size:16px}
+  .storyPage p.storyIntro{font-size:18px}
+}
+@media(max-width:420px){
+  .headlineLeague{justify-content:center}
+  .headlineLeague .homeKicker{width:100%;justify-content:center;margin:0 0 2px}
+  .headlineTime{max-width:104px}
+  .headlineTime strong{font-size:30px}
+  .gameClub b{font-size:12px}
+  .gameClub .badge{width:43px;height:43px}
+  .leadInner{min-height:447px}
+  .frontTitle h2{font-size:28px}
+  .frontTitle .homeAction{font-size:12px}
+}
+@media(max-width:364px){
+  .leadWords h1{font-size:10.4vw}
+  .leadInner{min-height:402px;padding:125px 0 90px}
+  .leadWords p{font-size:15px}
+  .leadLink{margin-top:14px}
+  .headlineTime time{font-size:12px}
+}
