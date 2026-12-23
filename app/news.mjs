@@ -9,7 +9,7 @@ export const builtins=['kanpusa-2026','ointxapeldunak'];
 export const uploaded=id=>typeof id==='string'&&/^img-[a-f0-9-]{36}$/.test(id);
 const imageKey=id=>photos.includes(id)?id:'eskola';
 export const picture=typeof __OINTXE_DEMO__!=='undefined'&&__OINTXE_DEMO__
-  ? id=>'/img/home/'+imageKey(id)+(['harrobia','eskola','campus'].includes(imageKey(id))?'.svg':'.webp')
+  ? id=>'/img/home/'+imageKey(id)+'.webp'
   : id=>uploaded(id)?'/api/fotos/'+id:'/img/home/'+imageKey(id)+'.webp';
 export const langText=()=>({title:'',intro:'',body:'',url:'',action:''});
 export const newArticle=id=>({id,es:langText(),eu:langText(),category:'club',team:'',game:'',photo:'eskola',

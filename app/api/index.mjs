@@ -7,6 +7,7 @@ import { acceptsCalendar, retainSuspensions } from './calendar.mjs';
 import { reportData, sheetKey, sheetTeam } from './report.mjs';
 import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
+import {publishedLF2} from './lf2.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -46,6 +47,11 @@ async function route(req) {
     return reply({total});
   }
   if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
+  if (pathname==='/lf2') {
+    if(req.method!=='GET')return reply({},405);
+    if(new URL(req.url).search)return reply({},400);
+    return reply(await publishedLF2(sql,await calendar()));
+  }
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
     const old=await calendar(), data=retainSuspensions(old,await req.json());

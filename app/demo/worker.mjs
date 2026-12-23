@@ -1,4 +1,5 @@
 import {service} from '../bridge.mjs';
+import {publicLeague} from '../lf2.mjs';
 
 // Solo estructuras colectivas. Un cambio de formato exige revisar el contrato
 // antes de que pueda entrar en la caché o enviarse a los visitantes.
@@ -37,19 +38,22 @@ const headers={
   'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afedegi.com https://imagenes.feb.es; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 };
 const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
-async function agenda(url,ctx){
+async function published(url,ctx){
+  const league=url.pathname==='/api/lf2';
+  const resource=league?'/lf2':'/agenda';
   const cache=globalThis.caches?.default;
-  const key=new Request(url.origin+'/api/agenda');
+  const key=new Request(url.origin+'/api'+resource);
   const hit=cache&&await cache.match(key).catch(()=>null);
   if(hit)return hit;
   // URL fija. No se envían a Neon ni la sesión ni las cabeceras del visitante.
-  const response=await fetch(service+'/agenda',{redirect:'error',headers:{Accept:'application/json'}});
+  const response=await fetch(service+resource,{redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return error(503);
   const body=await response.arrayBuffer();
-  if(!publicCalendar(JSON.parse(new TextDecoder().decode(body))))return error(503);
+  const validate=league?publicLeague:publicCalendar;
+  if(!validate(JSON.parse(new TextDecoder().decode(body))))return error(503);
   // Reutilizar el JSON de Neon evita volver a serializar la temporada en cada fallo de caché.
   const result=new Response(body,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
-    'Cache-Control':'public, max-age=60, s-maxage=600'}});
+    'Cache-Control':league?'public, max-age=0, s-maxage=300':'public, max-age=60, s-maxage=600'}});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,result.clone()).catch(()=>{}));
   return result;
 }
@@ -60,8 +64,9 @@ export function demoWorker(files){
     if(!['GET','HEAD'].includes(request.method))return error(405);
     const url=new URL(request.url);
     const path=url.pathname==='/'?'/index.html':url.pathname;
-    if(path==='/api/agenda'&&request.method==='GET'){
-      try{return await agenda(url,ctx);}catch{return error(503);}
+    if((path==='/api/agenda'||path==='/api/lf2')&&request.method==='GET'){
+      if(path==='/api/lf2'&&url.search)return error(400);
+      try{return await published(url,ctx);}catch{return error(503);}
     }
     if(!Object.hasOwn(files,path))return error(404);
     const [mime,content]=files[path];

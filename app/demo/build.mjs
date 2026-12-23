@@ -2,13 +2,13 @@ import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {extname} from 'node:path';
-import {court} from './courts.mjs';
 import {publicCalendar} from './worker.mjs';
 
-// Lista cerrada. Copiar todo public/ volvería a incluir las fotos de cantera.
+// Las mismas imágenes del club en las dos versiones. No se incluyen las subidas del editor.
 const images=[
   'escudo.png','ointxe.png','icon-192.png','icon-512.png','lucentum.webp','agenda-smartlog-2627.webp',
   'taldea.webp','teknika.webp','headers/resultados.webp','headers/estadisticas.webp',
+  'headers/equipos.webp','headers/clasificaciones.webp','home/campus.webp','home/eskola.webp','home/harrobia.webp',
   'home/smartlog.webp','home/ondoan.webp','home/lf2.webp','home/almeda.webp','home/ointxapeldunak.webp',
   ...['mu','smartlog','ausolan','arrasate','lana','laboral'].map(key=>'partners/'+key+'.png')
 ];
@@ -42,11 +42,8 @@ export async function buildDemo(){
   const manifest=JSON.parse(await readFile('public/manifest.webmanifest','utf8'));
   add('manifest.webmanifest',JSON.stringify({...manifest,name:manifest.name+' · Demo',short_name:'Ointxe Demo'}));
   add('robots.txt','User-agent: *\nDisallow: /\n');
-  for(const key of ['campus','eskola','harrobia'])add('img/home/'+key+'.svg',court(key));
   const css=await readFile('public/club.css','utf8');
-  add('club.css',css.replace('/img/headers/equipos.webp','/img/home/lf2.webp')
-    .replace('/img/headers/clasificaciones.webp','/img/home/ondoan.webp')+
-    '\n'+await readFile('demo/demo.css','utf8'));
+  add('club.css',css+'\n'+await readFile('demo/demo.css','utf8'));
   add('club.js',await bundle('club.mjs',{__OINTXE_DEMO__:'true'}));
   const shell=Object.keys(files).filter(p=>!p.endsWith('.txt')).map(p=>p==='/index.html'?'/':p);
   const version='ointxe-demo-'+createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,12);
