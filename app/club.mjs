@@ -2,12 +2,14 @@ import {paper} from './pencil.mjs';
 import {mountPosters,startPosters} from './poster-studio.mjs';
 import {homeView,homeHero,newsView} from './home-view.mjs';
 import {homeEdition,homeSchedule,teamLevel,youthLevels} from './home.mjs';
+import {createDesk} from './desk.mjs';
+import {madridTime} from './news.mjs';
 import {handPanel,startHandEditor} from './hand-editor.mjs';
 import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
   LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,
-  Globe2,CalendarRange,Images,House} from 'lucide';
+  Globe2,CalendarRange,Images,House,LayoutDashboard} from 'lucide';
 import {title,add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerStats,unassigned} from './domain.mjs';
 import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from './language.mjs';
 import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.mjs';
@@ -24,6 +26,8 @@ const I=(icon,n=19)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('oi-'+key))??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem('oi-'+key,JSON.stringify(value));}catch{/* Navegación privada */}};
 let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
+let publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
+const desk=createDesk(acceptFeed);
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmt=(day,options)=>formatDate(day,options,eu);
@@ -75,13 +79,13 @@ function layout(page) {
   const news=['actualidad','noticia'].includes(page);
   const selected=page==='equipo'?'equipos':news?'inicio':page;
   const items=sections();
-  const heading=news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
+  const heading=page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
   document.title=heading+' · Ointxe Saskibaloia';
   $('#head').innerHTML=`<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
-    <div class="tools"><button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
-    <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos">${I(Star,18)}${t('Mis equipos','Nire taldeak')}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
+    <div class="tools">${publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
+    <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos" aria-label="${t('Mis equipos','Nire taldeak')}">${I(Star,18)}${t('Mis equipos','Nire taldeak')}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
   const stamp=updatedAt(data.updated,eu);
   $('#foot').innerHTML=`<span>OINTXE SASKIBALOIA · ARRASATE &nbsp; / &nbsp; ${esc(data.season)}</span>
     <div>${link('https://www.gisaski.eus/es/competicion/jornada-actual/','Gisaski')} ${link('https://basketbasko.com/es/competicion-esf/','Basketbasko')} ${link('https://baloncestoenvivo.feb.es/equipo/1008896','FEB')}</div>
@@ -660,11 +664,36 @@ function matchDetail(g) {
   if(!modal.open)modal.showModal();
 }
 let lastPage='',activeRoute='',posterState;
-const frontTools=()=>({t,eu,tr,cat,I,esc,now,full,shortDay,status,placeName,data,stars,favGame,matchRow,badge,matchName:(g,who)=>side(g,who,22)});
+const frontTools=()=>({t,eu,tr,cat,I,esc,now,full,shortDay,status,placeName,data:{...data,news},stars,favGame,matchRow,badge,ids,label,notify,matchName:(g,who)=>side(g,who,22)});
+function acceptFeed(value){
+  feedRevision++;
+  news=value;
+  lastFeedCheck=Date.now();
+  clearTimeout(newsTimer);
+  if(value.next){
+    const minutes=(Date.parse(value.next+'Z')-Date.parse(madridTime()+'Z'))/60000;
+    const seconds=Math.max(1,minutes*60-new Date().getSeconds()+1);
+    newsTimer=setTimeout(()=>{if(!document.hidden)refreshNews(true);},Math.min(86400,seconds)*1000);
+  }
+}
+async function refreshNews(force=false){
+  if(!['inicio','actualidad','noticia'].includes(lastPage))return;
+  if(!force&&Date.now()-lastFeedCheck<300000&&(!news?.next||news.next>madridTime()))return;
+  const serial=++feedRevision;
+  try{
+    const result=await clubRequest('/api/noticias');
+    if(!result.ok)return;
+    const value=await result.json();
+    if(serial!==feedRevision||!Array.isArray(value.items))return;
+    const changed=JSON.stringify(value.items)!==JSON.stringify(news?.items||[])||JSON.stringify(value.hidden)!==JSON.stringify(news?.hidden||[]);
+    acceptFeed(value);
+    if(changed&&!modal.open&&['inicio','noticia','actualidad'].includes(lastPage))render();
+  }catch{ /* La agenda y las noticias deportivas siguen disponibles sin conexión. */ }
+}
 function chooseSlide(index) {
   const stage=$('.leadStage');
   if(!stage)return;
-  const {slides}=homeEdition(data,now,eu);
+  const {slides}=homeEdition({...data,news},now,eu);
   if(!slides.length)return;
   slide=(index+slides.length)%slides.length;
   stage.outerHTML=homeHero(slides,slide,frontTools());
@@ -680,6 +709,7 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)chooseSlide(slide+(dx<0?1:-1));
 },{passive:true});
 function render(navigate=false) {
+  if(!desk.leave(location.hash))return;
   let [page,id]=routes();
   if(page==='partido') {
     const g=games.find(g=>g.id===id);
@@ -696,9 +726,10 @@ function render(navigate=false) {
   }
   selectedGame=null;
   if(modal.open)modal.close();
-  if(!['inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
+  if(!['admin','inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
   const changed=activeRoute!==location.hash;
   if(changed) {
+    if(page==='inicio')slide=0;
     if(page==='equipos'||page==='favoritos')query='';
     levelFilter=page==='equipos'?youthLevels.find(v=>norm(v)===id)||'':'';
     if(page==='equipo')teamTab='calendario';
@@ -727,7 +758,12 @@ function render(navigate=false) {
   layout(page);
   const views={inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
     agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
-  if(page==='carteles') {
+  if(page==='admin'){
+    posterState?.custom?.close();
+    posterState=null;
+    main.innerHTML='<section id="newsDesk"></section>';
+    desk.mount($('#newsDesk'),frontTools(),publisher);
+  }else if(page==='carteles') {
     const tools={data,route:routes(),ids,t,eu,I,label,esc,notify,now};
     if(changed||!posterState){
       posterState?.custom?.close();
@@ -741,6 +777,7 @@ function render(navigate=false) {
     main.innerHTML=views[page]();
   }
   if(navigate&&changed)window.scrollTo({top:0,behavior:'instant'});
+  if(navigate&&publisher!==null)refreshNews();
 }
 function download(list) {
   const value=ics(list,location.origin);
@@ -762,6 +799,9 @@ async function share() {
 }
 function clearFilters() {place='';group='';day='';resultWeek='';fav=false;calendar=false;}
 window.addEventListener('hashchange',()=>render(true));
+window.addEventListener('beforeunload',event=>{
+  if(desk.dirty()){event.preventDefault();event.returnValue='';}
+});
 modal.addEventListener('close',()=>{
   if(routes()[0]==='partido'&&!modal.open){
     if(matchReturn!=null){matchReturn=null;history.back();}
@@ -833,7 +873,7 @@ document.addEventListener('click',async e=>{
     case 'allweek':day='';calendar=false;break;
     case 'today':week=monday(now);day='';calendar=false;break;
     case 'reset':clearFilters();break;
-    case 'reload':return refresh(true);
+    case 'reload':refreshNews(true);return refresh(true);
     case 'share':return share();
     case 'ics':return download(shown);
     case 'matchIcs':return download([selectedGame]);
@@ -932,8 +972,12 @@ async function boot() {
   render();
   json('/api/perfil').then(value=>{
     editor=value.editor===true;
-    if(editor&&!modal.open&&['estadisticas','equipo'].includes(lastPage)){if(routes()[1]==='actas')statsTab='actas';render();}
-  }).catch(()=>{});
+    publisher=value.publisher===true||editor;
+    if(lastPage==='admin')render();
+    else if(editor&&!modal.open&&['estadisticas','equipo'].includes(lastPage)){if(routes()[1]==='actas')statsTab='actas';render();}
+    else if(publisher)layout(lastPage);
+    refreshNews();
+  }).catch(()=>{publisher=false;if(lastPage==='admin')render();});
   refresh();
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&!modal.open){
@@ -944,12 +988,13 @@ async function boot() {
         if(['inicio','actualidad','noticia','agenda'].includes(lastPage))render();
       }
       refresh();
+      refreshNews();
       if(board&&lastPage==='estadisticas'&&statsTab==='actas'&&Date.now()-board.fetched>30*60*1000){
         resetBoard();render();
       }
     }
   });
-  window.addEventListener('online',()=>refresh());
+  window.addEventListener('online',()=>{refresh();refreshNews(true);});
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 boot().catch(err=>{

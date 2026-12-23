@@ -6,6 +6,7 @@ import { clubOrigin, checkGrant } from '../bridge.mjs';
 import { acceptsCalendar, retainSuspensions } from './calendar.mjs';
 import { reportData, sheetKey, sheetTeam } from './report.mjs';
 import { plan,receive,teamBoard } from './ingest.mjs';
+import {newsRows,writeNews} from './news.mjs';
 
 const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -63,13 +64,15 @@ async function route(req) {
     try {return reply(await receive(sql,data,await req.json()));}
     catch(e){return reply({error:'Lote no procesado'},e.code?503:422);}
   }
-  if (pathname!=='/actas') return reply({},404);
+  if (!['/actas','/edicion','/noticias'].includes(pathname)) return reply({},404);
+  if(!['GET','PUT'].includes(req.method)||pathname==='/noticias'&&req.method!=='GET')return reply({},405);
   const fromServer=internal(req);
   if (!fromServer && (!req.headers.has('x-club-pass')||req.headers.get('origin')!==clubOrigin)) return deny();
-  const team=req.method==='GET'?new URL(req.url).searchParams.get('team')||'':'';
+  const team=pathname==='/actas'&&req.method==='GET'?new URL(req.url).searchParams.get('team')||'':'';
+  const limit=pathname==='/edicion'?98000:32768;
   let raw=team;
   if (req.method==='PUT') {
-    if (!req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length'))>32768) return deny();
+    if (!req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length'))>limit) return deny();
     // Limitar también los envíos sin Content-Length antes de verificar la firma.
     const reader=req.body?.getReader();
     if(!reader)return deny();
@@ -79,12 +82,19 @@ async function route(req) {
       const {value,done}=await reader.read();
       if(done)break;
       size+=value.byteLength;
-      if(size>32768){await reader.cancel();return reply({},413);}
+      if(size>limit){await reader.cancel();return reply({},413);}
       raw+=decoder.decode(value,{stream:true});
     }
     raw+=decoder.decode();
   }
   if (!fromServer && !await checkGrant(req,process.env.CLUB_TRANSFER_KEY,raw))return deny();
+  if(pathname!=='/actas'){
+    if(req.method==='GET')return reply(await newsRows(sql,pathname==='/edicion'));
+    let command;
+    try{command=JSON.parse(raw);}catch{return reply({},400);}
+    const result=await writeNews(sql,command,await calendar());
+    return reply(result,result.status||200);
+  }
   if (req.method==='GET') {
     const seasonData=await calendar();
     const chosen=team||Object.keys(seasonData.teams).find(id=>seasonData.teams[id].pilot);
@@ -124,7 +134,7 @@ async function route(req) {
 }
 export default {async fetch(req) {
   const path=new URL(req.url).pathname;
-  const allowed=req.headers.get('origin')===clubOrigin && ['/actas','/agenda'].includes(path);
+  const allowed=req.headers.get('origin')===clubOrigin && ['/actas','/agenda','/edicion','/noticias'].includes(path);
   const preflight=req.method==='OPTIONS';
   let response;
   try {
