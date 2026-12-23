@@ -17,6 +17,7 @@ import {clubRequest} from './requests.mjs';
 import {aggregate,extended,displayStat,suggestions} from './advanced.mjs';
 import {reportData,sheetScore,sheetKey} from './api/report.mjs';
 import {coverage,rowsFor} from './sheets.mjs';
+import {sampleBoard,sampleDetail} from './demo/players.mjs';
 
 const $=q=>document.querySelector(q);
 const main=$('#main'), modal=$('#detail');
@@ -27,7 +28,8 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('oi-'+key
 const save=(key,value)=>{try{localStorage.setItem('oi-'+key,JSON.stringify(value));}catch{/* Navegación privada */}};
 let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
 let publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
-const desk=createDesk(acceptFeed);
+// Los dos empaquetadores fijan __OINTXE_DEMO__. La autorización se aplica en el servidor.
+const desk=__OINTXE_DEMO__?null:createDesk(acceptFeed);
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmt=(day,options)=>formatDate(day,options,eu);
@@ -80,8 +82,9 @@ function layout(page) {
   const selected=page==='equipo'?'equipos':news?'inicio':page;
   const items=sections();
   const heading=page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
-  document.title=heading+' · Ointxe Saskibaloia';
-  $('#head').innerHTML=`<div class="shell top">
+  document.title=heading+' · Ointxe Saskibaloia'+(__OINTXE_DEMO__?' · Demo':'');
+  const demoLink=__OINTXE_DEMO__?`<a class="demoLink" href="#estadisticas/demo"><b>Demo</b> ${t('Ver estadísticas individuales','Ikusi jokalarien estatistikak')} ${I(ArrowRight,15)}</a>`:'';
+  $('#head').innerHTML=`${demoLink}<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
     <div class="tools">${publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
@@ -503,10 +506,18 @@ function playerBoard() {
   ${sheetList(rows)}`;
 }
 function statistics() {
-  const count=games.filter(g=>g.score).length;
-  return hero(t('Estadísticas','Estatistikak'),`${I(ChartColumnIncreasing)} ${count} ${t('partidos con resultado','partida emaitzarekin')}`,'estadisticas')+
-  tabs([['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')],...(editor?[['actas',t('Jugadores y actas','Jokalariak eta aktak')]]:[])],statsTab,'statsTab')+
-  (statsTab==='actas'&&editor?playerBoard():statsTab==='lf2'?compareLF2():clubStats());
+  const choices=[['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')]];
+  if(__OINTXE_DEMO__)choices.push(['demo',t('Jugadoras · demo','Jokalariak · demo')]);
+  else if(editor)choices.push(['actas',t('Jugadores y actas','Jokalariak eta aktak')]);
+  let caption=games.filter(g=>g.score).length+' '+t('partidos con resultado','partida emaitzarekin');
+  let view;
+  if(__OINTXE_DEMO__&&statsTab==='demo'){
+    caption=t('10 jugadoras · 6 jornadas de ejemplo','10 jokalari · 6 jardunaldi adibide gisa');
+    view=sampleBoard(t,statTitles(),rankSort);
+  }else if(!__OINTXE_DEMO__&&statsTab==='actas'&&editor)view=playerBoard();
+  else view=statsTab==='lf2'?compareLF2():clubStats();
+  return hero(t('Estadísticas','Estatistikak'),I(ChartColumnIncreasing)+' '+caption,'estadisticas')+
+    tabs(choices,statsTab,'statsTab')+view;
 }
 const checkOptions=(name,value)=>`<select name="${name}" aria-label="${name==='started'?t('Titular','Hasierako bostekoa'):t('Jugó','Jokatu du')}">${[['','–'],['1',t('Sí','Bai')],['0',t('No','Ez')]].map(([k,v])=>`<option value="${k}" ${(value==null?'':value?'1':'0')===k?'selected':''}>${v}</option>`).join('')}</select>`;
 function playerRow(p={}) {
@@ -676,7 +687,7 @@ function acceptFeed(value){
     newsTimer=setTimeout(()=>{if(!document.hidden)refreshNews(true);},Math.min(86400,seconds)*1000);
   }
 }
-async function refreshNews(force=false){
+const refreshNews=__OINTXE_DEMO__?()=>{}:async function(force=false){
   if(!['inicio','actualidad','noticia'].includes(lastPage))return;
   if(!force&&Date.now()-lastFeedCheck<300000&&(!news?.next||news.next>madridTime()))return;
   const serial=++feedRevision;
@@ -689,7 +700,7 @@ async function refreshNews(force=false){
     acceptFeed(value);
     if(changed&&!modal.open&&['inicio','noticia','actualidad'].includes(lastPage))render();
   }catch{ /* La agenda y las noticias deportivas siguen disponibles sin conexión. */ }
-}
+};
 function chooseSlide(index) {
   const stage=$('.leadStage');
   if(!stage)return;
@@ -709,8 +720,9 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)chooseSlide(slide+(dx<0?1:-1));
 },{passive:true});
 function render(navigate=false) {
-  if(!desk.leave(location.hash))return;
+  if(desk&&!desk.leave(location.hash))return;
   let [page,id]=routes();
+  if(__OINTXE_DEMO__&&page==='admin')page='inicio';
   if(page==='partido') {
     const g=games.find(g=>g.id===id);
     if(g) {
@@ -742,7 +754,7 @@ function render(navigate=false) {
     if(page==='agenda'&&!id&&['inicio','actualidad','noticia'].includes(lastPage)){
       week=weekGames(monday(now)).length?monday(now):homeSchedule(games,now).week||monday(now);
     }
-    if(page==='estadisticas')statsTab=id==='lf2'?'lf2':id==='actas'&&editor?'actas':'club';
+    if(page==='estadisticas')statsTab=id==='lf2'?'lf2':__OINTXE_DEMO__&&id==='demo'?'demo':id==='actas'&&editor?'actas':'club';
     if(page==='agenda'&&id&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&Number.isFinite(+date(id))) {
       week=monday(id);
       const [, ,teamCode,venue,oneDay]=routes();
@@ -758,7 +770,7 @@ function render(navigate=false) {
   layout(page);
   const views={inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
     agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
-  if(page==='admin'){
+  if(!__OINTXE_DEMO__&&page==='admin'){
     posterState?.custom?.close();
     posterState=null;
     main.innerHTML='<section id="newsDesk"></section>';
@@ -800,7 +812,7 @@ async function share() {
 function clearFilters() {place='';group='';day='';resultWeek='';fav=false;calendar=false;}
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('beforeunload',event=>{
-  if(desk.dirty()){event.preventDefault();event.returnValue='';}
+  if(desk?.dirty()){event.preventDefault();event.returnValue='';}
 });
 modal.addEventListener('close',()=>{
   if(routes()[0]==='partido'&&!modal.open){
@@ -893,7 +905,7 @@ document.addEventListener('click',async e=>{
     case 'sheetFilter':listFilter=id;break;
     case 'box':showFeb=id==='feb';rankSort=showFeb?'rating':'points';break;
     case 'usePlayer':return usePlayer(id);
-    case 'names':{
+    case 'names':if(!__OINTXE_DEMO__){
       if(!editor||!board)return;
       const current=board;
       const heading=`<div class="bar"><h2>${t('Unificar nombres','Izenak bateratu')}</h2>${iconBtn('close',X,t('Cerrar','Itxi'))}</div><h3>${esc(label(sheetChoice))}</h3>`;
@@ -904,9 +916,13 @@ document.addEventListener('click',async e=>{
           if(modal.querySelector('#linkForm'))modal.close();
           render();notify(t('Nombres actualizados','Izenak eguneratu dira'));
         }});
-    }
-    case 'player':return profile(id);
-    case 'edit':return edit(id);
+    }return;
+    case 'samplePlayer':
+    case 'sampleGame':
+      if(__OINTXE_DEMO__)return sampleDetail(modal,a,id,t,statTitles(),iconBtn('close',X,t('Cerrar','Itxi')));
+      return;
+    case 'player':return __OINTXE_DEMO__?undefined:profile(id);
+    case 'edit':return __OINTXE_DEMO__?undefined:edit(id);
     case 'add':$('#lines').insertAdjacentHTML('beforeend',playerRow());return totals();
     case 'remove':b.closest('tr').remove();return totals();
     case 'column':return goColumn(b.closest('.febJump').nextElementSibling.querySelector('table'),id);
@@ -970,7 +986,7 @@ async function boot() {
   apply(copy?.version===1&&Date.parse(copy.updated)>Date.parse(snapshot.updated)?copy:snapshot);
   if(now<games[0].day||now>add(games.at(-1).day,28))week=monday(data.updated.slice(0,10));
   render();
-  json('/api/perfil').then(value=>{
+  if(!__OINTXE_DEMO__)json('/api/perfil').then(value=>{
     editor=value.editor===true;
     publisher=value.publisher===true||editor;
     if(lastPage==='admin')render();

@@ -7,7 +7,10 @@ export const categories={
 export const photos=['smartlog','lf2','ondoan','harrobia','eskola','campus','ointxapeldunak'];
 export const builtins=['kanpusa-2026','ointxapeldunak'];
 export const uploaded=id=>typeof id==='string'&&/^img-[a-f0-9-]{36}$/.test(id);
-export const picture=id=>uploaded(id)?'/api/fotos/'+id:'/img/home/'+(photos.includes(id)?id:'eskola')+'.webp';
+const imageKey=id=>photos.includes(id)?id:'eskola';
+export const picture=typeof __OINTXE_DEMO__!=='undefined'&&__OINTXE_DEMO__
+  ? id=>'/img/home/'+imageKey(id)+(['harrobia','eskola','campus'].includes(imageKey(id))?'.svg':'.webp')
+  : id=>uploaded(id)?'/api/fotos/'+id:'/img/home/'+imageKey(id)+'.webp';
 export const langText=()=>({title:'',intro:'',body:'',url:'',action:''});
 export const newArticle=id=>({id,es:langText(),eu:langText(),category:'club',team:'',game:'',photo:'eskola',
   gallery:[],credit:'',slot:0,start:'',end:''});

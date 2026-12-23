@@ -24,7 +24,11 @@ async function request(path,body,force) {
   if(!response||response.status>=500)return timed(service+'/agenda',{credentials:'omit',referrerPolicy:'no-referrer'});
   return response;
 }
-export async function clubRequest(path,body,force=false) {
+async function readOnly(path,body){
+  if(path!=='/api/agenda'||body!==undefined)throw Error('Ruta incorrecta');
+  return timed('/api/agenda',{method:'GET',credentials:'omit'});
+}
+async function requestWithRetry(path,body,force=false){
   if((!['/api/actas','/api/agenda','/api/edicion','/api/noticias'].includes(path)&&!/^\/api\/actas\?team=[a-z0-9-]{1,70}$/.test(path))||(body!==undefined&&!['/api/actas','/api/edicion'].includes(path)))throw Error('Ruta incorrecta');
   // Un único reintento para lecturas transitorias. Las escrituras nunca se repiten en un bucle.
   if(body===undefined) {
@@ -36,3 +40,5 @@ export async function clubRequest(path,body,force=false) {
   }
   return request(path,body,force);
 }
+
+export const clubRequest=typeof __OINTXE_DEMO__!=='undefined'&&__OINTXE_DEMO__?readOnly:requestWithRetry;

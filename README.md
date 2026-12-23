@@ -4,6 +4,16 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 **Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
 
+## Demo para la dirección
+
+La demo pública y la aplicación privada utilizan dos Workers independientes. Comparte únicamente la dirección de la demo. Su franja superior identifica la versión y lleva a `/#estadisticas/demo`. La portada incluye las noticias deportivas automáticas y los contenidos de partida. La edición y las fotos subidas desde el panel permanecen en la web privada.
+
+- **Datos colectivos.** La agenda, los resultados y las clasificaciones utilizan la misma actualización de Neon. La demo conserva una copia local y consulta únicamente `GET /api/agenda`. El Worker comprueba la estructura antes de enviarla al navegador y de guardarla en caché durante diez minutos. Una respuesta inesperada conserva la última copia válida en el dispositivo.
+- **Datos ficticios.** La pestaña de jugadoras utiliza diez nombres y seis jornadas inventadas. Toca una jugadora para ver su evolución y una barra para abrir el acta de ejemplo. Ninguna de estas acciones consulta datos individuales en el servidor.
+- **Acceso.** El Worker de demostración utiliza una lista cerrada de recursos, sustituye las fotos de cantera por ilustraciones de la pista y reserva las cabeceras fotográficas para los equipos sénior. No recibe claves, acceso al almacén de fotografías ni cabeceras de identidad para gestionar permisos. Las rutas privadas no existen en esta versión. La indicación `noindex` reduce la difusión en buscadores. Cualquier persona con el enlace puede consultar la demo.
+
+Desde `app` con Node 24, ejecuta `npm ci` y `npm run dev:demo` para probarla. `npm run build:demo` genera el módulo ESM independiente `app/demo/dist/server/index.js` para un Worker de Cloudflare sin secretos ni enlaces a otros recursos de la cuenta. Publica solo ese módulo en el Worker de demostración. `npm run build` genera el Worker privado, que requiere la identidad de Sites. Para comprobar ambos paquetes ejecuta `npm run build && npm test`.
+
 ## Portada del club
 
 El morado identifica a Ointxe. Los detalles de portada, agenda, favoritos, estadísticas, administración y carteles usan el turquesa de la equipación 2026/27 (`#8DC3D9`, aproximado a partir de las fotos). Los botones turquesa llevan texto morado oscuro. Sobre fondo claro, las estrellas y las barras tienen un contorno más oscuro. El ámbar identifica avisos, borradores y actas pendientes.
