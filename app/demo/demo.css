@@ -1,37 +1,43 @@
-.demoLink{display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;font-size:12px;font-weight:650;color:white;background:var(--deep)}
-.demoLink b,.sampleTag{background:var(--turquoise);color:var(--deep);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.demoLink b{line-height:1;padding:4px 7px;border-radius:4px}
+.demoLink{display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;font-size:13px;font-weight:650;color:white;background:var(--deep)}
+.demoLink b{background:var(--turquoise);color:var(--deep);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1;padding:4px 7px;border-radius:4px}
 .demoLink:hover,.demoLink svg{color:var(--turquoise)}
 .demoLink:focus-visible{outline-offset:-3px}
-.demoLink:hover svg{transform:translateX(2px)}
-.sample .tableHead,.sampleScore,.sampleGames button{display:flex;align-items:center;justify-content:space-between}
-.sample .tableHead h2{line-height:1.13}
-.sample .roster .textlink span{font-size:11px;color:var(--muted);min-width:24px}
-.sample .textlink:hover{text-decoration:underline}
-.sample .roster .textlink{min-height:30px}
-.sample .roster td{padding-block:8px}
-.sample .roster th button{min-height:22px}
-.sample .sheetRoster>p:last-child{font-size:12px;margin-block:15px}
-.sampleGames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 22px 22px}
-.sampleGames button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:3px 14px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:13px 15px;font-weight:700}
-.sampleGames button:hover{background:var(--wash);border-color:#bda0e8}
-.sampleGames small{font-weight:550;color:var(--muted)}
-.sampleGames b{grid-area:1/2/3/3;color:var(--violet);font:800 25px Barlow,sans-serif}
-.sampleScore{justify-content:center;gap:20px;font-size:16px;font-weight:680;background:var(--wash);border-radius:12px;margin:18px 0}
-.sampleScore b{font:800 32px/2 Barlow,sans-serif;color:var(--violet)}
-.sample .statBar{padding-top:4px;min-width:33px}
-.sample .statBar:focus-visible{outline-offset:-2px}
-.sample .statBars+p{margin:14px 0}
-.sample .roster th:first-child{position:sticky;left:0;background:#f8f8fb;z-index:1}
-@media(max-width:940px){.sampleGames{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:600px){
-  .sample .tableHead h2{font-size:23px}
-  .sampleGames{grid-template-columns:1fr;margin:16px}
-  .sample .sheetRoster .roster,.sample .sheetRoster>p{font-size:13px}
-  .sample .roster td:first-child{min-width:105px;padding-left:13px}
-  .sample .roster :is(td,th){padding-inline:7px}
-  .tabs:has([data-tab="demo"]){gap:13px;font-size:12px}
-  .sampleScore{gap:12px;font-size:14px}
-  .sampleScore b{font-size:27px}
+.leagueHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;padding-bottom:18px}
+.leagueHead .teamName{display:flex;align-items:center;gap:12px}
+.leagueHead small{font-weight:550;color:var(--muted)}
+.leagueHead .outline{white-space:normal}
+.teamStatsLink{margin-left:auto}
+.league .tableHead{justify-content:space-between}
+.league .roster .textlink span{font-size:12px;color:var(--muted);min-width:24px}
+.league .textlink:hover{text-decoration:underline}
+.league .roster .textlink{min-height:32px}
+.league .roster td{padding-block:8px}
+.league .roster th button{min-height:24px}
+.league .roster :is(td,th):first-child{position:sticky;left:0;box-shadow:1px 0 var(--line);z-index:1}
+.league .roster td:first-child{background:white}
+.league .roster .highlight td:first-child{background:var(--wash)}
+.league .statBar{padding-top:4px;min-width:41px}
+.league .statBar:focus-visible{outline-offset:-2px}
+.leagueGames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 22px 22px}
+.leagueGames button{display:grid;align-items:center;grid-template-columns:1fr auto;text-align:left;gap:4px 14px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:13px 15px;font-weight:680}
+.leagueGames button:hover{background:var(--wash);border-color:#bda0e8}
+.leagueGames small{font-weight:550;color:var(--muted)}
+.leagueGames b{grid-area:1/2/3/3;color:var(--violet);font:800 25px Barlow,sans-serif;white-space:nowrap}
+.leagueScore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;padding:16px;font-size:16px;font-weight:680;background:var(--wash);border-radius:12px;margin:18px 0}
+.leagueScore span:first-child{text-align:right}
+.leagueScore b{font:800 32px/1.2 Barlow,sans-serif;color:var(--violet);white-space:nowrap}
+.league .bar{flex-wrap:wrap;gap:12px}
+@media(max-width:970px){.leagueGames{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+  .leagueGames{grid-template-columns:1fr;margin:16px}
+  .leagueHead .outline{width:100%;font-size:14px}
+  .leagueHead h2{font-size:23px}
+  .league .sheetRoster .roster,.league .sheetRoster>p{font-size:13px}
+  .league .roster :is(td,th):first-child{min-width:119px;max-width:39vw;padding-left:13px;overflow-wrap:anywhere}
+  .league .roster :is(td,th){padding-inline:7px}
+  .tabs:has([data-tab="jugadoras"]){gap:14px;font-size:13px}
+  .leagueScore{gap:10px;font-size:13px;padding:16px 9px;overflow-wrap:anywhere}
+  .leagueScore b{font-size:23px}
+  .teamStatsLink{width:100%;margin-top:5px}
 }
-@media(max-width:365px){.tabs:has([data-tab="demo"]){font-size:11px;gap:10px}.demoLink{font-size:11px}}
+@media(max-width:370px){.tabs:has([data-tab="jugadoras"]){font-size:12px;gap:10px}.demoLink{font-size:12px}}

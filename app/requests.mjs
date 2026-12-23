@@ -25,8 +25,8 @@ async function request(path,body,force) {
   return response;
 }
 async function readOnly(path,body){
-  if(path!=='/api/agenda'||body!==undefined)throw Error('Ruta incorrecta');
-  return timed('/api/agenda',{method:'GET',credentials:'omit'});
+  if(!['/api/agenda','/api/lf2'].includes(path)||body!==undefined)throw Error('Ruta incorrecta');
+  return timed(path,{method:'GET',credentials:'omit'});
 }
 async function requestWithRetry(path,body,force=false){
   if((!['/api/actas','/api/agenda','/api/edicion','/api/noticias'].includes(path)&&!/^\/api\/actas\?team=[a-z0-9-]{1,70}$/.test(path))||(body!==undefined&&!['/api/actas','/api/edicion'].includes(path)))throw Error('Ruta incorrecta');

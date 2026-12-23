@@ -6,11 +6,12 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 ## Demo para la dirección
 
-La demo pública y la aplicación privada utilizan dos Workers independientes. Comparte únicamente la dirección de la demo. Su franja superior identifica la versión y lleva a `/#estadisticas/demo`. La portada incluye las noticias deportivas automáticas y los contenidos de partida. La edición y las fotos subidas desde el panel permanecen en la web privada.
+[La presentación pública](https://ointxe-demo.bmadina.chatgpt.site) y la aplicación privada utilizan dos Workers independientes. La web pública conserva las portadas, las fotografías de archivo, las cabeceras originales y las noticias deportivas automáticas. Las fotos subidas desde el panel y la administración permanecen en la web privada.
 
-- **Datos colectivos.** La agenda, los resultados y las clasificaciones utilizan la misma actualización de Neon. La demo conserva una copia local y consulta únicamente `GET /api/agenda`. El Worker comprueba la estructura antes de enviarla al navegador y de guardarla en caché durante diez minutos. Una respuesta inesperada conserva la última copia válida en el dispositivo.
-- **Datos ficticios.** La pestaña de jugadoras utiliza diez nombres y seis jornadas inventadas. Toca una jugadora para ver su evolución y una barra para abrir el acta de ejemplo. Ninguna de estas acciones consulta datos individuales en el servidor.
-- **Acceso.** El Worker de demostración utiliza una lista cerrada de recursos, sustituye las fotos de cantera por ilustraciones de la pista y reserva las cabeceras fotográficas para los equipos sénior. No recibe claves, acceso al almacén de fotografías ni cabeceras de identidad para gestionar permisos. Las rutas privadas no existen en esta versión. La indicación `noindex` reduce la difusión en buscadores. Cualquier persona con el enlace puede consultar la demo.
+- **Agenda y resultados.** El Worker valida `GET /api/agenda` antes de enviar la temporada al navegador. La caché colectiva dura diez minutos. Una respuesta inesperada conserva la última copia válida en el dispositivo.
+- **[Jugadoras LF2](https://ointxe-demo.bmadina.chatgpt.site/#estadisticas/jugadoras).** Se puede ordenar la plantilla por columna, alternar entre anotación y estadísticas FEB, abrir una jugadora y pulsar una barra para consultar su partido. El enlace anterior `/#estadisticas/demo` abre esta misma vista. Solo se incluyen encuentros de la liga de Smartlog con estadísticas publicadas por la FEB. Las ausencias de datos se reflejan en el recuento de partidos.
+- **Datos de la FEB.** Al abrir la pestaña se consulta `GET /api/lf2`. El Worker solo solicita `GET /lf2` a la función `club` de Neon. La función vuelve a validar el equipo, la fase, el origen, los parciales y el marcador de las lecturas automáticas. Excluye ediciones manuales, conflictos y cualquier otra competición. Ambas rutas rechazan parámetros. La respuesta se comprueba campo a campo antes de reutilizarla en el centro de datos durante cinco minutos. Queda fuera del almacenamiento local, la caché sin conexión y el repositorio. La sincronización existente renueva los partidos sin necesidad de desplegar de nuevo.
+- **Acceso del club.** En **Todos los equipos y actas** se abre la aplicación con autenticación. La opción **Estadísticas individuales** de cada ficha de cantera lleva directamente a su equipo tras acceder con la cuenta autorizada. El Worker público carece de credenciales de edición, rutas de actas y acceso al almacén de fotografías privadas. Cualquiera con el enlace puede consultar la parte pública. Se conserva `noindex` en la presentación.
 
 Desde `app` con Node 24, ejecuta `npm ci` y `npm run dev:demo` para probarla. `npm run build:demo` genera el módulo ESM independiente `app/demo/dist/server/index.js` para un Worker de Cloudflare sin secretos ni enlaces a otros recursos de la cuenta. Publica solo ese módulo en el Worker de demostración. `npm run build` genera el Worker privado, que requiere la identidad de Sites. Para comprobar ambos paquetes ejecuta `npm run build && npm test`.
 
@@ -157,7 +158,7 @@ python manage.py sincronizar_actas
 
 El segundo comando revisa los partidos del piloto con enlace a acta. Estos enlaces se recuperan al sincronizar con Gisaski. Si hay una discrepancia de fecha, comprueba que el acta corresponde al partido antes de usar `--aceptar-fecha-distinta`. Volver a importar el mismo documento conserva la ficha.
 
-La agenda estática publica datos colectivos de partidos, equipos y competiciones. Los documentos originales, sus enlaces, licencias, firmas y estadísticas nominales se gestionan en el entorno privado. El PDF se usa durante la importación y las estadísticas nominales solo son visibles con permiso de consulta.
+La agenda estática publica datos colectivos de partidos, equipos y competiciones. Los documentos originales, sus enlaces, licencias, firmas y estadísticas de cantera se gestionan en el entorno privado. El PDF se usa durante la importación. La vista pública de jugadoras procede de las tablas de la FEB de Liga Femenina 2.
 
 
 ## Actas y estadísticas en la web privada
@@ -187,7 +188,7 @@ La importación colectiva se ejecuta en GitHub Actions con el ejecutor estándar
 
 El navegador comprueba si hay novedades al abrir o volver a la app. Reutiliza una consulta correcta durante 30 minutos y no consulta periódicamente mientras está abierta. El Worker puede reutilizar la agenda colectiva durante 10 minutos en el centro de datos. El botón del pie comprueba la última copia de Neon omitiendo ambas esperas. No inicia una nueva descarga federativa. El perfil y las actas quedan fuera de ambas cachés.
 
-La clasificación y el balance usan el resultado publicado por la federación. Si el tanteo final de un acta contrastada es distinto, la ficha muestra también ese tanteo. Las revisiones colectivas se añaden a `app/scoreboard.mjs` por identificador, equipos, fecha y fase. Si ambos marcadores vuelven a coincidir, la indicación desaparece. Nunca se deducen sanciones de un 20–0 ni se publican observaciones arbitrales, enlaces a actas o datos personales. Los partidos de competición ya pasados sin resultado y las suspensiones se agrupan en Resultados. Las jornadas de escuelas sin tanteo siguen en la agenda.
+La clasificación y el balance usan el resultado publicado por la federación. Si el tanteo final de un acta contrastada es distinto, la ficha muestra también ese tanteo. Las revisiones colectivas se añaden a `app/scoreboard.mjs` por identificador, equipos, fecha y fase. Si ambos marcadores vuelven a coincidir, la indicación desaparece. Nunca se deducen sanciones de un 20–0 ni se publican observaciones arbitrales, enlaces a actas o datos personales de cantera. Los partidos de competición ya pasados sin resultado y las suspensiones se agrupan en Resultados. Las jornadas de escuelas sin tanteo siguen en la agenda.
 
 ### Importación incremental
 
