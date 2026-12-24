@@ -4,6 +4,8 @@ import {runInNewContext} from 'node:vm';
 import {unzipSync,strFromU8} from 'fflate';
 import {buildPortal} from '../portal/build.mjs';
 import {access,roles} from '../api/access.mjs';
+import club from '../api/index.mjs';
+import portal from '../api/portal.mjs';
 import {clubPages} from '../home.mjs';
 import {labels} from '../club-pages.mjs';
 import {readdir,readFile} from 'node:fs/promises';
@@ -31,6 +33,19 @@ test('El paquete contiene las imágenes originales y excluye actas, sesiones y e
     if(!file.isFile())continue;
     const path=join(file.parentPath,file.name);
     assert.deepEqual(Buffer.from(files[path.slice(7)]),await readFile(path));
+  }
+});
+
+test('Ninguna de las dos funciones de producción ofrece el antiguo listado individual de LF2',async()=>{
+  for(const service of [club,portal]){
+    for(const path of ['/lf2','/lf2?team=otro']){
+      const r=await service.fetch(new Request(site+path));
+      assert.equal(r.status,404);
+      assert.deepEqual(await r.json(),{});
+    }
+    const r=await service.fetch(new Request(site+'/actas'));
+    assert.equal(r.status,403);
+    assert.match(r.headers.get('cache-control'),/no-store/);
   }
 });
 
