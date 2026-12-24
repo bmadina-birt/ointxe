@@ -29,11 +29,11 @@ async function open(hash,eu=false){
   return {node,click,copied,shared,downloads,fallback,navigator:ctx.navigator};
 }
 
-test('La barra privada abre y copia solo la portada pública, también sin permiso de portapapeles',async()=>{
+test('El pie del sitio privado abre y copia solo la portada pública, también sin permiso de portapapeles',async()=>{
   for(const eu of [false,true]){
     const v=await open('#estadisticas/actas/jma-ointxe-oro-2026',eu);
-    const head=v.node('#head').innerHTML;
-    assert.ok(head.includes(eu?'Eremu pribatua':'Área privada'));
+    const head=v.node('#foot').innerHTML;
+    assert.doesNotMatch(v.node('#head').innerHTML,/demoLink|privateBar|copyPublic/);
     assert.ok(head.includes(eu?'Kopiatu esteka publikoa':'Copiar enlace público'));
     assert.ok(head.includes('href="'+publicSite+'"'));
     await v.click('copyPublic');

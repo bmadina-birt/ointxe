@@ -2,13 +2,8 @@ import {add,involves,monday,norm,ours,points,record,title} from './domain.mjs';
 import {formatDate,localize} from './language.mjs';
 import {asStory,newArticle} from './news.mjs';
 
-export const clubPages={
-  club:['/es/club/','/kluba/'],school:['/es/saskieskola-es/','/saskieskola/'],
-  members:['/es/hazte-socio/','/egin-zaitez-bazkide/'],shop:['/es/tienda/','/denda/'],
-  campus:['/es/campus-de-navidad/','/gabonetako-kanpusa/'],
-  partners:['/es/patrocinadores/','/babesleak/'],docs:['/es/documentos/','/dokumentuak/']
-};
-export const official=(key,eu)=>'https://ointxe.eus'+clubPages[key][eu?1:0];
+export const clubPages={club:'club',school:'saskieskola',members:'socios',shop:'tienda',campus:'campus',partners:'patrocinadores',docs:'documentos'};
+export const official=key=>'#club/'+clubPages[key];
 export const youthLevels=['Júnior','Cadete','Infantil','Mini','Benjamín'];
 export function teamLevel(category) {
   const name=norm(category);

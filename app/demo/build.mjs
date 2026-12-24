@@ -23,7 +23,7 @@ async function bundle(entry,define){
   return result.outputFiles[0].text;
 }
 
-export async function publicFiles(){
+export async function publicFiles(portal=false){
   const files={};
   function add(name,body){
     const type=types[extname(name)];
@@ -37,16 +37,17 @@ export async function publicFiles(){
   if(!publicCalendar(calendar))throw Error('Revisar el contrato público de la agenda');
   add('temporada.json',JSON.stringify(calendar));
   const html=await readFile('public/index.html','utf8');
-  add('index.html',html.replace('<link rel="stylesheet" href="/desk.css">','<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">')
+  if(portal)add('desk.css',await readFile('public/desk.css'));
+  add('index.html',portal?html:html.replace('<link rel="stylesheet" href="/desk.css">','<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">')
     .replace('<title>','<title>Demo · '));
   const manifest=JSON.parse(await readFile('public/manifest.webmanifest','utf8'));
-  add('manifest.webmanifest',JSON.stringify({...manifest,name:manifest.name+' · Demo',short_name:'Ointxe Demo'}));
+  add('manifest.webmanifest',JSON.stringify(portal?manifest:{...manifest,name:manifest.name+' · Demo',short_name:'Ointxe Demo'}));
   add('robots.txt','User-agent: *\nDisallow: /\n');
   const css=await readFile('public/club.css','utf8');
-  add('club.css',css+'\n'+await readFile('demo/demo.css','utf8'));
-  add('club.js',await bundle('club.mjs',{__OINTXE_DEMO__:'true'}));
+  add('club.css',portal?css:css+'\n'+await readFile('demo/demo.css','utf8'));
+  add('club.js',await bundle('club.mjs',{__OINTXE_DEMO__:String(!portal),__OINTXE_PORTAL__:String(portal)}));
   const shell=Object.keys(files).filter(p=>!p.endsWith('.txt')).map(p=>p==='/index.html'?'/':p);
-  const version='ointxe-demo-'+createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,12);
+  const version=(portal?'ointxe-club-':'ointxe-demo-')+createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0,12);
   add('sw.js',await bundle('public/sw.js',{__OINTXE_CACHE__:JSON.stringify(version),__OINTXE_ASSETS__:JSON.stringify(shell)}));
   return files;
 }

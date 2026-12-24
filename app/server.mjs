@@ -141,9 +141,14 @@ async function agenda(request,env,ctx){
 }
 
 // El empaquetador añade únicamente ficheros de la carpeta pública.
-export function handler(files) {
+export function handler(files,poster) {
   return {async fetch(request,env={},ctx) {
     const {pathname}=new URL(request.url);
+    if(pathname==='/api/carteles.js'){
+      const headers={...baseHeaders,'Cache-Control':'private, no-store','Content-Type':'text/javascript; charset=utf-8'};
+      if(request.method!=='GET'||!newsEditor(request,env)||!poster)return new Response(null,{status:403,headers});
+      return new Response(poster,{headers});
+    }
     if(pathname==='/api/agenda')return agenda(request,env,ctx);
     if(['/api/actas','/api/perfil','/api/edicion','/api/noticias'].includes(pathname)) return proxy(pathname,request,env);
     if(pathname==='/api/fotos'||pathname.startsWith('/api/fotos/')){

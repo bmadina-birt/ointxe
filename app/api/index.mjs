@@ -9,7 +9,7 @@ import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
 import {publishedLF2} from './lf2.mjs';
 
-const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
+export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const deny = () => reply({error:'Acceso restringido'},403);
 function internal(request) {
@@ -40,7 +40,7 @@ async function validWorkflow(req,audience='ointxe-calendar') {
 const season='2026/27';
 const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
 
-async function route(req) {
+export async function route(req,principal=null) {
   const {pathname}=new URL(req.url);
   if (pathname==='/health') {
     const [{total}]=await sql`SELECT jsonb_array_length(data->'games') AS total FROM club_calendar WHERE season=${season}`;
@@ -72,7 +72,9 @@ async function route(req) {
   }
   if (!['/actas','/edicion','/noticias'].includes(pathname)) return reply({},404);
   if(!['GET','PUT'].includes(req.method)||pathname==='/noticias'&&req.method!=='GET')return reply({},405);
-  const fromServer=internal(req);
+  // El principal solo puede fijarlo la función del portal, tras comprobar la sesión.
+  const fromServer=principal ? (pathname==='/actas'?principal.editor:pathname==='/edicion'?principal.publisher:false) : internal(req);
+  if(principal&&!fromServer)return deny();
   if (!fromServer && (!req.headers.has('x-club-pass')||req.headers.get('origin')!==clubOrigin)) return deny();
   const team=pathname==='/actas'&&req.method==='GET'?new URL(req.url).searchParams.get('team')||'':'';
   const limit=pathname==='/edicion'?98000:32768;
