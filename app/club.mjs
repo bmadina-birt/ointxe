@@ -34,7 +34,7 @@ let canPosters=false,publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=
 // Los dos empaquetadores fijan __OINTXE_DEMO__. La autorización se aplica en el servidor.
 const desk=__OINTXE_DEMO__?null:createDesk(acceptFeed);
 // La sede privada requiere sesión. Solo se comparten rutas públicas reconstruidas.
-const publicOrigin=(__OINTXE_DEMO__||__OINTXE_PORTAL__)?location.origin:'https://ointxe-demo.bmadina.chatgpt.site';
+const publicOrigin=(__OINTXE_DEMO__||__OINTXE_PORTAL__)?location.origin:'https://ointxe.pages.dev';
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmt=(day,options)=>formatDate(day,options,eu);

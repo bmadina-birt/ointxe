@@ -1,4 +1,4 @@
-const version=typeof __OINTXE_CACHE__==='string'?__OINTXE_CACHE__:'ointxe-20261224-17';
+const version=typeof __OINTXE_CACHE__==='string'?__OINTXE_CACHE__:'ointxe-20261224-18';
 const shell=typeof __OINTXE_CACHE__==='string'?__OINTXE_ASSETS__:['/','/club.js','/club.css','/home.css','/desk.css','/img/home/smartlog.webp',...['lf2','almeda','campus','eskola','harrobia','ointxapeldunak','ondoan'].map(key=>'/img/home/'+key+'.webp'),'/img/escudo.png','/img/ointxe.png',...['mu','smartlog','ausolan','arrasate','lana','laboral'].map(name=>'/img/partners/'+name+'.png'),'/img/agenda-smartlog-2627.webp',
   '/img/headers/resultados.webp','/img/headers/equipos.webp','/img/headers/clasificaciones.webp','/img/headers/estadisticas.webp',
   '/img/taldea.webp','/img/teknika.webp','/img/lucentum.webp','/fonts/barlow.woff2','/fonts/inter.woff2','/temporada.json','/manifest.webmanifest'];
