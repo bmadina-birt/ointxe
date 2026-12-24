@@ -1,7 +1,8 @@
 import {paper} from './pencil.mjs';
-import {mountPosters,startPosters} from './poster-studio.mjs';
-import {homeView,homeHero,newsView} from './home-view.mjs';
-import {homeEdition,homeSchedule,teamLevel,youthLevels} from './home.mjs';
+import {clubPage,labels} from './club-pages.mjs';
+import {accessView,attachLogin} from './login.mjs';
+import {homeView,homeHero,newsView,sponsors} from './home-view.mjs';
+import {homeEdition,homeSchedule,teamLevel,youthLevels,clubPages} from './home.mjs';
 import {createDesk} from './desk.mjs';
 import {madridTime} from './news.mjs';
 import {handPanel,startHandEditor} from './hand-editor.mjs';
@@ -29,11 +30,11 @@ const I=(icon,n=19)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('oi-'+key))??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem('oi-'+key,JSON.stringify(value));}catch{/* Navegación privada */}};
 let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
-let publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
+let canPosters=false,publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
 // Los dos empaquetadores fijan __OINTXE_DEMO__. La autorización se aplica en el servidor.
 const desk=__OINTXE_DEMO__?null:createDesk(acceptFeed);
 // La sede privada requiere sesión. Solo se comparten rutas públicas reconstruidas.
-const publicOrigin=__OINTXE_DEMO__?location.origin:'https://ointxe-demo.bmadina.chatgpt.site';
+const publicOrigin=(__OINTXE_DEMO__||__OINTXE_PORTAL__)?location.origin:'https://ointxe-demo.bmadina.chatgpt.site';
 const t=(es,basque)=>eu?basque:es;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const fmt=(day,options)=>formatDate(day,options,eu);
@@ -79,29 +80,28 @@ function notify(message) {
   toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3200);
 }
 const range=from=>weekRange(from,eu);
+const clubKey=id=>Object.keys(clubPages).find(key=>clubPages[key]===id)||'club';
+const accountView=()=>accessView(t,esc,{editor,publisher,canPosters});
 function layout(page) {
   document.documentElement.lang=eu?'eu':'es';
   $('.skip').textContent=t('Saltar al contenido','Edukira joan');
   const news=['actualidad','noticia'].includes(page);
   const selected=page==='equipo'?'equipos':news?'inicio':page;
   const items=sections();
-  const heading=page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
-  document.title=heading+' · Ointxe Saskibaloia'+(__OINTXE_DEMO__?' · Demo':'');
-  const siteBar=__OINTXE_DEMO__?`<a class="demoLink" href="#estadisticas/jugadoras"><b>LF2</b> ${t('Estadísticas de las jugadoras','Jokalarien estatistikak')}</a>`:
-    `<div class="privateBar"><div class="shell">
-      <span>${I(LockKeyhole,14)} ${t('Área privada','Eremu pribatua')}</span>
-      ${link(publicOrigin+'/',t('Web pública','Web publikoa'),'publicSite')}
-      <button data-a="copyPublic" aria-label="${t('Copiar enlace público','Kopiatu esteka publikoa')}">${I(Copy,14)} ${t('Copiar','Kopiatu')}<span>${t('enlace público','esteka publikoa')}</span></button>
-    </div></div>`;
-  $('#head').innerHTML=`${siteBar}<div class="shell top">
+  const heading=page==='club'?t(...labels[clubKey(routes()[1])]):page==='acceso'?t('Acceso del club','Klubeko sarbidea'):page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
+  document.title=heading+' · Ointxe Saskibaloia';
+  const accountLabel=canPosters?t('Mi cuenta','Nire kontua'):t('Acceso del club','Klubeko sarbidea');
+  const account=__OINTXE_PORTAL__?`<a class="adminEntry" href="#acceso" title="${accountLabel}" aria-label="${accountLabel}" ${page==='acceso'?'aria-current="page"':''}>${I(canPosters?LayoutDashboard:LockKeyhole,18)}</a>`:'';
+  $('#head').innerHTML=`<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
-    <div class="tools">${publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
+    <div class="tools">${account}${!__OINTXE_PORTAL__&&publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
     <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos" aria-label="${t('Mis equipos','Nire taldeak')}">${I(Star,18)}${t('Mis equipos','Nire taldeak')}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
   const stamp=updatedAt(data.updated,eu);
   $('#foot').innerHTML=`<span>OINTXE SASKIBALOIA · ARRASATE &nbsp; / &nbsp; ${esc(data.season)}</span>
     <div>${link('https://www.gisaski.eus/es/competicion/jornada-actual/','Gisaski')} ${link('https://basketbasko.com/es/competicion-esf/','Basketbasko')} ${link('https://baloncestoenvivo.feb.es/equipo/1008896','FEB')}</div>
-    <button class="sync" data-a="reload" title="${t('Comprobar si hay una actualización','Begiratu eguneraketarik dagoen')}">${I(RefreshCw,14)} ${t('Actualizado','Eguneratuta')} ${stamp}</button>`;
+    ${!__OINTXE_DEMO__&&!__OINTXE_PORTAL__?`<div class="siteShare">${link(publicOrigin+'/',t('Web pública','Web publikoa'))}<button data-a="copyPublic">${I(Copy,14)} ${t('Copiar enlace público','Kopiatu esteka publikoa')}</button></div>`:''}
+    <button class="sync" data-a="reload"  title="${t('Comprobar si hay una actualización','Begiratu eguneraketarik dagoen')}">${I(RefreshCw,14)} ${t('Actualizado','Eguneratuta')} ${stamp}</button>`;
 }
 function hero(name,caption,pic='portada',actions='') {
   return `<section class="hero ${pic}"><div class="heroIm"></div><div class="heroContent">
@@ -190,6 +190,7 @@ function datePanel() {
     <button data-a="allweek" class="textlink">${t('Ver semana completa','Aste osoa ikusi')}</button></div>`;
 }
 function posterLink(source,from) {
+  if(!canPosters)return '';
   const url=['#carteles',source,from,group,place].join('/').replace(/\/+$/,'');
   const label=t('Crear cartel','Sortu kartela');
   return `<a class="ghost posterLaunch" href="${esc(url)}" title="${label}" aria-label="${label}">${I(Images)}<span>${label}</span></a>`;
@@ -296,6 +297,7 @@ function standings() {
 const tabs=(options,selected,action)=>`<div class="tabs">${options.map(([id,text])=>`<button data-a="${action}" data-tab="${id}" class="${selected===id?'active':''}">${text}</button>`).join('')}</div>`;
 function individualLink(id){
   if(!eligible.has(id))return '';
+  if(__OINTXE_PORTAL__)return `<a class="textlink" href="#estadisticas/actas/${esc(id)}">${I(LockKeyhole,15)} ${t('Jugadores y actas','Jokalariak eta aktak')}</a>`;
   const text=t('Estadísticas individuales','Jokalarien estatistikak');
   return id===leagueTeam?`<a class="textlink teamStatsLink" href="#estadisticas/jugadoras">${I(ChartColumnIncreasing,16)} ${text}</a>`
     :link(clubOrigin+'/#estadisticas/actas/'+id,I(LockKeyhole,15)+' '+text+t(' · Acceso privado',' · Sarbide pribatua'),'textlink teamStatsLink');
@@ -306,7 +308,7 @@ function teamView(id) {
   shown=all.filter(upcoming);
   return `<a href="#equipos" class="back">${I(ArrowLeft,16)} ${t('Todos los equipos','Talde guztiak')}</a>`+
     hero(title(team(id).name),esc(cat(id)),'equipos',favBtn(id)+iconBtn('ics',CalendarPlus,t('Calendario del equipo','Taldearen egutegia'),'ghost'))+
-    `<div class="summaryLine">${stat}${__OINTXE_DEMO__?individualLink(id):''}</div>
+    `<div class="summaryLine">${stat}${__OINTXE_DEMO__||(__OINTXE_PORTAL__&&!editor)?individualLink(id):''}</div>
     ${tabs([['calendario',t('Partidos','Partidak')],['tabla',t('Clasificación','Sailkapena')],['formato',t('Competición','Lehiaketa')],...(eligible.has(id)&&editor?[['actas',t('Actas','Aktak')]]:[])],teamTab,'teamTab')}
     <div class="columns"><div class="primary">
     ${teamTab==='tabla'?tablePanel(id,e):teamTab==='formato'?rules(id,e):`${shown.length?grouped(shown):''}<div class="bar"><h2>${t('Partidos anteriores','Aurreko partidak')}</h2></div>${grouped(all.filter(g=>!upcoming(g)),true)}`}</div>
@@ -343,7 +345,7 @@ async function loadReports() {
   try {
     const r=await clubRequest('/api/actas?team='+target);
     if(request!==requestNumber)return;
-    if([401,403].includes(r.status)){reportError='access';return;}
+    if([401,403].includes(r.status)){reportError='access';if(__OINTXE_PORTAL__)location.reload();return;}
     if(!r.ok)throw Error();
     const result=await r.json();
     if(result.team!==target||!Array.isArray(result.checks)||!Array.isArray(result.totals)
@@ -589,14 +591,14 @@ function leagueGameDetail(id){
 function statistics() {
   const choices=[['club',t('Club','Kluba')],['lf2',t('Comparar LF2','LF2 alderatu')]];
   if(__OINTXE_DEMO__)choices.push(['jugadoras',t('Jugadoras LF2','LF2ko jokalariak')]);
-  else if(editor)choices.push(['actas',t('Jugadores y actas','Jokalariak eta aktak')]);
+  else if(editor||__OINTXE_PORTAL__)choices.push(['actas',t('Jugadores y actas','Jokalariak eta aktak')]);
   let caption=games.filter(g=>g.score).length+' '+t('partidos con resultado','partida emaitzarekin');
   let view;
   if(__OINTXE_DEMO__&&statsTab==='jugadoras'){
     const included=board?.rows.filter(r=>r.report).map(r=>r.report);
     caption=included?.length?playerStats(included).length+' '+t('jugadoras','jokalari')+' · '+included.length+' '+t('partidos','partida'):'Smartlog Ointxe · LF2';
     view=leagueBoard();
-  }else if(!__OINTXE_DEMO__&&statsTab==='actas'&&editor)view=playerBoard();
+  }else if(!__OINTXE_DEMO__&&statsTab==='actas'&&(editor||__OINTXE_PORTAL__))view=editor?playerBoard():accountView();
   else view=statsTab==='lf2'?compareLF2():clubStats();
   return hero(t('Estadísticas','Estatistikak'),I(ChartColumnIncreasing)+' '+caption,'estadisticas')+
     tabs(choices,statsTab,'statsTab')+view;
@@ -749,7 +751,7 @@ function matchDetail(g) {
   ${g.venue?link(map,t('Cómo llegar','Nola iritsi')):''}</div>
   <div class="actions">${upcoming(g)&&g.hour&&g.status!=='postponed'?`<button class="btn" data-a="matchIcs">${I(CalendarPlus,17)} ${t('Añadir al calendario','Gehitu egutegira')}</button>`:''}
   <button class="outline" data-a="share">${I(Share2,17)} ${t('Compartir','Partekatu')}</button></div>
-  <a class="detailLink" href="#carteles/partido/${esc(g.id)}">${I(Images)}${t('Crear cartel','Sortu kartela')} ${I(ChevronRight,17)}</a>
+  ${canPosters?`<a class="detailLink" href="#carteles/partido/${esc(g.id)}">${I(Images)}${t('Crear cartel','Sortu kartela')} ${I(ChevronRight,17)}</a>`:''}
   ${g.id.startsWith('feb-')?`<a class="detailLink" data-opp="${esc(g.homeId?g.away:g.home)}" href="#estadisticas/lf2">${I(ChartNoAxesColumn)}${t('Comparar los dos equipos','Bi taldeak alderatu')} ${I(ChevronRight,17)}</a>`:''}
   <a class="detailLink" href="#equipo/${esc(id)}">${I(Users)}${t('Ficha del equipo','Taldearen fitxa')} ${I(ChevronRight,17)}</a>
   <a class="detailLink" href="#clasificaciones/${esc(id)}">${I(Trophy)}${t('Clasificación y fases','Sailkapena eta faseak')} ${I(ChevronRight,17)}</a>
@@ -757,7 +759,7 @@ function matchDetail(g) {
   if(!modal.open)modal.showModal();
 }
 let lastPage='',activeRoute='',posterState;
-const frontTools=()=>({t,eu,tr,cat,I,esc,now,full,shortDay,status,placeName,data:{...data,news},stars,favGame,matchRow,badge,ids,label,notify,matchName:(g,who)=>side(g,who,22)});
+const frontTools=()=>({t,eu,tr,cat,I,esc,now,canPosters,full,shortDay,status,placeName,data:{...data,news},stars,favGame,matchRow,badge,ids,label,notify,matchName:(g,who)=>side(g,who,22)});
 function acceptFeed(value){
   feedRevision++;
   news=value;
@@ -805,6 +807,9 @@ function render(navigate=false) {
   if(desk&&!desk.leave(location.hash))return;
   let [page,id]=routes();
   if(__OINTXE_DEMO__&&page==='admin')page='inicio';
+  if(page==='acceso'&&!__OINTXE_PORTAL__)page='inicio';
+  if(page==='carteles'&&!canPosters)page=__OINTXE_PORTAL__?'acceso':'inicio';
+  if(__OINTXE_PORTAL__&&page==='admin'&&!publisher)page='acceso';
   if(page==='partido') {
     const g=games.find(g=>g.id===id);
     if(g) {
@@ -820,7 +825,7 @@ function render(navigate=false) {
   }
   selectedGame=null;
   if(modal.open)modal.close();
-  if(!['admin','inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
+  if(!['admin','acceso','club','inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
   const changed=activeRoute!==location.hash;
   if(changed) {
     if(page==='inicio')slide=0;
@@ -836,7 +841,7 @@ function render(navigate=false) {
     if(page==='agenda'&&!id&&['inicio','actualidad','noticia'].includes(lastPage)){
       week=weekGames(monday(now)).length?monday(now):homeSchedule(games,now).week||monday(now);
     }
-    if(page==='estadisticas')statsTab=id==='lf2'?'lf2':__OINTXE_DEMO__&&['jugadoras','demo','actas'].includes(id)?'jugadoras':id==='actas'&&editor?'actas':'club';
+    if(page==='estadisticas')statsTab=id==='lf2'?'lf2':__OINTXE_DEMO__&&['jugadoras','demo','actas'].includes(id)?'jugadoras':(['actas','jugadoras','demo'].includes(id)&&(editor||__OINTXE_PORTAL__))?'actas':'club';
     if(page==='agenda'&&id&&/^\d{4}-\d{2}-\d{2}$/.test(id)&&Number.isFinite(+date(id))) {
       week=monday(id);
       const [, ,teamCode,venue,oneDay]=routes();
@@ -850,21 +855,29 @@ function render(navigate=false) {
   lastPage=page;
   activeRoute=location.hash;
   layout(page);
-  const views={inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
+  const views={acceso:accountView,club:()=>clubPage(clubKey(id),frontTools(),sponsors),inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
     agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
   if(!__OINTXE_DEMO__&&page==='admin'){
     posterState?.custom?.close();
     posterState=null;
     main.innerHTML='<section id="newsDesk"></section>';
     desk.mount($('#newsDesk'),frontTools(),publisher);
-  }else if(page==='carteles') {
+  }else if(page==='carteles'&&canPosters) {
     const tools={data,route:routes(),ids,t,eu,I,label,esc,notify,now};
-    if(changed||!posterState){
-      posterState?.custom?.close();
-      posterState=startPosters(tools);
-    }
-    main.innerHTML='<section id="posterStudio"></section>';
-    mountPosters($('#posterStudio'),posterState,tools);
+    main.innerHTML='<section id="posterStudio" class="loading">'+t('Cargando carteles…','Kartelak kargatzen…')+'</section>';
+    const root=$('#posterStudio');
+    const studio='/api/carteles.js';
+    import(studio).then(({startPosters,mountPosters})=>{
+      if(!root.isConnected||!canPosters)return;
+      if(changed||!posterState){
+        posterState?.custom?.close();
+        posterState=startPosters(tools);
+      }
+      root.className='';
+      mountPosters(root,posterState,tools);
+    }).catch(()=>{
+      if(root.isConnected)root.textContent=t('No se pudo abrir el editor. Comprueba tu sesión.','Ezin izan da editorea ireki. Egiaztatu saioa.');
+    });
   }else{
     posterState?.custom?.close();
     posterState=null;
@@ -1069,14 +1082,25 @@ async function boot() {
   apply(copy?.version===1&&Date.parse(copy.updated)>Date.parse(snapshot.updated)?copy:snapshot);
   if(now<games[0].day||now>add(games.at(-1).day,28))week=monday(data.updated.slice(0,10));
   render();
+  if(__OINTXE_PORTAL__)attachLogin({t,render,notify});
   if(!__OINTXE_DEMO__)json('/api/perfil').then(value=>{
     editor=value.editor===true;
     publisher=value.publisher===true||editor;
-    if(lastPage==='admin')render();
-    else if(editor&&!modal.open&&['estadisticas','equipo'].includes(lastPage)){if(routes()[1]==='actas')statsTab='actas';render();}
-    else if(publisher)layout(lastPage);
+    canPosters=value.posters===true||publisher;
+    if(lastPage==='estadisticas'&&['actas','jugadoras','demo'].includes(routes()[1])&&editor)statsTab='actas';
+    if(canPosters||['admin','acceso','estadisticas'].includes(lastPage))render();
     refreshNews();
-  }).catch(()=>{publisher=false;if(lastPage==='admin')render();});
+  }).catch(()=>{publisher=false;if(['admin','acceso','estadisticas'].includes(lastPage))render();});
+  if(__OINTXE_PORTAL__){
+    const recheck=async()=>{
+      if(!canPosters)return;
+      const p=await json('/api/perfil').catch(()=>null);
+      if(!p||p.posters!==true||Boolean(p.editor)!==editor||Boolean(p.publisher)!==publisher)location.reload();
+    };
+    window.addEventListener('pageshow',e=>{if(e.persisted)recheck();});
+    window.addEventListener('focus',recheck);
+    if(typeof setInterval==='function')setInterval(()=>{if(!document.hidden)recheck();},300000);
+  }
   refresh();
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&!modal.open){

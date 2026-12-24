@@ -3,7 +3,7 @@ import {ours,title,norm} from './domain.mjs';
 import {homeEdition,homeSchedule,readStory,teamLevel,official,youthLevels} from './home.mjs';
 
 import {picture as img,articleHTML,uploaded} from './news.mjs';
-const sponsors=[
+export const sponsors=[
   ['mu','Mondragon Unibertsitatea','https://www.mondragon.edu/'],
   ['smartlog','Smartlog','https://smartlog-group.com/'],
   ['ausolan','Ausolan','https://www.ausolan.com/'],
@@ -67,7 +67,7 @@ function newsCards(list,{esc,shortDay}) {
   </a>`).join('')}</div>`;
 }
 
-function schedules(schedule,saved,{t,esc,cat,I,shortDay,status,matchName,stars}) {
+function schedules(schedule,saved,{t,esc,cat,I,shortDay,status,matchName,stars,canPosters}) {
   const {week,previous,fixtures,finals}=schedule;
   const list=(items,result)=>`<section class="scheduleColumn">
     <div class="scheduleTitle"><h3>${result?t('Últimos resultados','Azken emaitzak'):t('Próximos partidos','Hurrengo partidak')}</h3>
@@ -82,7 +82,7 @@ function schedules(schedule,saved,{t,esc,cat,I,shortDay,status,matchName,stars})
       <h2 id="hubTitle">${t('La jornada','Jardunaldia')}</h2>
       <div class="hubActions">
         ${stars.size?`<button class="homeAction" data-a="homeFav" aria-pressed="${saved}">${I(Star,17)}${saved?t('Ver todos','Ikusi guztiak'):t('Mis equipos','Nire taldeak')}</button>`:''}
-        <a class="homeAction" href="${week?'#carteles/agenda/'+week:previous?'#carteles/resultados/'+previous:'#carteles'}">${I(Images,18)}${t('Carteles','Kartelak')}</a>
+        ${canPosters?`<a class="homeAction" href="${week?'#carteles/agenda/'+week:previous?'#carteles/resultados/'+previous:'#carteles'}">${I(Images,18)}${t('Carteles','Kartelak')}</a>`:''}
       </div>
     </div>
     <div class="scheduleGrid">${list(fixtures,false)}${list(finals,true)}</div>
@@ -97,25 +97,25 @@ function academy({t,tr,esc,eu,data}) {
       <div class="leadKicker"><i></i>Ointxe Saskibaloia</div>
       <h2>${t('Nuestra cantera','Gure harrobia')}</h2>
       <div class="academyLinks">${levels.map(([level,n])=>`<a href="#equipos/${norm(level)}">${esc(tr(level))}<span>${n}</span></a>`).join('')}</div>
-      <a class="academySchool" href="${official('school',eu)}" target="_blank" rel="noopener noreferrer">${t('Conoce la Saskieskola','Ezagutu Saskieskola')}</a>
+      <a class="academySchool" href="${official('school')}">${t('Conoce la Saskieskola','Ezagutu Saskieskola')}</a>
     </div>
   </section>`;
 }
 
 function clubFooter({t,eu}) {
-  const more=(key,label)=>`<a href="${official(key,eu)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const more=(key,label)=>`<a href="${official(key)}">${label}</a>`;
   return `<section class="frontSponsors"><div class="shell">
     <h2>${t('Patrocinadores principales','Babesle nagusiak')}</h2>
     <div>${sponsors.map(([logo,name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="/img/partners/${logo}.png" loading="lazy" alt="${name}"></a>`).join('')}</div>
-    ${more('partners',t('Todos los patrocinadores','Babesle guztiak'))}
+    ${more('partners',t('Patrocinadores','Babesleak'))}
   </div></section>
   <div class="clubLinks"><div class="shell">
-    <a href="${eu?'https://ointxe.eus/':'https://ointxe.eus/es/inicio/'}" target="_blank" rel="noopener noreferrer"><img src="/img/ointxe.png" alt="Ointxe Saskibaloia"></a>
+    <a href="#inicio"><img src="/img/ointxe.png" alt="Ointxe Saskibaloia"></a>
     <div><b>${t('El club','Kluba')}</b>
       ${more('club',t('Conoce Ointxe','Ezagutu Ointxe'))}
       ${more('docs',t('Documentos','Dokumentuak'))}
       ${more('members',t('Hazte socio','Egin zaitez bazkide'))}</div>
-    <div><b>Ointxe</b>${more('school','Saskieskola')}${more('shop',t('Tienda','Denda'))}
+    <div><b>Ointxe</b>${more('school','Saskieskola')}${more('shop',t('Tienda','Denda'))}${more('campus',t('Campus','Kanpusa'))}
       <a href="mailto:ointxe@ointxe.eus">ointxe@ointxe.eus</a></div>
     <div><b>${t('Síguenos','Jarrai gaitzazu')}</b>
       <a href="https://www.instagram.com/ointxe/" target="_blank" rel="noopener noreferrer">Instagram</a>
@@ -168,6 +168,7 @@ export function storyPage(s,{t,esc,I,full,matchRow},preview=false) {
     <div class="actions">
       ${s.team?`<a class="btn" href="#equipo/${esc(s.team)}">${I(Users,17)}${t('Ver equipo','Ikusi taldea')}</a>
       <a class="outline" href="#clasificaciones/${esc(s.team)}${s.game?'/'+esc(s.game.stage):''}">${I(Trophy,17)}${t('Clasificación','Sailkapena')}</a>`:''}
+      ${s.url?.startsWith('#club/')?`<a class="btn" href="${esc(s.url)}">${esc(s.action)}</a>`:''}
       ${s.url&&/^https:\/\//i.test(s.url)?`<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.action)}</a>`:''}
     </div>
   </article>`;

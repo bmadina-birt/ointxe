@@ -98,7 +98,7 @@ test('Todas las categorías de cantera tienen entrada en el directorio',()=>{
 test('La vista enlaza partido, fase, cantera, agenda y carteles en euskera y conserva las fotos locales',async()=>{
   const {data}=christmas();
   const date=d=>formatDate(d,{day:'numeric',month:'long'},true);
-  const ctx={t:(_,eu)=>eu,eu:true,esc:String,now:today,tr:v=>localize(v,true),data,stars:new Set(),
+  const ctx={canPosters:true,t:(_,eu)=>eu,eu:true,esc:String,now:today,tr:v=>localize(v,true),data,stars:new Set(),
     I:()=>'',cat:id=>localize(data.teams[id].category,true),shortDay:date,full:date,status:g=>g.hour,
     placeName:g=>g.venue,matchName:(g,k)=>g[k],matchRow:g=>g.id,badge:()=>''};
   const page=homeView(ctx,0,false),story=newsView(ctx,last);

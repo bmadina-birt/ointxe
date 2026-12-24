@@ -4,28 +4,28 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 **Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
 
-## Demo para la dirección
+## Portal de Ointxe
 
-[La presentación pública](https://ointxe-demo.bmadina.chatgpt.site) y la aplicación privada utilizan dos Workers independientes. La web pública conserva las portadas, las fotografías de archivo, las cabeceras originales y las noticias deportivas automáticas. Las fotos subidas desde el panel y la administración permanecen en la web privada.
+[Portada](https://ointxe-demo.bmadina.chatgpt.site/) · [Agenda](https://ointxe-demo.bmadina.chatgpt.site/#agenda) · [Acceso del club](https://ointxe-demo.bmadina.chatgpt.site/#acceso)
 
-- **Compartir sin sesión.** Envía [la portada](https://ointxe-demo.bmadina.chatgpt.site/) o [la agenda](https://ointxe-demo.bmadina.chatgpt.site/#agenda). En la barra del área privada, **Web pública** abre la portada y **Copiar enlace público** copia su dirección. Los botones de compartir y los calendarios descargados enlazan a partidos públicos, aunque se hayan generado desde la cuenta del club.
-- **Agenda y resultados.** El Worker valida `GET /api/agenda` antes de enviar la temporada al navegador. La caché colectiva dura diez minutos. Una respuesta inesperada conserva la última copia válida en el dispositivo.
-- **[Jugadoras LF2](https://ointxe-demo.bmadina.chatgpt.site/#estadisticas/jugadoras).** Se puede ordenar la plantilla por columna, alternar entre anotación y estadísticas FEB, abrir una jugadora y pulsar una barra para consultar su partido. El enlace anterior `/#estadisticas/demo` abre esta misma vista. Solo se incluyen encuentros de la liga de Smartlog con estadísticas publicadas por la FEB. Las ausencias de datos se reflejan en el recuento de partidos.
-- **Datos de la FEB.** Al abrir la pestaña se consulta `GET /api/lf2`. El Worker solo solicita `GET /lf2` a la función `club` de Neon. La función vuelve a validar el equipo, la fase, el origen, los parciales y el marcador de las lecturas automáticas. Excluye ediciones manuales, conflictos y cualquier otra competición. Ambas rutas rechazan parámetros. La respuesta se comprueba campo a campo antes de reutilizarla en el centro de datos durante cinco minutos. Queda fuera del almacenamiento local, la caché sin conexión y el repositorio. La sincronización existente renueva los partidos sin necesidad de desplegar de nuevo.
-- **Acceso del club.** En **Área privada · Equipos y actas** se abre la aplicación con autenticación. La opción **Estadísticas individuales** de cada ficha de cantera lleva directamente a su equipo tras acceder con la cuenta autorizada. El Worker público carece de credenciales de edición, rutas de actas y acceso al almacén de fotografías privadas. Cualquiera con el enlace puede consultar la parte pública. Se conserva `noindex` en la presentación.
+La portada, los equipos, los partidos, las clasificaciones y los datos colectivos se consultan directamente. Para consultar las fichas individuales de todos los equipos con actas, entra en **Estadísticas → Jugadores y actas**. Usa el correo autorizado por el club y el código de seis cifras. Los enlaces antiguos a jugadoras abren esta misma vista. Se mantienen los datos reales y las imágenes del club.
 
-Desde `app` con Node 24, ejecuta `npm ci` y `npm run dev:demo` para probarla. `npm run build:demo` genera el módulo ESM independiente `app/demo/dist/server/index.js` para un Worker de Cloudflare sin secretos ni enlaces a otros recursos de la cuenta. Publica solo ese módulo en el Worker de demostración. `npm run build` genera el Worker privado, que requiere la identidad de Sites. Para comprobar ambos paquetes ejecuta `npm run build && npm test`.
+- **Deporte.** Las cuentas de `CLUB_EDITOR_EMAIL` pueden consultar y editar actas, gestionar noticias y preparar carteles.
+- **Comunicación.** Las cuentas de `CLUB_NEWS_EDITORS` publican noticias y preparan carteles.
+- **Carteles.** Las cuentas de `CLUB_POSTER_EDITORS` solo reciben la herramienta de diseño.
 
-### Publicación directa en Cloudflare Pages
+Cada lista se configura como secreto de la función `acceso`, con las direcciones separadas por comas. Una cuenta verificada necesita autorización expresa. El servidor comprueba los permisos en cada consulta. La sesión dura ocho horas como máximo. Para salir, abre **Mi cuenta → Cerrar sesión**. El navegador recibe una cookie Secure, HttpOnly y SameSite. La base guarda la huella de la sesión. Las actas, los borradores y el módulo de carteles quedan fuera de la caché sin conexión.
 
-Con Node 24, ejecuta `npm ci` y `npm run build:pages` desde `app`. El archivo `demo/dist/Ointxe-Cloudflare.zip` contiene la parte pública con sus imágenes, fuentes y copia de la temporada. La función solo atiende `/api/*` y consulta la agenda y LF2 en Neon. No se necesitan credenciales de la aplicación privada.
+## Cloudflare Pages y Neon
 
-1. Abre [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) y crea un proyecto de Pages de [carga directa](https://developers.cloudflare.com/pages/get-started/direct-upload/).
-2. Elige un nombre disponible y sube el ZIP sin descomprimir. Publica el sitio.
-3. Comprueba en una ventana privada la portada, `/#agenda` y `/#estadisticas/jugadoras`. Verifica que `/api/actas` y `/api/edicion` devuelvan 404.
-4. Si la nueva dirección pasa a ser la principal, actualiza el origen público de la versión privada en `app/club.mjs` y su prueba en `app/tests/sharing.test.mjs`. Publica la aplicación privada conservando su restricción de acceso.
+Desde `app`, con Node 24, ejecuta `npm ci`, `npm run build` y `npm test`. Para la publicación directa de Pages ejecuta `npm run build:pages`. Sube únicamente `app/portal/dist/Ointxe.zip` al proyecto de [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). El ZIP contiene los recursos del club, las cabeceras, las rutas y el Worker para `/api/*`. El comando `npm run build:portal` genera la versión de un solo módulo para el alojamiento alternativo. Ambos usan el mismo cliente, los mismos permisos y la misma temporada.
 
-Para publicar cambios de código o de fotografías, genera otro ZIP y súbelo al mismo proyecto. Las actualizaciones de partidos y estadísticas llegan mediante las consultas automáticas existentes.
+1. En Neon, activa Managed Better Auth en la base `ointxe` y aplica `app/api/portal.sql` después del esquema de la aplicación. La función `club` sigue recibiendo el calendario y las actas de GitHub Actions.
+2. Desde `app`, empaqueta `api/portal.mjs` con `npx esbuild api/portal.mjs --bundle --platform=node --format=esm --minify --target=node24 --outfile=dist/acceso/index.mjs`. Despliega `index.mjs` en la raíz del ZIP de la función `acceso`. Configura allí los permisos. Neon proporciona la conexión y la URL de autenticación. Comprueba el origen de la función en `portal/worker.mjs` antes de compilar el portal.
+3. Comprueba sin sesión la portada, las fichas de equipo y la agenda. Los accesos a `/api/actas`, `/api/edicion` y `/api/carteles.js` deben devolver 403. Con la cuenta autorizada comprueba la selección de equipo y el cierre de sesión.
+4. Vuelve a desplegar si cambian código o fotografías estáticas. El calendario, los resultados y las actas se actualizan con los procesos existentes. La función del portal guarda las fotografías del editor en `club_media` y solo las sirve sin sesión si están publicadas.
+
+El alojamiento de respaldo privado usa la identidad de Sites y su propio almacén de fotografías. Su Worker requiere autenticación de la plataforma y no debe subirse directamente a Pages. Las rutas del antiguo visor aislado se conservan solo para pruebas de regresión.
 
 ## Portada del club
 
@@ -37,11 +37,11 @@ En `/` o `/#inicio` aparecen los destacados, el siguiente encuentro de LF2, la a
 
 - **Deporte.** `app/home.mjs` prepara en el dispositivo los resúmenes de LF2, cantera y Ondoan con la misma copia colectiva que usa la agenda. El liderato requiere que la posición, los partidos jugados y las victorias de la clasificación concuerden con los resultados de esa fase. La jornada omite citas aplazadas, suspendidas o canceladas y puede filtrarse por favoritos. La ficha de cada partido conserva el marcador federativo. La portada no solicita actas ni incorpora datos individuales.
 - **Actualidad.** `/#actualidad` reúne la selección vigente. Las noticias deportivas enlazan con el partido, el equipo y la clasificación de esa fase. El panel de Comunicación permite cambiar las noticias sin desplegar código. La sincronización deportiva funciona por separado.
-- **Cantera y club.** Las categorías llevan al directorio filtrado, por ejemplo `/#equipos/cadete`. Los accesos institucionales, las altas de socios, la escuela y la tienda apuntan a la web de Ointxe en el idioma seleccionado. Esta versión conserva el acceso privado de la aplicación.
+- **Cantera y club.** Las categorías llevan al directorio filtrado, por ejemplo `/#equipos/cadete`. Los enlaces del club llevan a las secciones internas en ambos idiomas. Las solicitudes de abono y los pedidos se tramitan por correo. La preinscripción escolar utiliza el formulario oficial.
 
 ## Panel de Comunicación
 
-Abre [Noticias y portada](https://ointxe-arrasate.bmadina.chatgpt.site/#admin) con la cuenta autorizada o pulsa el icono de cuatro cuadros junto al idioma. La zona de publicación se puede usar desde el móvil.
+Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de publicación se puede usar desde el móvil.
 
 1. **Noticias.** Pulsa **Nueva noticia** para un aviso de tienda, un campus, inscripciones o actividades. También puedes buscar, editar o archivar las noticias actuales. El icono del ojo lleva a la versión que ven los lectores.
 2. **Redacción.** Escribe el titular, la entradilla y el contenido. Puedes utilizar negritas, cursivas, subtítulos y listas. Cambia de pestaña entre **Castellano** y **Euskara** para preparar ambas versiones, cada una con su propio enlace HTTPS y texto de botón. Si falta un idioma, el panel lo advierte antes de publicar y muestra el texto disponible en los dos idiomas.
@@ -80,7 +80,7 @@ Para sustituir una foto, actualiza el archivo WebP y su referencia en `app/publi
 
 ## Carteles de jornada
 
-En **Agenda** y **Resultados**, pulsa **Crear cartel** (icono de imágenes en móvil). En la ficha de cada partido hay un acceso al cartel individual. La ruta directa es `/#carteles`. La interfaz conserva su idioma y cada cartel se puede generar en euskera o castellano.
+Con una cuenta autorizada, en **Agenda** y **Resultados**, pulsa **Crear cartel** (icono de imágenes en móvil). En la ficha de cada partido hay un acceso al cartel individual. La ruta directa es `/#carteles`. La interfaz conserva su idioma y cada cartel se puede generar en euskera o castellano.
 
 1. Elige la semana, los partidos en casa o fuera, el equipo o un encuentro concreto. Si hay parón, la agenda propone la próxima semana con partidos y los resultados muestran la última con marcadores.
 2. Selecciona publicación de 1080 × 1350 o historia de 1080 × 1920. La vista previa muestra el recorte real. Puedes cambiar la foto, elegir una propia o prescindir de la imagen y ocultar la franja de patrocinio.
@@ -105,7 +105,7 @@ npm run dev
 | Componente | Dónde se ejecuta | Responsabilidad |
 |---|---|---|
 | Interfaz instalable | Navegador | Agenda, perfiles, partidos, resultados, clasificaciones, estadísticas y favoritos |
-| Worker de la aplicación | Cloudflare a través de Sites | Entrega la copia de partida, solicita actualizaciones y controla el acceso a la zona privada |
+| Worker de la aplicación | Cloudflare Pages y Sites | Entrega la copia de partida, solicita actualizaciones y controla el acceso a la zona privada |
 | API del club | Neon Functions, Node 24, Frankfurt | Lee la agenda, recibe actualizaciones del flujo autorizado y valida la edición de actas |
 | Base de datos | PostgreSQL 17 en Neon, base `ointxe` | `club_calendar` conserva la última temporada publicada y `club_reports` las fichas de Ointxe con revisión y versiones. `club_sheet_checks` conserva el estado de cada importación |
 | Importadores | Python 3.12 y Django 5.2 | Leen páginas federativas, validan los datos y generan la copia colectiva. El lector de actas se ejecuta en un entorno privado |
@@ -170,7 +170,7 @@ python manage.py sincronizar_actas
 
 El segundo comando revisa los partidos del piloto con enlace a acta. Estos enlaces se recuperan al sincronizar con Gisaski. Si hay una discrepancia de fecha, comprueba que el acta corresponde al partido antes de usar `--aceptar-fecha-distinta`. Volver a importar el mismo documento conserva la ficha.
 
-La agenda estática publica datos colectivos de partidos, equipos y competiciones. Los documentos originales, sus enlaces, licencias, firmas y estadísticas de cantera se gestionan en el entorno privado. El PDF se usa durante la importación. La vista pública de jugadoras procede de las tablas de la FEB de Liga Femenina 2.
+La agenda estática publica datos colectivos de partidos, equipos y competiciones. Los documentos originales, sus enlaces, licencias, firmas y estadísticas de cantera se gestionan en el entorno privado. El PDF se usa durante la importación. Las fichas individuales de la FEB se incluyen en el panel privado.
 
 
 ## Actas y estadísticas en la web privada

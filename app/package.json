@@ -12,7 +12,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:demo": "node demo/build.mjs",
-    "build:pages": "node demo/pages.mjs",
+    "build:portal": "node portal/build.mjs",
+    "build:pages": "node portal/build.mjs --pages",
     "dev": "node scripts/dev.mjs",
     "dev:demo": "npm run build:demo && node scripts/dev.mjs --demo",
     "test": "node --test tests/*.test.mjs"

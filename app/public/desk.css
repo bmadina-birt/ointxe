@@ -1,17 +1,4 @@
 /* Comunicación · acceso y artículos */
-.privateBar{background:var(--deep);color:#fff;font-size:12px;font-weight:650}
-.privateBar .shell,.privateBar .shell>span,.privateBar a,.privateBar button{display:flex;align-items:center;gap:5px}
-.privateBar .shell{min-height:38px;gap:16px;flex-wrap:wrap}
-.privateBar .shell>span{margin-right:auto;color:var(--turquoise)}
-.privateBar a,.privateBar button{min-height:32px}
-.privateBar button{gap:3px}
-.privateBar button svg{margin-right:3px}
-.privateBar a:hover,.privateBar button:hover{color:var(--turquoise)}
-.privateBar :focus-visible{outline-color:var(--turquoise);outline-offset:0}
-@media(max-width:540px){
-  .privateBar .shell{gap:0 10px;font-size:11px}
-  .privateBar button span{display:none}
-}
 .tools:has(.adminEntry){gap:13px}
 .adminEntry,.deskIcon{display:grid;place-items:center;min-width:37px;min-height:37px;color:#62586f;border-radius:10px}
 .adminEntry:hover,.adminEntry[aria-current],.deskIcon:hover{color:var(--purple);background:var(--wash)}
@@ -240,4 +227,28 @@ body:has(.deskSave) #toast{bottom:100px}
   .deskEditHead .deskName{font-size:10px;letter-spacing:.06em}
   #newsDesk .deskSave button{padding-inline:8px}
   .deskSave>div{gap:5px}
+}
+.siteShare,.siteShare button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.siteShare button{font-weight:650;color:var(--purple)}
+.accountPanel{display:grid;grid-template-columns:38% 1fr;width:min(760px,100%);margin:clamp(20px,5vw,68px) auto;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:white;box-shadow:var(--shadow)}
+.accountCover{position:relative;display:flex;align-items:flex-end;min-height:320px;background:var(--deep);isolation:isolate}
+.accountCover img,.accountCover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.accountCover:after{content:'';background:linear-gradient(180deg,#39165c40,#250c43e0)}
+.accountCover b{color:#fff;font:800 54px/.92 Barlow,sans-serif;letter-spacing:.02em;padding:28px}
+.accountCover span{display:block;color:var(--turquoise);font:800 14px/1.5 Inter,sans-serif;letter-spacing:.18em}
+.accountBody,.accountBody form,.accountBody label{display:grid;gap:15px;align-content:center}
+.accountBody{padding:clamp(24px,4vw,48px);min-width:0;font-size:15px}
+.accountBody label{gap:7px;font-size:14px;font-weight:650}
+.accountBody p{overflow-wrap:anywhere;color:var(--muted);margin:0}
+.accountBody h2,.infoGrid h2{font:800 clamp(30px,3vw,39px)/1.04 Barlow,sans-serif;text-transform:uppercase}
+.accountBody input{width:100%;min-width:0;padding:13px;border:1px solid #cbc6d7;border-radius:10px;font:500 16px Inter,sans-serif}
+.accountBody input[name=code]{font-variant-numeric:tabular-nums;letter-spacing:.35em}
+.accountBody .btn,.accountBody .outline{justify-content:center;min-height:46px}
+.accountBody [role=alert]:empty{display:none}
+.accountBody [role=alert]{color:var(--violet);font-weight:600}
+@media(max-width:620px){
+  .accountPanel{grid-template-columns:100%;margin:16px auto}
+  .accountCover{min-height:106px}
+  .accountCover b{font-size:38px;padding:20px}
+  .accountCover span{font-size:11px}
 }

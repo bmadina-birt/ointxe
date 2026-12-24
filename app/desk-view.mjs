@@ -149,7 +149,7 @@ export function writingView(s,ctx){
           <div class="deskProse articleText" role="textbox" aria-multiline="true" aria-labelledby="textCaption" data-prose contenteditable="true" data-empty="${t('Escribe la noticia…','Idatzi albistea…')}"></div>
         </div></div>
       <details class="deskLink" ${copy.url?'open':''}><summary>${I(Link2,17)} ${t('Enlace externo','Kanpoko esteka')}</summary>
-        <label class="deskField">URL<input type="url" name="url" value="${esc(copy.url)}" maxlength="900" placeholder="https://"></label>
+        <label class="deskField">URL<input type="text" inputmode="url" name="url" value="${esc(copy.url)}" maxlength="900" placeholder="https://"></label>
         <label class="deskField">${t('Texto del botón','Botoiaren testua')}<input name="action" value="${esc(copy.action)}" maxlength="55" placeholder="${t('Más información','Informazio gehiago')}"></label>
       </details>
     </div>`;

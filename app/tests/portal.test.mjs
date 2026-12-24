@@ -1,0 +1,168 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
+import {unzipSync,strFromU8} from 'fflate';
+import {buildPortal} from '../portal/build.mjs';
+import {access,roles} from '../api/access.mjs';
+import {clubPages} from '../home.mjs';
+import {labels} from '../club-pages.mjs';
+import {readdir,readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import privateWorker from '../dist/server/index.js';
+
+const site='https://club.pages.dev';
+const files=unzipSync(await buildPortal(true));
+const script=strFromU8(files['club.js']);
+const data=JSON.parse(strFromU8(files['temporada.json']));
+const module=async bytes=>(await import('data:text/javascript;base64,'+Buffer.from(bytes).toString('base64'))).default;
+const workers=[await module(files['_worker.js']),await module(await buildPortal())];
+const call=(worker,path,init)=>worker.fetch(new Request(site+'/api/'+path,init));
+const owner='test@example.org',env={CLUB_EDITOR_EMAIL:owner,CLUB_NEWS_EDITORS:'news@example.org',CLUB_POSTER_EDITORS:'art@example.org',NEON_AUTH_BASE_URL:'https://example.org/auth'};
+
+test('El paquete contiene las imágenes originales y excluye actas, sesiones y el editor de carteles de los archivos públicos',async()=>{
+  for(const name of ['index.html','club.js','manifest.webmanifest','home.css','desk.css','club.css']){
+    const bytes=await (await workers[1].fetch(new Request(site+'/'+name))).arrayBuffer();
+    assert.deepEqual(new Uint8Array(bytes),files[name]);
+    assert.doesNotMatch(strFromU8(files[name]),/demoLink|privateBar|Ointxe Demo| · Demo|CLUB_EDITOR_EMAIL|CLUB_API_KEY|posterArchive|Preparando cartel|X-Club-Session/);
+  }
+  assert.doesNotMatch(strFromU8(files['sw.js']),/\/api\/|carteles\.js/);
+  assert.ok(!files['carteles.js']&&!files['api/carteles.js']);
+  for(const file of await readdir('public/img',{recursive:true,withFileTypes:true})){
+    if(!file.isFile())continue;
+    const path=join(file.parentPath,file.name);
+    assert.deepEqual(Buffer.from(files[path.slice(7)]),await readFile(path));
+  }
+});
+
+test('El rol de comunicación y el de carteles no obtienen acceso a las actas',()=>{
+  assert.deepEqual(roles(owner,env),{editor:true,publisher:true,posters:true});
+  assert.deepEqual(roles('news@example.org',env),{editor:false,publisher:true,posters:true});
+  assert.deepEqual(roles('art@example.org',env),{editor:false,publisher:false,posters:true});
+  assert.deepEqual(roles('visitor@example.org',env),{editor:false,publisher:false,posters:false});
+});
+
+test('Solo un código verificado para la dirección autorizada abre sesión. Cerrar y retirar el permiso invalidan el acceso',async()=>{
+  const keys=new Map(),calls=[];
+  let verified=false;
+  const config={...env};
+  const auth=access({reserve:()=>true,save:(k,v)=>keys.set(k,v),account:k=>keys.get(k),revoke:k=>keys.delete(k)},config,
+    async (url,options)=>{
+      const body=JSON.parse(options.body);calls.push(url);
+      if(body.otp==='123456')return Response.json({token:'provider',user:{email:owner,emailVerified:verified}});
+      return Response.json({success:true},body.otp?{status:400}:{});
+    });
+  const invoke=(email,code)=>auth.login(new Request(site,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,code})}),code?'/entrar':'/codigo');
+  assert.equal((await invoke('visitor@example.org')).status,200);
+  assert.equal((await invoke('visitor@example.org','123456')).status,403);
+  assert.equal(calls.length,0);
+  assert.equal((await invoke(owner)).status,200);
+  assert.equal((await invoke(owner,'111111')).status,403);
+  assert.equal((await invoke(owner,'123456')).status,403);
+  verified=true;
+  assert.equal((await invoke('art@example.org','123456')).status,403);
+  const response=await invoke(owner,'123456');
+  const key=response.headers.get('x-club-session');
+  assert.match(key,/^[a-zA-Z0-9_-]{43}$/);
+  assert.ok(!keys.has(key)&&keys.size===1);
+  assert.deepEqual(await response.json(),{ok:true});
+  const session=new Request(site,{method:'POST',headers:{Authorization:'Bearer '+key}});
+  assert.equal((await auth.identify(session)).editor,true);
+  config.CLUB_EDITOR_EMAIL='';
+  assert.equal((await auth.identify(session)).editor,false);
+  await auth.login(session,'/salir');
+  assert.equal(keys.size,0);
+});
+
+test('En ambos despliegues el acceso anónimo y las cabeceras de identidad sin sesión no permiten actas, edición ni carteles',async()=>{
+  const fake={'oai-authenticated-user-id':'test','oai-authenticated-user-email':owner,'Authorization':'Bearer test'};
+  for(const worker of workers){
+    for(const path of ['actas','actas?team=a','edicion','carteles.js']){
+      assert.equal((await call(worker,path,{headers:fake})).status,403);
+    }
+    assert.equal((await call(worker,'lf2')).status,404);
+    assert.equal((await call(worker,'entrar',{method:'POST',headers:{Origin:'https://not.example','X-Club-Request':'1'}})).status,403);
+  }
+  assert.equal((await call(privateWorker,'carteles.js')).status,403);
+  const r=await privateWorker.fetch(new Request(site+'/api/carteles.js',{headers:fake}),{...env,CLUB_API_KEY:'value'});
+  assert.equal(r.status,200);
+  assert.match(r.headers.get('cache-control'),/no-store/);
+  assert.match(await r.text(),/mountPosters/);
+});
+
+test('La sesión del portal viaja en una cookie HttpOnly y el editor de carteles exige un permiso comprobado en el servidor',async t=>{
+  const token='z'.repeat(43);
+  let allowed=false;
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.ok(!init.headers.has('cookie'));
+    if(url.endsWith('/entrar'))return Response.json({ok:true},{headers:{'x-club-session':token}});
+    assert.equal(init.headers.get('authorization'),'Bearer '+token);
+    return Response.json({posters:allowed});
+  });
+  const write={method:'POST',headers:{Origin:site,'content-type':'application/json','x-club-request':'1'},body:'{}'};
+  for(const worker of workers){
+    const r=await call(worker,'entrar',write);
+    assert.equal(r.status,200);
+    assert.equal(r.headers.has('x-club-session'),false);
+    assert.match(r.headers.get('set-cookie'),/^__Host-ointxe=.*Secure; HttpOnly; SameSite=Lax; Path=\/; Max-Age=28800/);
+    const headers={cookie:r.headers.get('set-cookie').split(';')[0]};
+    allowed=false;
+    assert.equal((await call(worker,'carteles.js',{headers})).status,403);
+    allowed=true;
+    const studio=await call(worker,'carteles.js',{headers});
+    assert.match(await studio.text(),/mountPosters/);
+    assert.match(studio.headers.get('cache-control'),/no-store/);
+    assert.match((await call(worker,'salir',{...write,headers:{...write.headers,...headers}})).headers.get('set-cookie'),/Max-Age=0/);
+  }
+});
+
+async function view(hash,profile={},eu=false){
+  const events={},nodes=new Map(),requests=[];
+  const fake=()=>({addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},
+    querySelector:()=>null,querySelectorAll:()=>[]});
+  const node=key=>{if(!nodes.has(key))nodes.set(key,fake());return nodes.get(key);};
+  const ctx={
+    document:{querySelector:node,documentElement:{},addEventListener(k,fn){events[k]=fn;}},
+    window:fake(),location:{hash,origin:site,protocol:'https:'},navigator:{},
+    localStorage:{getItem:k=>k==='oi-eu'?String(eu):null,setItem(){}},
+    fetch:async path=>{
+      requests.push(path);
+      if(path==='/api/perfil')return Response.json(profile);
+      if(path==='/api/noticias')return Response.json({items:[],hidden:[]});
+      if(path.startsWith('/api/actas?team='))return Response.json({team:path.split('=')[1],reports:[],checks:[],totals:[]});
+      return Response.json(data);
+    },Response,TextEncoder,AbortController,setTimeout,clearTimeout,console
+  };
+  runInNewContext(script,ctx,{filename:'portal.js'});
+  await new Promise(resolve=>setImmediate(resolve));
+  return {requests,head:node('#head').innerHTML,page:node('#main').innerHTML,modal:node('#detail').innerHTML||''};
+}
+test('El pie y las páginas del club se recorren en ambos idiomas sin salir a la web anterior',async()=>{
+  for(const eu of [false,true]){
+    const home=await view('#inicio',{},eu);
+    assert.doesNotMatch(home.page,/https:\/\/ointxe\.eus|#carteles/);
+    assert.doesNotMatch(home.head,/demoLink|privateBar|Estadísticas de las jugadoras/);
+    assert.match(home.head,/#acceso/);
+    for(const [key,slug] of Object.entries(clubPages)){
+      assert.ok(home.page.includes('href="#club/'+slug+'"'));
+      const v=await view('#club/'+slug,{},eu);
+      assert.ok(v.page.includes('<h1>'+labels[key][Number(eu)]+'</h1>'));
+    }
+  }
+});
+test('Las rutas directas se protegen y la sesión del club carga el equipo solicitado',async()=>{
+  for(const route of ['#carteles','#admin','#estadisticas/actas','#estadisticas/demo']){
+    const v=await view(route);
+    assert.match(v.page,/clubLogin/);
+    assert.doesNotMatch(v.page,/id="posterStudio"|id="newsDesk"/);
+    assert.ok(!v.requests.some(u=>u.includes('/api/actas')));
+  }
+  for(const route of ['#inicio','#agenda','#resultados','#partido/feb-2524961']){
+    const guest=await view(route),owner=await view(route,{editor:true});
+    assert.doesNotMatch(guest.page+guest.modal,/#carteles/);
+    assert.match(owner.page+owner.modal,/#carteles/);
+  }
+  const who='jma-ointxe-oro-2026';
+  const signed=await view('#estadisticas/actas/'+who,{editor:true});
+  assert.ok(signed.requests.includes('/api/actas?team='+who));
+  assert.match(signed.page,/sheetTeam/);
+});

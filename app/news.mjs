@@ -34,7 +34,7 @@ export function checkArticle(p,publish,now=madridTime()){
   if(!validTime(p.start)||!validTime(p.end))return 'date';
   if(p.end&&(p.end<=(p.start||now)||(publish&&p.end<=now)))return 'end';
   for(const copy of [p.es,p.eu]){
-    if(copy.url){
+    if(copy.url&&!/^#club\/[a-z-]+$/.test(copy.url)){
       try{
         const u=new URL(copy.url);
         if(u.protocol!=='https:'||u.username||u.password||!/^https:\/\//i.test(copy.url))return 'url';
