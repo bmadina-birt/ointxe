@@ -6,7 +6,7 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 ## Portal de Ointxe
 
-[Portada](https://ointxe-demo.bmadina.chatgpt.site/) · [Agenda](https://ointxe-demo.bmadina.chatgpt.site/#agenda) · [Acceso del club](https://ointxe-demo.bmadina.chatgpt.site/#acceso)
+[Portada](https://ointxe.pages.dev/) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso)
 
 La portada, los equipos, los partidos, las clasificaciones y los datos colectivos se consultan directamente. Para consultar las fichas individuales de todos los equipos con actas, entra en **Estadísticas → Jugadores y actas**. Usa el correo autorizado por el club y el código de seis cifras. Los enlaces antiguos a jugadoras abren esta misma vista. Se mantienen los datos reales y las imágenes del club.
 

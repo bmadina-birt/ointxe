@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {clubOrigin} from '../bridge.mjs';
 
-const publicSite='https://ointxe-demo.bmadina.chatgpt.site/';
+const publicSite='https://ointxe.pages.dev/';
 const script=await readFile('dist/client/club.js','utf8');
 const data=JSON.parse(await readFile('dist/client/temporada.json','utf8'));
 
