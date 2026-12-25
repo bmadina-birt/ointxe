@@ -7,6 +7,8 @@ import {access,roles} from '../api/access.mjs';
 import club from '../api/index.mjs';
 import portal from '../api/portal.mjs';
 import {clubPages} from '../home.mjs';
+import {orderedTeams} from '../team-order.mjs';
+import {coverage} from '../sheets.mjs';
 import {labels} from '../club-pages.mjs';
 import {readdir,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -212,4 +214,35 @@ test('Las rutas directas se protegen y la sesión del club carga el equipo solic
   const signed=await view('#estadisticas/actas/'+who,{editor:true});
   assert.ok(signed.requests.includes('/api/actas?team='+who));
   assert.match(signed.page,/sheetTeam/);
+});
+
+test('El pie agrupa los enlaces internos, el correo y las redes en ambos idiomas',async()=>{
+  for(const eu of [false,true]){
+    const links=(await view('#inicio',{},eu)).page.split('class="clubLinks"')[1];
+    const blocks=[...links.matchAll(/<b>([^<]+)<\/b>(.*?)<\/div>/gs)];
+    assert.deepEqual(blocks.map(b=>b[1]),eu?['Kluba','Lehiaketa','Parte hartu','Jarrai gaitzazu']:['El club','Competición','Participa','Síguenos']);
+    const urls=blocks.map(b=>[...b[2].matchAll(/href="([^"]+)"/g)].map(m=>m[1]));
+    assert.deepEqual(urls[0],['#club/club','#actualidad','#club/patrocinadores','#club/documentos']);
+    assert.deepEqual(urls[1],['#equipos','#agenda','#resultados','#clasificaciones','#estadisticas']);
+    assert.deepEqual(urls[2],['#club/saskieskola','#club/campus','#club/socios','#club/tienda']);
+    assert.equal(urls[3].length,3);
+    assert.match(links,/mailto:ointxe@ointxe.eus/);
+  }
+});
+
+test('Las tarjetas, los filtros, el balance y las actas comparten el orden del directorio en ES y EU',async()=>{
+  const ids=orderedTeams(data.teams);
+  const sheets=coverage(data);
+  const anchors=html=>[...html.matchAll(/<a href="#equipo\/([^"]+)">/g)].map(m=>m[1]);
+  for(const eu of [false,true]){
+    assert.deepEqual(anchors((await view('#equipos',{},eu)).page),ids);
+    const rows=anchors((await view('#estadisticas',{},eu)).page);
+    assert.deepEqual(rows,ids.filter(id=>data.games.some(g=>g.score&&[g.homeId,g.awayId].includes(id))));
+    for(const [route,select] of [['agenda','group'],['resultados','group'],['clasificaciones','leader'],['estadisticas/actas','sheetTeam']]){
+      const {page}=await view('#'+route,{editor:true},eu);
+      const html=page.split('<select id="'+select+'"')[1].split('</select>')[0];
+      const options=[...html.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);
+      assert.deepEqual(options,select==='sheetTeam'?ids.filter(k=>sheets.has(k)):ids,route);
+    }
+  }
 });

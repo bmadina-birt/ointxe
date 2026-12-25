@@ -114,3 +114,22 @@ test('La vista enlaza partido, fase, cantera, agenda y carteles en euskera y con
     assert.equal((await readFile('public/img/home/'+key+'.webp')).toString('ascii',8,12),'WEBP');
   }
 });
+
+test('Las crónicas cuentan lo que pasó en casa y en la visita a Hondarribia sin sumar puntos de la fase',()=>{
+  const {data}=christmas();
+  const ondoan='gisaski-3290966',junior='gisaski-3290166';
+  for(const eu of [false,true]){
+    const stories=homeEdition(data,today,eu).stories.filter(s=>s.game);
+    const copy=id=>{const s=stories.find(r=>r.key===id);return [s.headline,s.intro,...s.details].join(' ');};
+    assert.match(copy(ondoan),eu?/66–59.*Etxean jokatutako azken bi.*Tabirako Baque/:/66–59.*dos victorias seguidas en casa.*Tabirako Baque/);
+    assert.match(copy(junior),eu?/puntu bakarraz.*lehen garaipena.*81–82.*Musakola/:/por la mínima.*primera victoria.*81–82.*Musakola/);
+    assert.match(copy(last),eu?/zazpi garaipen.*67–61/:/siete victorias.*67–61/);
+    for(const s of stories)assert.doesNotMatch(copy(s.key),/puntos a favor|puntu sartu|569|747|746|1301|847|759/i);
+  }
+  const game=data.games.find(g=>g.id===junior);
+  const old=data.games.find(g=>g.stage===game.stage&&g.homeId===game.awayId&&g.away===game.home);
+  old.score=null;
+  const incomplete=readStory(data,today,false,junior);
+  assert.doesNotMatch(incomplete.intro+incomplete.details.join(' '),/primera victoria|Musakola/);
+  assert.match(incomplete.details[0],/81–82/);
+});
