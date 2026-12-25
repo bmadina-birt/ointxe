@@ -92,6 +92,10 @@ export async function receive(sql,calendar,items){
     const result={saved:0,pending:0,kept:0};
     for(const {id,meta,report,unchanged} of entries){
       const [old]=await db`SELECT meta FROM club_sheet_checks WHERE game_id=${id} FOR UPDATE`;
+      if(meta.status==='unavailable'&&old&&old.meta.status!=='unavailable'){
+        result.kept++;
+        continue;
+      }
       if(unchanged){
         if(old&&old.meta.hash===meta.hash&&old.meta.stamp===meta.stamp&&old.meta.source===meta.source){
           await db`UPDATE club_sheet_checks SET checked_at=now() WHERE game_id=${id}`;

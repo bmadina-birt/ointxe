@@ -37,6 +37,31 @@ const date=stamp=>showDate(madridTime(new Date(stamp)));
 const pick=(s,v)=>v[s.lang]||v[1-s.lang]||'';
 const langSwitch=(s,{I,t})=>`<div class="cpSwitch" role="group" aria-label="${t('Idioma del contenido','Edukiaren hizkuntza')}">${['Castellano','Euskara'].map((l,i)=>`<button data-cmd="language" data-key="${i}" aria-pressed="${s.lang===i}">${l}</button>`).join('')}</div>`;
 export const accessRoles=Object.keys(duties);
+function monitor(model,{I,t}){
+  const {status:s,last,backup,storage}=model||{};
+  const stamp=d=>d?date(d):t('Pendiente','Zain');
+  const sources=[['gisaski','Gisaski'],['basketbasko','Basketbasko'],['feb','FEB']];
+  const failed=sources.some(([key])=>last?.sources?.[key]?.unavailable);
+  const pending=last?.phase==='start'&&Date.now()-new Date(last.started)>20*60*1000;
+  const message=!last?t('Pendiente','Zain'):last.phase==='start'&&!pending?t('En curso','Abian'):
+    last.phase==='error'||pending?t('Interrumpida','Eten egin da'):failed?t('Acceso parcial','Sarbide partziala'):
+    t('Completada','Bukatuta');
+  return `<div class="cpBox cpMonitor"><h3>${I(ChartNoAxesColumn)} ${t('Datos deportivos','Kirol datuak')}</h3>
+    ${!model?`<p>${t('No se pudo consultar el estado.','Ezin izan da egoera kontsultatu.')}</p>`:`
+    ${s?.played?`<div class="cpLine">${t('Fichas disponibles','Fitzak eskuragarri')} <strong>${s.reports} / ${s.played}</strong></div>
+      <progress value="${s.reports}" max="${s.played}" aria-label="${t('Fichas disponibles','Fitzak eskuragarri')}"></progress>
+      ${s.played>s.reports?`<p>${t('Sin ficha','Fitxarik gabe')} · ${s.played-s.reports}<br>${t('De ellas, en papel','Horietatik, paperean')} · ${s.paper}</p>`:''}`:''}
+    <dl><dt>${t('Agenda','Agenda')}</dt><dd>${stamp(s?.calendar)}</dd>
+    <dt>${t('Revisión de actas','Akten berrikuspena')}</dt><dd>${stamp(last?.finished||last?.started||s?.checked)}</dd>
+    <dt>${t('Copia de seguridad','Segurtasun kopia')}${storage==='r2'?' · R2':''}</dt>
+    <dd>${storage==='r2'?stamp(backup):t('Sin conexión a R2','R2rekiko konexiorik gabe')}</dd></dl>
+    ${last?`<details><summary>${message} ${I(ChevronDown,16)}</summary>
+       ${last.sources?`<p>${t('Consultas sin respuesta en la última revisión','Azken berrikuspenean erantzunik gabe geratutako kontsultak')}</p>
+        ${sources.map(([key,label])=>`<div class="cpLine">${label}<b>${last.sources[key].unavailable}</b></div>`).join('')}
+        <p>${t('Recuperadas al reintentar','Berriro saiatuta berreskuratuak')} · ${sources.reduce((n,[k])=>n+last.sources[k].recovered,0)}</p>`:''}
+       <a href="https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml" target="_blank" rel="noopener noreferrer">${t('Ver ejecuciones','Ikusi exekuzioak')} ${I(ArrowUpRight,14)}</a>
+    </details>`:''}`}</div>`;
+}
 export function dashboard(s,ctx){
   const {t,I,esc,session:p}=ctx;
   const keys=Object.keys(clubPages).filter(id=>p.sections.includes(id));
@@ -68,6 +93,7 @@ export function dashboard(s,ctx){
         </div>${I(ChevronRight,17)}</a>`;
     }).join('')}</div></section>
     <aside><h2>${t('Actividad','Jarduera')}</h2>
+    ${p.manage?monitor(s.operations,ctx):''}
     <div class="cpBox"><h3>${I(CalendarClock)} ${t('Programaciones','Programazioak')}</h3>
       ${s.rows.filter(r=>r.scheduled).map(r=>`<a class="cpActivity" href="#admin/pagina/${r.section}">${title(ctx,r.section)}<small>${showDate(r.scheduled)}</small></a>`).join('')||
         `<p>${t('No hay cambios programados.','Ez dago programatutako aldaketarik.')}</p>`}

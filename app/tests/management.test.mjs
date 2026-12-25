@@ -20,10 +20,11 @@ const call=(db,path,p=director,method='GET',body,type='application/json')=>manag
 async function database(t){
   const db=postgres(process.env.DATABASE_URL,{max:1,prepare:false});
   t.after(()=>db.end());
-  for(const name of ['management','portal']){
+  for(const name of ['management','portal','operations']){
     const schema=await readFile('api/'+name+'.sql','utf8');
     for(const [query] of schema.matchAll(/CREATE TABLE IF NOT EXISTS [^;]+/g)){
-      await db.unsafe(query.replace('CREATE TABLE IF NOT EXISTS','CREATE TEMP TABLE'));
+      if(query.includes('continuity.'))continue;
+      await db.unsafe(query.replace('CREATE TABLE IF NOT EXISTS','CREATE TEMP TABLE').replace('public.club_objects','club_objects'));
     }
   }
   return db;
@@ -105,6 +106,29 @@ test('Los ficheros de borrador, archivados o de otra sección quedan fuera de la
   await db`INSERT INTO club_files VALUES (${pic},'shop','image/webp',${Buffer.alloc(64)},now())`;
   page.cover=pic;
   assert.equal((await save('draft',3)).status,422);
+});
+test('Un objeto R2 solo se hace visible durante la publicación autorizada y deja los bytes fuera de Neon',{skip:!dbAvailable},async t=>{
+  const db=await database(t);
+  const upload=new Request('https://example.org/gestion/docs/archivo',{method:'POST',
+    headers:{'Content-Type':'application/pdf','X-Club-Storage':'r2'},
+    body:'%PDF-1.6\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF'});
+  const info=await management(db,upload,director,env,async()=>calendar);
+  assert.equal(info.status,201);
+  const {id,digest}=await info.json(),file='recursos/'+id;
+  assert.match(digest,/^[0-9a-f]{64}$/);
+  assert.equal((await db`SELECT 1 FROM club_files`).length,0);
+  const page=structuredClone(seed.docs);
+  page.files[0].file=id;
+  const save=(action,revision)=>call(db,'gestion/docs',director,'PUT',{page,action,revision});
+  assert.equal((await save('draft',0)).status,200);
+  assert.equal((await call(db,file,{})).status,403);
+  assert.equal((await save('publish',1)).status,200);
+  const live=await call(db,file,{});
+  assert.equal(live.headers.get('x-club-storage'),'r2');
+  assert.equal((await live.json()).digest,digest);
+  page.files.shift();
+  assert.equal((await save('publish',2)).status,200);
+  assert.equal((await call(db,file,{})).status,403);
 });
 test('Cuerpo técnico, protección de la cuenta inicial y revocación de sesiones',{skip:!dbAvailable},async t=>{
   const db=await database(t),team='jma-ointxe-oro-2026';

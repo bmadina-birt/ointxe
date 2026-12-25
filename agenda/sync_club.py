@@ -53,6 +53,7 @@ class Reader(httpx.Client):
         super().__init__(timeout=httpx.Timeout(22, connect=7),
                          headers={"User-Agent": "OintxeAgenda/0.1"}, **options)
         self.failures = Counter()
+        self.refused = set()
 
     def send(self, request, **options):
         host = request.url.host
@@ -65,6 +66,7 @@ class Reader(httpx.Client):
             raise
         if response.status_code in (401, 403, 429):
             self.failures[host] = 4
+            self.refused.add(host)
         elif response.status_code >= 500 or response.status_code == 408:
             self.failures[host] += 1
         else:
@@ -83,7 +85,7 @@ def publish(client, endpoint, items=None):
             response = client.post(SERVICE + endpoint, json=items or {}, headers={"Authorization": "Bearer " + token})
             return response.raise_for_status().json()
         except httpx.HTTPError as error:
-            if attempt == 2 or (isinstance(error, httpx.HTTPStatusError) and error.response.status in (400, 401, 403, 422)):
+            if attempt == 2 or (isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (400, 401, 403, 422, 429)):
                 raise
             time.sleep(3 * (attempt + 1))
 
@@ -306,7 +308,7 @@ def collect(client, games):
                     time.sleep(3)
             if candidates is None:
                 for game in group_games:
-                    yield base(game)
+                    yield None if fresh(game) else base(game)
                 continue
             for game in group_games:
                 try:
@@ -337,42 +339,138 @@ def collect(client, games):
                 print("Gisaski. Calendario de grupo", reason)
         for game in group_games:
             if game["id"] not in links:
-                yield base(game)
+                yield None if fresh(game) else base(game)
             else:
                 yield inspect(client, game, links[game["id"]])
 
 
-def run():
-    totals = Counter()
-    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api, Reader() as reader:
-        games = publish(api, "plan")
-        previous = {(g["id"], g["team"]) for g in games if g.get("last") and g["last"]["status"] != "unavailable"}
-        batch = []
-        for record in collect(reader, games):
-            if record is None:
-                totals["unchanged"] += 1
-                continue
-            if record["status"] == "unavailable":
-                totals["unavailable"] += 1
-                # Conservar también la huella y la fecha de la última lectura válida.
-                if (record["id"], record["team"]) in previous:
-                    totals["kept"] += 1
-                    continue
-            batch.append(record)
-            if len(batch) == 8:
-                totals.update(publish(api, "batch", batch))
-                batch.clear()
+def federation(game):
+    stage = game.get("stage", "")
+    return "feb" if stage.startswith("2026-feb-") else "basketbasko" if stage.startswith("gis-29-620-") else "gisaski"
+
+
+def synchronize(api, games, tracked, pause=time.sleep):
+    """Un segundo pase acotado solo para las consultas que fallaron por transporte."""
+    started = time.monotonic()
+    totals, batch = Counter(), []
+    sources = {key: dict(total=0, unavailable=0, retried=0, recovered=0)
+               for key in ("gisaski", "basketbasko", "feb")}
+    def key(game):
+        return game["id"], game["team"]
+
+    by_id = {key(g): g for g in games}
+    for game in games:
+        sources[federation(game)]["total"] += 1
+
+    def flush():
         if batch:
-            totals.update(publish(api, "batch", batch))
+            totals.update(publish(api, "batch", list(batch)))
+            batch.clear()
+
+    def save(record):
+        if record is None:
+            totals["unchanged"] += 1
+            return
+        if record["status"] == "unavailable":
+            game = by_id[key(record)]
+            sources[federation(game)]["unavailable"] += 1
+            totals["unavailable"] += 1
+            if game.get("last") and game["last"]["status"] != "unavailable":
+                totals["kept"] += 1
+                return
+        batch.append(record)
+        if len(batch) == 8:
+            flush()
+
+    pending = {}
+    with Reader() as reader:
+        for record in collect(reader, games):
+            if record and record["status"] == "unavailable":
+                pending[key(record)] = record
+            else:
+                save(record)
+        flush()
+        # Mantener las negativas explícitas incluso durante la segunda pasada.
+        blocked = reader.refused
+        denied = set()
+        for host in blocked:
+            if host in ("www.gisaski.eus", "www.afedegi.com"):
+                denied.add("gisaski")
+            elif host == "baloncestoenvivo.feb.es":
+                denied.add("feb")
+            else:
+                denied.add("basketbasko")
+        again = [by_id[k] for k in pending if federation(by_id[k]) not in denied]
+    if tracked and again and time.monotonic()-started < 660:
+        pause(65)
+        with Reader() as reader:
+            reader.failures.update({host: 4 for host in blocked})
+            again = sorted(again, key=lambda g: g["day"], reverse=True)
+            again = [g | {"last": None} if fresh(g) or (g.get("last") or {}).get("status") == "missing"
+                     else g for g in again]
+            for record in collect(reader, again):
+                if record:
+                    old = pending.pop(key(record))
+                    counts = sources[federation(by_id[key(old)])]
+                    counts["retried"] += 1
+                    if record["status"] != "unavailable":
+                        counts["recovered"] += 1
+                    save(record)
+                if time.monotonic()-started > 880:
+                    break
+    for record in pending.values():
+        save(record)
+    flush()
+    if tracked:
+        publish(api, "status", {"phase": "done", "sources": sources, "saved": totals["saved"]})
+    return totals
+
+
+def backup(api):
+    """El flujo solo envía su identidad. Cloudflare recibe una copia ya cifrada desde Neon."""
+    for delay in (0, 6, 18):
+        try:
+            if delay:
+                time.sleep(delay)
+            url = httpx.URL(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]).copy_set_param("audience", "ointxe-backup")
+            token = api.get(url, headers={
+                "Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"],
+            }).raise_for_status().json()["value"]
+            answer = api.post("https://ointxe.pages.dev/api/respaldo",
+                              headers={"Authorization": "Bearer " + token})
+            if answer.status_code in (401, 403, 429):
+                break
+            if answer.status_code == 200 and answer.json().get("ok") is True:
+                print("Copia cifrada comprobada en R2.")
+                return True
+        except (httpx.HTTPError, KeyError, ValueError):
+            continue
+    print("No se pudo confirmar la copia de recuperación.")
+    return False
+
+
+def run(tracked=False):
+    with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as api:
+        if tracked:
+            publish(api, "status", {"phase": "start"})
+        try:
+            games = publish(api, "plan")
+            totals = synchronize(api, games, tracked)
+        except Exception:
+            if tracked:
+                publish(api, "status", {"phase": "error"})
+            raise
+        finally:
+            backed_up = backup(api) if tracked else True
     print("Partidos: %d. Guardadas: %d. Conservadas: %d. Sin cambios: %d. Pendientes: %d. Sin acceso: %d." %
           (len(games), *(totals[k] for k in ("saved", "kept", "unchanged", "pending", "unavailable"))))
-    return 1 if totals["unavailable"] else 0
+    return 1 if totals["unavailable"] or not backed_up else 0
 
 
 if __name__ == "__main__":
     logging.disable(logging.CRITICAL)
     try:
-        sys.exit(run())
+        sys.exit(run(tracked=True))
     except Exception:
         print("Carga interrumpida. Se conservan las fichas anteriores. Reintentar el trabajo de actas.")
         sys.exit(1)
