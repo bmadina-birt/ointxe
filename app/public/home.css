@@ -137,13 +137,21 @@ main.shell:has(.clubFront){width:100%;padding:0}
 .frontSponsors h2{font-size:29px}
 .frontSponsors .shell>div{display:grid;grid-template-columns:repeat(6,1fr);align-items:center;gap:20px;margin:14px 0}
 .frontSponsors img{width:100%;max-width:164px;aspect-ratio:450/307;margin:auto}
-.clubLinks{background:var(--plum);color:white;padding:46px 0}
-.clubLinks .shell{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
-.clubLinks img{width:154px}
-.clubLinks .shell>div{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
-.clubLinks b{font-size:17px;margin-bottom:4px}
-.clubLinks div>div a{font-size:15px;color:#e4d7f3}
-.clubLinks div>div a:hover{color:var(--turquoise)}
+.clubLinks{background:var(--plum);color:white;padding:44px 0}
+.clubLinks .shell{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr .85fr;gap:clamp(18px,3vw,46px)}
+.clubLinks img{width:152px}
+.clubLinks .shell>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.clubLinks b{font-size:16px;margin:0 0 9px;color:var(--turquoise)}
+.clubLinks a{display:inline-flex;align-items:center;gap:7px;min-height:33px;font-size:15px;color:#eee7fa}
+.clubLinks a:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+.clubLinks a svg{color:var(--turquoise)}
+.clubLinks .shell>.footerBrand{gap:12px}
+.clubLinks .footerBrand a{font-size:14px}
+@media(max-width:980px){
+  .clubLinks .shell{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+  .clubLinks .shell>.footerBrand{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff26;padding-bottom:22px}
+  .clubLinks img{width:128px}
+}
 body:has(.clubFront) footer{margin-top:0!important;border:0}
 .storyPage,.newsArchive{font-size:16px}
 .newsArchive h1,.storyPage h1{font-size:clamp(40px,4.7vw,68px);line-height:1;letter-spacing:-.018em;margin:15px 0 27px;overflow-wrap:anywhere}
@@ -226,8 +234,7 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
   .academyLinks{max-width:66%}
   .frontSponsors .shell>div{grid-template-columns:repeat(3,1fr);gap:8px 19px}
   .frontSponsors img{max-width:140px}
-  .clubLinks .shell{grid-template-columns:1fr 1fr;gap:28px 14px}
-  .clubLinks img{width:136px}
+  .clubLinks a{min-height:40px}
 }
 @media(max-width:615px){
   .clubFront{--gap:31px}
@@ -291,7 +298,12 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
   .frontSponsors{padding:30px 0}
   .frontSponsors h2{font-size:25px}
   .clubLinks{padding:31px 0}
-  .clubLinks div>div a{font-size:14px}
+  .clubLinks .shell{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+  .clubLinks .shell>.footerBrand{flex-wrap:wrap;gap:8px 14px;padding-bottom:17px}
+  .clubLinks img{width:114px}
+  .clubLinks a{font-size:14px;min-height:42px}
+  .clubLinks b{margin-bottom:4px}
+  .clubLinks .footerBrand a{font-size:13px}
   .storyPage p{font-size:16px}
   .storyPage p.storyIntro{font-size:18px}
 }

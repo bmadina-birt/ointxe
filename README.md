@@ -45,6 +45,10 @@ En `/` o `/#inicio` aparecen los destacados, el siguiente encuentro de LF2, la a
 - **Actualidad.** `/#actualidad` reúne la selección vigente. Las noticias deportivas enlazan con el partido, el equipo y la clasificación de esa fase. El panel de Comunicación permite cambiar las noticias sin desplegar código. La sincronización deportiva funciona por separado.
 - **Cantera y club.** Las categorías llevan al directorio filtrado, por ejemplo `/#equipos/cadete`. Los enlaces del club llevan a las secciones internas en ambos idiomas. Las solicitudes de abono y los pedidos se tramitan por correo. La preinscripción escolar utiliza el formulario oficial.
 
+El pie de portada agrupa los enlaces en **El club**, **Competición**, **Participa** y **Síguenos**. El correo queda junto al escudo. Las familias pueden localizar la agenda y los resultados en el mismo bloque, o encontrar la escuela, el campus, la opción de asociarse y la tienda en Participa.
+
+El directorio, favoritos, filtros, estadísticas, actas, administración y carteles usan el orden deportivo de `app/team-order.mjs`. Primero va LF2, después las divisiones vascas y las territoriales por nivel, y cierran el bloque sénior las veteranas. Siguen júnior, cadete, infantil, mini y benjamín. Dentro de cada edad se ordena por nivel de competición y, a igualdad de nivel, primero el femenino. La agenda mantiene el horario y usa este criterio para resolver empates. Las tablas de competición conservan el orden federativo.
+
 ## Panel de Comunicación
 
 Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de publicación se puede usar desde el móvil.
@@ -55,7 +59,7 @@ Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de 
 4. **Guardar y revisar.** Guardar un borrador conserva la versión publicada. La vista previa muestra la noticia o el destacado en ES y EU. Si otra persona ha editado la misma noticia, copia tus cambios antes de volver a abrirla.
 5. **Publicación.** En **Fechas y horarios** indica la hora de Madrid de inicio y retirada. Por defecto se publica al confirmar y sin fecha de fin. Programar una nueva versión de una noticia ya publicada retira la anterior al confirmar. Para mantener la anterior, prepara otra noticia. Archivar oculta el contenido y permite recuperarlo como borrador.
 6. **Portada.** Elige una de las tres posiciones y confirma la publicación. Si hay varias noticias vigentes para un mismo puesto tiene prioridad la última que se publicó. Los huecos se completan automáticamente. **Sin fijar** permite que la selección dependa de la actualidad.
-7. **Crónicas.** Busca un partido terminado por equipo o rival. **Crear crónica** genera un borrador bilingüe con el marcador federativo y el balance de la fase. Es un texto editable que refleja los datos del momento. La ficha vinculada sí se actualiza al cambiar el resultado oficial. Revisa el texto si se rectifica un marcador.
+7. **Crónicas.** Busca un partido terminado por equipo o rival. **Crear crónica** genera un borrador bilingüe con el marcador federativo. Puede destacar un duelo anterior, una victoria por la mínima o una racha contrastada en la misma fase. Los puntos acumulados quedan fuera de las crónicas. Ante un 20–0 se reproduce el resultado oficial sin atribuir causas. Es un texto editable que refleja los datos del momento. La ficha vinculada sí se actualiza al cambiar el resultado oficial. Revisa el texto si se rectifica un marcador.
 
 ### Acceso y almacenamiento
 

@@ -1,4 +1,4 @@
-import {CalendarDays,ChevronLeft,ChevronRight,MapPin,Images,Star,Newspaper,Trophy,Users} from 'lucide';
+import {Mail,ArrowUpRight,CalendarDays,ChevronLeft,ChevronRight,MapPin,Images,Star,Newspaper,Trophy,Users} from 'lucide';
 import {ours,title,norm} from './domain.mjs';
 import {homeEdition,homeSchedule,readStory,teamLevel,official,youthLevels} from './home.mjs';
 
@@ -102,25 +102,42 @@ function academy({t,tr,esc,eu,data}) {
   </section>`;
 }
 
-function clubFooter({t,eu}) {
+function clubFooter({t,I}) {
   const more=(key,label)=>`<a href="${official(key)}">${label}</a>`;
   return `<section class="frontSponsors"><div class="shell">
     <h2>${t('Patrocinadores principales','Babesle nagusiak')}</h2>
     <div>${sponsors.map(([logo,name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="/img/partners/${logo}.png" loading="lazy" alt="${name}"></a>`).join('')}</div>
     ${more('partners',t('Patrocinadores','Babesleak'))}
   </div></section>
-  <div class="clubLinks"><div class="shell">
-    <a href="#inicio"><img src="/img/ointxe.png" alt="Ointxe Saskibaloia"></a>
+  <div class="clubLinks" role="navigation" aria-label="${t('Enlaces del club','Klubeko estekak')}"><div class="shell">
+    <div class="footerBrand">
+      <a href="#inicio"><img src="/img/ointxe.png" alt="Ointxe Saskibaloia"></a>
+      <a href="mailto:ointxe@ointxe.eus">${I(Mail,16)}ointxe@ointxe.eus</a>
+    </div>
     <div><b>${t('El club','Kluba')}</b>
       ${more('club',t('Conoce Ointxe','Ezagutu Ointxe'))}
+      <a href="#actualidad">${t('Actualidad','Albisteak')}</a>
+      ${more('partners',t('Patrocinadores','Babesleak'))}
       ${more('docs',t('Documentos','Dokumentuak'))}
-      ${more('members',t('Hazte socio','Egin zaitez bazkide'))}</div>
-    <div><b>Ointxe</b>${more('school','Saskieskola')}${more('shop',t('Tienda','Denda'))}${more('campus',t('Campus','Kanpusa'))}
-      <a href="mailto:ointxe@ointxe.eus">ointxe@ointxe.eus</a></div>
+    </div>
+    <div><b>${t('Competición','Lehiaketa')}</b>
+      <a href="#equipos">${t('Equipos','Taldeak')}</a>
+      <a href="#agenda">${t('Agenda','Agenda')}</a>
+      <a href="#resultados">${t('Resultados','Emaitzak')}</a>
+      <a href="#clasificaciones">${t('Clasificaciones','Sailkapenak')}</a>
+      <a href="#estadisticas">${t('Estadísticas','Estatistikak')}</a>
+    </div>
+    <div><b>${t('Participa','Parte hartu')}</b>
+      ${more('school','Saskieskola')}
+      ${more('campus',t('Campus','Kanpusa'))}
+      ${more('members',t('Hazte socio','Egin zaitez bazkide'))}
+      ${more('shop',t('Tienda','Denda'))}
+    </div>
     <div><b>${t('Síguenos','Jarrai gaitzazu')}</b>
-      <a href="https://www.instagram.com/ointxe/" target="_blank" rel="noopener noreferrer">Instagram</a>
-      <a href="https://www.facebook.com/ointxearrasate/" target="_blank" rel="noopener noreferrer">Facebook</a>
-      <a href="https://www.tiktok.com/@ointxesaskibaloia" target="_blank" rel="noopener noreferrer">TikTok</a></div>
+      ${[['Instagram','https://www.instagram.com/ointxe/'],['Facebook','https://www.facebook.com/ointxearrasate/'],
+        ['TikTok','https://www.tiktok.com/@ointxesaskibaloia']].map(([network,url])=>
+        `<a href="${url}" target="_blank" rel="noopener noreferrer">${network}${I(ArrowUpRight,14)}</a>`).join('')}
+    </div>
   </div></div>`;
 }
 

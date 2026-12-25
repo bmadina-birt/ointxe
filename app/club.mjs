@@ -2,7 +2,8 @@ import {paper} from './pencil.mjs';
 import {clubPage,labels} from './club-pages.mjs';
 import {accessView,attachLogin} from './login.mjs';
 import {homeView,homeHero,newsView,sponsors} from './home-view.mjs';
-import {homeEdition,homeSchedule,teamLevel,youthLevels,clubPages} from './home.mjs';
+import {homeEdition,homeSchedule,clubPages} from './home.mjs';
+import {teamLevel,youthLevels,levels,orderedTeams,orderedGames,byTime} from './team-order.mjs';
 import {createDesk} from './desk.mjs';
 import {madridTime} from './news.mjs';
 import {handPanel,startHandEditor} from './hand-editor.mjs';
@@ -67,7 +68,6 @@ function status(g) {
 }
 const cat=id=>tr(team(id).category.replace('Benjamin','Benjamín'));
 const category=id=>teamLevel(team(id).category);
-const order=['Sénior',...youthLevels];
 const label=id=>title(team(id).name)+' · '+cat(id);
 const teamOptions=(selected,all=true)=>(all?`<option value="">${t('Todos los equipos','Talde guztiak')}</option>`:'')+ids.map(id=>`<option value="${esc(id)}" ${selected===id?'selected':''}>${esc(label(id))}</option>`).join('');
 const link=(url,content,cls='textlink')=>safeUrl(url)?`<a class="${cls}" href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${content} ${I(ArrowUpRight,16)}</a>`:'';
@@ -154,7 +154,7 @@ function featured(g) {
     <span class="more">${t('Ver partido','Ikusi partida')} ${I(ArrowRight,17)}</span></a></article>`;
 }
 function latest() {
-  const items=games.filter(g=>g.score).reverse().slice(0,4);
+  const items=games.filter(g=>g.score).sort((a,b)=>byTime(b,a)).slice(0,4);
   return `<article class="panel latest"><div class="panelTitle"><div class="marker"></div><h2>${t('Últimos resultados','Azken emaitzak')}</h2></div>
     ${items.map(g=>`<a href="#partido/${g.id}"><small>${esc(cat(ours(g)))} · ${simple(g.day)}</small>
       <span class="line">${side(g,'home',22)}<b>${g.score[0]}</b></span>
@@ -235,7 +235,7 @@ function teamCard(id) {
 }
 function cards(saved) {
   const found=ids.filter(id=>(!levelFilter||category(id)===levelFilter)&&(!saved||stars.has(id))&&norm(label(id)+' '+team(id).category).includes(norm(query)));
-  return order.map(c=>{
+  return levels.map(c=>{
     const pool=found.filter(id=>category(id)===c);
     return pool.length?`<section class="cardBlock"><h2>${esc(tr(c))} <small>${pool.length}</small></h2><div class="teamGrid">${pool.map(teamCard).join('')}</div></section>`:'';
   }).join('')||empt(t('Sin equipos para esta búsqueda','Ez da talderik aurkitu'));
@@ -1034,14 +1034,13 @@ document.addEventListener('click',async e=>{
   render();
 });
 function apply(snapshot) {
-  data=snapshot;
-  games=[...data.games].sort((a,b)=>(a.day+(a.hour||'99')).localeCompare(b.day+(b.hour||'99')));
-  ids=Object.keys(data.teams);
+  ids=orderedTeams(snapshot.teams);
+  games=orderedGames(snapshot.games,ids);
+  data={...snapshot,games};
   lf=ids.find(id=>id.startsWith('smartlog-lf2'))||ids[0];
   pilot=ids.find(id=>team(id).pilot);
   eligible=coverage(data);
   if((board||loadingReports)&&!modal.open)resetBoard();
-  ids.sort((a,b)=>(a===lf?-1:b===lf?1:order.indexOf(category(a))-order.indexOf(category(b))||label(a).localeCompare(label(b))));
   stars=new Set([...stars].filter(id=>ids.includes(id)));
   if(!ids.includes(leader))leader=lf;
 }
