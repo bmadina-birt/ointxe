@@ -36,6 +36,23 @@ test('El paquete contiene las imágenes originales y excluye actas, sesiones y e
   }
 });
 
+test('La revisión del club conserva robots.txt, la directiva del HTML y las cabeceras de Pages y de las copias',async()=>{
+  const policy='noindex, nofollow, noarchive, noimageindex';
+  const html=strFromU8(files['index.html']);
+  assert.equal(html.match(/<meta name="robots"/g)?.length,1);
+  assert.ok(html.includes(`<meta name="robots" content="${policy}">`));
+  assert.match(strFromU8(files['robots.txt']),/^User-agent: \*\nDisallow: \/\n?$/);
+  assert.ok(strFromU8(files._headers).includes('X-Robots-Tag: '+policy));
+  for(const service of [workers[1],privateWorker]){
+    const home=await service.fetch(new Request(site+'/'),{});
+    assert.equal(home.headers.get('x-robots-tag'),policy);
+    assert.ok((await home.text()).includes('name="robots"'));
+    const rules=await service.fetch(new Request(site+'/robots.txt'),{});
+    assert.equal(await rules.text(),strFromU8(files['robots.txt']));
+  }
+  assert.equal((await call(workers[0],'perfil')).headers.get('x-robots-tag'),policy);
+});
+
 test('Ninguna de las dos funciones de producción ofrece el antiguo listado individual de LF2',async()=>{
   for(const service of [club,portal]){
     for(const path of ['/lf2','/lf2?team=otro']){
@@ -161,6 +178,21 @@ test('El pie y las páginas del club se recorren en ambos idiomas sin salir a la
       assert.ok(home.page.includes('href="#club/'+slug+'"'));
       const v=await view('#club/'+slug,{},eu);
       assert.ok(v.page.includes('<h1>'+labels[key][Number(eu)]+'</h1>'));
+      assert.match(v.page,/class="clubContent"/);
+      assert.match(v.page,/class="clubActions"/);
+      assert.doesNotMatch(v.page,/<aside|class="actions"|https:\/\/ointxe\.eus\//);
+      const menu=v.page.split('class="clubMenu"')[1];
+      assert.ok(menu.includes('role="navigation" aria-label="'+(eu?'Kluba':'El club')+'"'));
+      assert.equal(menu.match(/aria-current="page"/g)?.length,1);
+      assert.ok(menu.includes('href="#club/'+slug+'" aria-current="page"'));
+      assert.equal(menu.match(/href="#club\//g)?.length,Object.keys(clubPages).length);
+      if(key==='campus'){
+        assert.ok(v.page.includes(eu?'2026ko abenduaren':'de diciembre de 2026'));
+        assert.ok(v.page.includes(eu?'Parte-hartzaileak':'Participantes'));
+      }
+      if(key==='club')assert.ok(v.page.includes('<dd>'+data.games.length+'</dd>'));
+      if(key==='docs')assert.ok(v.page.includes('class="clubDocs"'));
+      if(key==='partners')assert.equal(v.page.match(/src="\/img\/partners\//g)?.length,6);
     }
   }
 });

@@ -1,5 +1,7 @@
 import {picture} from './news.mjs';
 import {official,clubPages} from './home.mjs';
+import {ArrowLeft,ArrowRight,ArrowUpRight,CalendarDays,ChevronRight,Files,GraduationCap,
+  Handshake,Landmark,Mail,Shirt,Ticket,Users} from 'lucide';
 
 export const labels={
   club:['Conoce Ointxe','Ezagutu Ointxe'],school:['Saskieskola','Saskieskola'],
@@ -8,7 +10,44 @@ export const labels={
   docs:['Documentos','Dokumentuak']
 };
 
-export function clubPage(key,{t,esc,data,tr},sponsors){
+const menuIcons={club:Landmark,school:GraduationCap,members:Ticket,shop:Shirt,
+  campus:CalendarDays,partners:Handshake,docs:Files};
+
+function details(key,{t,esc,data,tr,I},sponsors){
+  if(key==='club'){
+    const stats=[
+      [Object.keys(data.teams).length,t('Equipos','Taldeak')],
+      [data.games.length,t('Partidos','Partidak')],
+      [data.games.filter(g=>g.score).length,t('Resultados','Emaitzak')]
+    ];
+    return `<dl class="clubFigures" aria-label="${esc(data.season)}">${stats.map(([value,name])=>
+      `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  }
+  if(key==='campus'){
+    const dates=t('21, 23, 24, 28, 29 y 30 de diciembre de 2026',
+      '2026ko abenduaren 21, 23, 24, 28, 29 eta 30ean');
+    return `<dl class="clubFacts">
+      <div><dt>${I(CalendarDays,19)}${t('Fechas','Egunak')}</dt><dd>${dates}</dd></div>
+      <div><dt>${I(Users,19)}${t('Participantes','Parte-hartzaileak')}</dt><dd>${t('Nacidos entre 2009 y 2018','2009tik 2018ra bitartean jaiotakoak')}</dd></div>
+    </dl>`;
+  }
+  if(key==='members'&&data.season==='2026/27'){
+    const price=[[t('General','Orokorra'),'50 €'],[t('Familias de jugadores de Ointxe','Ointxeko jokalarien familiak'),t('Un abono gratuito','Abonu bat doan')],['Saskieskola','40 €']];
+    return `<dl class="clubPrices">${price.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  }
+  const external=' target="_blank" rel="noopener noreferrer"';
+  if(key==='partners')return `<div class="infoLogos">${sponsors.map(([id,name,url])=>
+    `<a href="${esc(url)}"${external}><img src="/img/partners/${id}.png" alt="${esc(name)}"></a>`).join('')}</div>`;
+  if(key==='docs'){
+    const documents=Object.values(data.competitions).filter(c=>/^https:\/\//.test(c.url));
+    return `<div class="clubDocs">${documents.map(c=>`<a href="${esc(c.url)}"${external}>
+      <span>${esc(tr(c.name))}</span><small>${esc(c.organizer)}</small>${I(ArrowUpRight,18)}</a>`).join('')}</div>`;
+  }
+  return '';
+}
+
+export function clubPage(key,ctx,sponsors){
+  const {t,esc,data,I}=ctx;
   if(!Object.hasOwn(labels,key))key='club';
   const email=(address,subject)=>['mailto:'+address+'?subject='+encodeURIComponent(subject),address];
   const info={
@@ -29,31 +68,37 @@ export function clubPage(key,{t,esc,data,tr},sponsors){
         'Eskaerak posta elektronikoz egiten dira. Adierazi zer jantzi, neurri eta kopuru nahi dituzun. Galdetu klubeko dendan prezioari, izakinei eta jasotzeko aukerei buruz.'),
       [email('denda@ointxe.eus',t('Pedido de ropa','Arropa eskaera'))]],
     campus:['campus','Musakola · Arrasate',
-      t('El 21, 23, 24, 28, 29 y 30 de diciembre de 2026 trabajamos el manejo del balón, el tiro y el uno contra uno. Para participantes nacidos entre 2009 y 2018.',
-        '2026ko abenduaren 21, 23, 24, 28, 29 eta 30ean baloiaren kontrola, jaurtiketa eta buruz burukoa landuko ditugu. 2009tik 2018ra jaiotakoentzat.'),
-      [email('ointxe@ointxe.eus','Gabonetako kanpusa')]],
+      t('Seis jornadas en el polideportivo de Musakola para trabajar el manejo del balón, las finalizaciones, el tiro y la toma de decisiones en el uno contra uno.',
+        'Sei saio egingo ditugu Musakola kiroldegian. Baloiaren kontrola, sarrerak, jaurtiketa eta buruz buruko jokaldietan erabakiak hartzea landuko ditugu.'),
+      [email('ointxe@ointxe.eus',t(...labels.campus))]],
     partners:['ondoan',t('Quienes nos acompañan','Gurekin daudenak'),
       t('Gracias por apoyar al baloncesto de Arrasate desde la escuela hasta los equipos sénior.',
         'Eskerrik asko Arrasateko saskibaloiari laguntzeagatik, eskolatik senior taldeetaraino.'),
       [email('ointxe@ointxe.eus',t('Colaborar con Ointxe','Ointxeri lagundu'))]],
-    docs:['almeda',t('Bases de competición','Lehiaketa arauak'),
+    docs:['eskola',t('Bases de competición','Lehiaketa arauak'),
       t('Consulta las bases oficiales de cada competición. En Clasificaciones encontrarás el resumen de las fases y los cruces de cada equipo.',
         'Kontsultatu lehiaketa bakoitzeko arau ofizialak. Sailkapenetan, talde bakoitzaren faseen eta kanporaketen laburpena aurkituko duzu.'),
       [['#clasificaciones',t('Clasificaciones y fases','Sailkapenak eta faseak')]]]
   };
   const [photo,subtitle,body,actions]=info[key];
   const label=id=>t(...labels[id]);
-  const external=' target="_blank" rel="noopener noreferrer"';
-  const documents=Object.values(data.competitions).filter(c=>/^https:\/\//.test(c.url));
-  const price=[[t('General','Orokorra'),'50 €'],[t('Familias de jugadores de Ointxe','Ointxeko jokalarien familiak'),t('Un abono gratuito','Abonu bat doan')],['Saskieskola','40 €']];
-  return `<article class="newsArchive clubInfo">
-    <a class="back" href="#inicio">← ${t('Inicio','Hasiera')}</a>
-    <div class="infoCover"><img src="${picture(photo)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(data.season)}</span><h1>${label(key)}</h1></div></div>
-    <div class="infoGrid"><section><h2>${subtitle}</h2><p>${body}</p>
-    ${key==='members'&&data.season==='2026/27'?`<dl>${price.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}
-    ${key==='partners'?`<div class="infoLogos">${sponsors.map(([id,name,url])=>`<a href="${url}"${external}><img src="/img/partners/${id}.png" alt="${name}"></a>`).join('')}</div>`:''}
-    ${key==='docs'?documents.map(c=>`<a class="infoDoc" href="${esc(c.url)}"${external}>${esc(tr(c.name))}<small>${esc(c.organizer)} ↗</small></a>`).join(''):''}
-    <div class="actions">${actions.map(([url,name],i)=>`<a class="${i?'outline':'btn'}" href="${esc(url)}"${url.startsWith('http')?external:''}>${esc(name)}</a>`).join('')}</div></section>
-    <aside class="panel">${Object.keys(clubPages).map(id=>`<a href="${official(id)}" ${id===key?'aria-current="page"':''}>${label(id)}<span aria-hidden="true">→</span></a>`).join('')}</aside></div>
+  const action=([url,name],index)=>{
+    const mail=url.startsWith('mailto:'),external=url.startsWith('https:');
+    return `<a class="${index?'outline':'btn'}" href="${esc(url)}"${external?' target="_blank" rel="noopener noreferrer"':''}>
+      ${mail?I(Mail,17):''}<span>${esc(name)}</span>${mail?'':I(external?ArrowUpRight:ArrowRight,17)}</a>`;
+  };
+  return `<article class="clubInfo">
+    <a class="back" href="#inicio">${I(ArrowLeft,17)}${t('Inicio','Hasiera')}</a>
+    <div class="infoCover art-${photo}"><img src="${picture(photo)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(data.season)}</span><h1>${label(key)}</h1></div></div>
+    <div class="infoGrid">
+      <section class="clubContent"><h2>${subtitle}</h2><p>${body}</p>
+        ${details(key,ctx,sponsors)}
+        <div class="clubActions">${actions.map(action).join('')}</div>
+      </section>
+      <div class="clubMenu" role="navigation" aria-label="${t('El club','Kluba')}">
+        ${Object.keys(clubPages).map(id=>`<a href="${official(id)}"${id===key?' aria-current="page"':''}>
+          ${I(menuIcons[id],19)}<span>${label(id)}</span>${I(ChevronRight,17)}</a>`).join('')}
+      </div>
+    </div>
   </article>`;
 }

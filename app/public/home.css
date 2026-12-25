@@ -313,22 +313,87 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
   .leadLink{margin-top:14px}
   .headlineTime time{font-size:12px}
 }
-.infoCover{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(170px,20vw,266px);border-radius:18px;background:var(--deep);color:#fff;display:flex;align-items:flex-end;padding:clamp(22px,4vw,48px)}
+
+/* Las páginas del club comparten la portada y tienen su propia navegación. */
+.clubInfo{font-size:16px;--clubPad:clamp(22px,2.7vw,38px)}
+.clubInfo>.back{width:fit-content;font-size:15px;gap:8px;margin-bottom:20px;min-height:28px}
+.infoCover{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(185px,19vw,252px);border-radius:18px;background:var(--deep);color:#fff;display:flex;align-items:flex-end;padding:var(--clubPad)}
 .infoCover img,.infoCover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 40%;z-index:-1}
-.infoCover:after{content:'';background:linear-gradient(90deg,#250e49fa 0%,#501594db 34%,#30153e20 94%)}
-.infoCover .leadKicker{display:flex;color:#fff}
-.infoCover h1{margin:12px 0 0;text-transform:uppercase;color:#fff}
-.infoGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,30%);align-items:start;gap:clamp(30px,6vw,80px);margin:32px 0 48px}
-.infoGrid p{font-size:17px;line-height:1.75;color:#534962;margin:16px 0 24px}
-.infoGrid .actions{margin-top:24px;flex-wrap:wrap;overflow-wrap:anywhere}
-.infoGrid dl>div,.infoGrid aside a,.infoDoc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.infoGrid dd{margin:0;text-align:right;font-weight:750;color:var(--purple)}
-.infoGrid aside a,.infoDoc{font-weight:650}
-.infoGrid aside a:first-child{padding-top:0}
-.infoGrid aside a:last-child{padding-bottom:0;border-bottom:0}
-.infoGrid aside a:hover,.infoGrid aside [aria-current],.infoDoc:hover{color:var(--purple)}
-.infoDoc small{color:var(--muted);font-size:13px}
-.infoLogos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.infoLogos a{padding:16px;background:white;border-radius:14px;border:1px solid var(--line)}
-.infoLogos img{display:block;object-fit:contain;width:100%;height:70px}
-@media(max-width:730px){.infoGrid{grid-template-columns:100%;gap:24px}.infoLogos{grid-template-columns:repeat(2,1fr)}.infoDoc{display:grid;gap:5px}}
+.infoCover.art-harrobia img{object-position:center 30%}
+.infoCover.art-eskola img{object-position:center 62%}
+.infoCover.art-lf2 img{object-position:center top}
+.infoCover.art-smartlog img{object-position:center 22%}
+.infoCover:after{content:'';background:linear-gradient(90deg,#250e49fa 0%,#501594db 34%,#30153e20 94%),linear-gradient(0deg,#19062a48,transparent 58%)}
+.infoCover>div{min-width:0}
+.infoCover h1{max-width:100%;margin:12px 0 0;font-size:clamp(40px,4.7vw,68px);line-height:1;text-wrap:balance;overflow-wrap:anywhere}
+.infoGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,28%,336px);align-items:start;gap:clamp(20px,2vw,30px);margin:26px 0 44px}
+.clubContent,.clubMenu{min-width:0;border:1px solid var(--line);border-radius:var(--r);background:white;box-shadow:var(--shadow)}
+.clubContent{padding:var(--clubPad);overflow-wrap:anywhere}
+.clubContent h2{font-size:clamp(29px,2.65vw,38px);line-height:1.07}
+.clubContent p{font-size:clamp(16px,1.3vw,17px);line-height:1.68;color:#50485f;margin:14px 0 0;text-wrap:pretty;max-width:70ch}
+.clubActions{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin-top:26px}
+.clubActions a{max-width:100%;min-height:44px;white-space:normal;text-align:center;font-size:14px}
+.clubActions span{min-width:0}
+.clubMenu{display:flex;flex-direction:column;gap:2px;padding:10px}
+.clubMenu a{display:flex;align-items:center;min-height:48px;gap:12px;padding:12px 14px;line-height:1.35;border-radius:10px;font-weight:600;font-size:15px;color:#403653}
+.clubMenu a span{flex:1;min-width:0;overflow-wrap:anywhere}
+.clubMenu svg{color:#746984}
+.clubMenu a:hover{background:#f7f5fb;color:var(--purple)}
+.clubMenu a[aria-current]{background:var(--wash);color:var(--violet);font-weight:730}
+.clubMenu a:is(:hover,[aria-current]) svg{color:inherit}
+.clubMenu a:focus-visible{outline-offset:0}
+.clubContent dl,.clubDocs,.infoLogos{margin:24px 0 0}
+.clubContent dd{margin:0}
+.clubFigures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding-block:18px}
+.clubFigures div{display:flex;flex-direction:column-reverse;gap:5px}
+.clubFigures div+div{padding-left:clamp(14px,2.5vw,36px);border-left:1px solid var(--line)}
+.clubFigures dt{font-size:14px;font-weight:600;color:#5a536d}
+.clubFigures dd{font:800 36px/1 Barlow,sans-serif;color:var(--purple)}
+.clubFacts>div,.clubPrices>div,.clubDocs a{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.clubFacts,.clubPrices,.clubDocs{font-size:15px;line-height:1.5;border-top:1px solid var(--line)}
+.clubFacts dt{display:flex;align-items:center;gap:10px;flex:0 0 170px;font-weight:650}
+.clubFacts svg,.clubDocs svg{color:var(--purple)}
+.clubFacts dd{color:#51465f}
+.clubPrices dd{margin-left:auto;text-align:right;font-weight:720;color:var(--purple)}
+.clubDocs a{font-weight:620}
+.clubDocs small{margin-left:auto;flex:none;color:#625b72;font-size:13px;font-weight:520}
+.clubDocs a:hover{color:var(--purple)}
+.infoLogos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.infoLogos a{padding:16px;border-radius:12px;border:1px solid var(--line)}
+.infoLogos a:hover{border-color:var(--purple)}
+.infoLogos img{object-fit:contain;width:100%;height:64px}
+@media(min-width:791px) and (min-height:490px){
+  .clubMenu{position:sticky;top:24px}
+}
+@media(max-width:980px){
+  .clubFacts>div{align-items:flex-start;flex-direction:column;gap:5px}
+  .clubFacts dt{flex:auto}
+  .clubFacts dd{padding-left:29px}
+  .clubMenu a{font-size:14px;gap:10px;padding-inline:11px}
+}
+@media(max-width:790px){
+  .infoGrid{grid-template-columns:minmax(0,1fr);margin:18px 0 28px;gap:18px}
+  .clubInfo>.back{margin-bottom:14px;font-size:14px}
+  .clubMenu a{font-size:15px;padding-inline:13px}
+}
+@media(max-width:580px){
+  .clubInfo{--clubPad:clamp(16px,5vw,24px)}
+  .infoCover{min-height:174px;border-radius:var(--r)}
+  .infoCover:after{background:linear-gradient(90deg,#26094be6,#4a118165 77%,#30153e18),linear-gradient(0deg,#220640ce,transparent 85%)}
+  .infoCover h1{font-size:clamp(32px,9.3vw,44px);margin-top:9px}
+  .clubContent p{line-height:1.6;margin-top:12px}
+  .clubContent dl,.clubActions,.clubDocs,.infoLogos{margin-top:20px}
+  .clubActions{gap:9px}
+  .clubActions a{width:100%;padding-inline:10px;min-height:46px}
+  .clubFigures{padding-block:14px}
+  .clubFigures div{align-items:center}
+  .clubFigures div+div{padding-left:0}
+  .clubFigures dd{font-size:30px}
+  .clubFigures dt{font-size:clamp(11px,3.2vw,13px)}
+  .clubPrices>div{gap:12px}
+  .clubDocs a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}
+  .clubDocs small{margin-left:0}
+  .clubDocs svg{grid-area:1/2/3/3}
+  .infoLogos{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .infoLogos a{padding:12px}
+}

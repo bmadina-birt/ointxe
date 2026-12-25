@@ -38,11 +38,11 @@ export async function publicFiles(portal=false){
   add('temporada.json',JSON.stringify(calendar));
   const html=await readFile('public/index.html','utf8');
   if(portal)add('desk.css',await readFile('public/desk.css'));
-  add('index.html',portal?html:html.replace('<link rel="stylesheet" href="/desk.css">','<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">')
+  add('index.html',portal?html:html.replace('<link rel="stylesheet" href="/desk.css">','')
     .replace('<title>','<title>Demo · '));
   const manifest=JSON.parse(await readFile('public/manifest.webmanifest','utf8'));
   add('manifest.webmanifest',JSON.stringify(portal?manifest:{...manifest,name:manifest.name+' · Demo',short_name:'Ointxe Demo'}));
-  add('robots.txt','User-agent: *\nDisallow: /\n');
+  add('robots.txt',await readFile('public/robots.txt'));
   const css=await readFile('public/club.css','utf8');
   add('club.css',portal?css:css+'\n'+await readFile('demo/demo.css','utf8'));
   add('club.js',await bundle('club.mjs',{__OINTXE_DEMO__:String(!portal),__OINTXE_PORTAL__:String(portal)}));
