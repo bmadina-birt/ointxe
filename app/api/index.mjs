@@ -37,7 +37,7 @@ async function validWorkflow(req,audience='ointxe-calendar') {
   } catch {return false;}
 }
 const season='2026/27';
-const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
+export const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
 
 export async function route(req,principal=null) {
   const {pathname}=new URL(req.url);

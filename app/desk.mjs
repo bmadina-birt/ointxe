@@ -251,6 +251,7 @@ export function createDesk(onFeed){
         return;
       }
       s={hash:location.hash,tab:location.hash.split('/')[1]||'',find:'',team:'',filter:'',lang:ctx.eu?'eu':'es',limit:24};
+      if(s.tab==='noticias')s.tab='';
       load();
     }
   };

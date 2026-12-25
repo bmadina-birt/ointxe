@@ -1,16 +1,18 @@
+import {albums} from './club-groups.mjs';
 import {ArrowUpRight,ChevronLeft,ChevronRight,Expand,X} from 'lucide';
 
 // En Pages cada despliegue conserva su propia copia. El modo local y los
 // alojamientos de respaldo leen las imágenes desde el dominio público del club.
 const origin=typeof location!=='undefined'&&location.hostname&&!location.hostname.endsWith('.pages.dev')
   ?'https://ointxe.pages.dev':'';
-export const media=file=>origin+'/archivo/'+file;
+export const media=file=>file.startsWith('/')?file:/^(pic|pdf)-/.test(file)?'/api/recursos/'+file:origin+'/archivo/'+file;
+export const thumbnail=file=>file.replace(/^taldeak\//,'txiki/');
 
 export function photo(ctx,name,caption,small=name){
   const {esc,I,t}=ctx;
-  return `<a class="clubPhoto" href="${media(name+'.webp')}" data-photo="${esc(caption)}" target="_blank" rel="noopener noreferrer"
+  return `<a class="clubPhoto" href="${media(name)}" data-photo="${esc(caption)}" target="_blank" rel="noopener noreferrer"
     aria-label="${t('Ampliar','Handitu')} · ${esc(caption)}">
-    <img src="${media(small+'.webp')}" loading="lazy" decoding="async" alt="${esc(caption)}">${I(Expand,16)}</a>`;
+    <img src="${media(small)}" loading="lazy" decoding="async" alt="${esc(caption)}">${I(Expand,16)}</a>`;
 }
 
 export function gallery(ctx,images,album=false){
@@ -62,37 +64,14 @@ export function bindGallery(main){
   };
 }
 
-// Las dos galerías del club conservan fotos y nombres de distintas épocas.
-// No asociar una foto histórica con la plantilla de la temporada en curso.
 export function teamArchive(ctx){
-  const {t}=ctx;
-  const mu='Mondragon Unibertsitatea';
-  const series=(key,captions)=>captions.map((text,i)=>[key+'-'+(i+1),text]);
-  const albums=[
-    [t('Sénior','Seniorrak'),[
-      ['seniorrak-4','Smartlog Ointxe'],['a-senior-1',mu+' · LF2'],['a-senior-3',mu+' · 3FEB'],
-      ['seniorrak-1',mu+' Ointxe'],['seniorrak-2',mu+' Ointxe'],['a-senior-4',mu+' · '+t('Sénior','Seniorrak')],
-      ['seniorrak-6','Ointxe'],['seniorrak-7','Ointxe'],['seniorrak-5','Ausolan Ointxe'],
-      ['a-senior-2',mu+' · '+t('Veteranas','Beteranoak')]
-    ]],
-    [t('Júnior','Juniorrak'),[
-      ['juniorrak-3','Smartlog Ointxe'],['juniorrak-2','Smartlog Ointxe'],['juniorrak-1','Smartlog Ointxe'],
-      ['juniorrak-4',t('Júnior de participación','Juniorren partaidetza')],...series('a-junior',[mu+' A',mu+' B'])
-    ]],
-    [t('Cadete','Kadeteak'),[
-      ['kadeteak-4','Abantail Ointxe'],...series('kadeteak',Array(3).fill('JMA Ointxe')),
-      ['kadeteak-5','Hotel Mondragon Ointxe'],
-      ...series('a-cadetes',['Krean Ointxe · '+t('Femenino','Neskak'),'Krean Ointxe · '+t('Masculino','Mutilak'),'Hotel Mondragon Ointxe'])
-    ]],
-    [t('Infantil','Haurrak'),[
-      ...series('haurrak',['Lana Ointxe','Aritu Ointxe','Iker Sukaldeak','Ointxe']),
-      ...series('a-infantil',['Lana Ointxe','GSR Ointxe','Ikerlan Ointxe','Mondragon Lingua Ointxe','Gualbi Asesores Ointxe'])
-    ]],
-    ['Saskieskola',[...series('saski-eskola',Array(9).fill('Ikerlan Saski Eskola')),...series('a-saski-eskola',['Ikerlan Saski Eskola · '+t('Alevín','Alebinak'),'Ikerlan Saski Eskola · '+t('Benjamín','Benjaminak')])]],
-    ['Ointxapeldunak',[['seniorrak-3',t('Ointxe · Baloncesto inclusivo','Ointxe · Saskibaloi inklusiboa')]]]
-  ];
-  return `<div class="clubAlbums">${albums.map(([name,pics])=>`<details>
-    <summary><img src="${media('txiki/'+pics[0][0]+'.webp')}" alt="" loading="lazy">${name}<span>${pics.length}</span>${ctx.I(ChevronRight,20)}</summary>
-    ${gallery(ctx,pics.map(([id,text])=>['taldeak/'+id,text,'txiki/'+id]),true)}
-    </details>`).join('')}</div>`;
+  const {t,page,I}=ctx;
+  return `<div class="clubAlbums">${albums.map((label,i)=>{
+    const rows=page.photos.filter(p=>p.group===String(i));
+    if(!rows.length)return '';
+    return `<details>
+      <summary><img src="${media(thumbnail(rows[0].image))}" alt="" loading="lazy">${t(...label)}<span>${rows.length}</span>${I(ChevronRight,20)}</summary>
+      ${gallery(ctx,rows.map(p=>[p.image,t(...p.title),thumbnail(p.image)]),true)}
+    </details>`;
+  }).join('')}</div>`;
 }

@@ -89,7 +89,8 @@ export function posterPlan(data,options={}) {
   const chosen=photo!=='auto'?photo:single&&games[0].id.startsWith('feb-')?'shot':results?'timeout':'team';
   const assets={logo:'/img/ointxe.png'};
   if(Object.hasOwn(photos,chosen))assets.photo='/img/'+photos[chosen];
-  if(sponsors)for(const id of partners)assets[id]='/img/partners/'+id+'.png';
+  const logos=data.sponsorLogos?.map((_,i)=>'logo'+i)??partners;
+  if(sponsors)logos.forEach((id,i)=>{assets[id]=data.sponsorLogos?.[i]??'/img/partners/'+id+'.png';});
   const from=monday(rows[0].day);
   const span=weekRange(from,eu);
   const describe=list=>list.map((r,j)=>
@@ -99,6 +100,6 @@ export function posterPlan(data,options={}) {
   const slug=[results?'emaitzak':'partidak',single?rows[0].day:from,match||team,place,eu?'eu':'es',format]
     .filter(Boolean).map(s=>norm(s).replaceAll(' ','-')).join('-');
   const file='Ointxe-'+slug;
-  return {width:sizes[format][0],height:sizes[format][1],results,format,sponsors,eu,span,heading,scope,single,photo:chosen,
+  return {width:sizes[format][0],height:sizes[format][1],results,format,sponsors:sponsors&&logos.length>0,logos,eu,span,heading,scope,single,photo:chosen,
     season:data.season,assets,pages,rows,caption,texts,file,png:i=>file+(pages.length>1?'-'+pad(i+1):'')+'.png'};
 }

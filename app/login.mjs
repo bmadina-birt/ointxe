@@ -2,13 +2,14 @@ let email='',busy=false;
 const call=(path,data={})=>fetch('/api/'+path,{method:'POST',headers:{'X-Club-Request':'1','Content-Type':'application/json'},
   body:JSON.stringify(data),credentials:'same-origin',cache:'no-store',redirect:'error'});
 
-export function accessView(t,esc,{editor,publisher,canPosters}){
+export function accessView(t,esc,{editor,publisher,canPosters,admin}){
   if(publisher===null)return `<div class="loading">${t('Comprobando el acceso…','Sarbidea egiaztatzen…')}</div>`;
-  const content=canPosters?`
+  const content=canPosters||admin?`
     <h2>${t('Mi cuenta','Nire kontua')}</h2>
+    ${admin?`<a class="btn" href="#admin">${t('Administración del club','Klubaren administrazioa')}</a>`:''}
     ${editor?`<a class="btn" href="#estadisticas/actas">${t('Jugadores y actas','Jokalariak eta aktak')}</a>`:''}
-    ${publisher?`<a class="outline" href="#admin">${t('Noticias y portada','Albisteak eta hasiera')}</a>`:''}
-    <a class="outline" href="#carteles">${t('Crear cartel','Sortu kartela')}</a>
+    ${publisher?`<a class="outline" href="#admin/noticias">${t('Noticias y portada','Albisteak eta hasiera')}</a>`:''}
+    ${canPosters?`<a class="outline" href="#carteles">${t('Crear cartel','Sortu kartela')}</a>`:''}
     <button class="textlink" data-a="logout">${t('Cerrar sesión','Amaitu saioa')}</button>`:`
     <h2>${email?t('Revisa tu correo','Begiratu posta'):t('Acceso del club','Klubeko sarbidea')}</h2>
     <p>${email?t('Si el club te ha dado acceso, recibirás un código de seis cifras en','Klubak sarbidea eman badizu, sei zifrako kodea jasoko duzu helbide honetan')+' <b>'+esc(email)+'</b>.':
@@ -44,9 +45,9 @@ export function attachLogin({t,render,notify}){
       }
       if(!email){email=address;render();document.querySelector('#clubLogin input')?.focus();return;}
       const profile=await (await fetch('/api/perfil',{cache:'no-store'})).json();
-      if(!profile.posters){email='';render();alert(t('No se pudo abrir la sesión.','Ezin izan da saioa hasi.'));return;}
+      if(!profile.posters&&!profile.admin){email='';render();alert(t('No se pudo abrir la sesión.','Ezin izan da saioa hasi.'));return;}
       email='';
-      if(location.hash==='#acceso')history.replaceState(null,'',profile.editor?'#estadisticas/actas':'#carteles');
+      if(location.hash==='#acceso')history.replaceState(null,'',profile.admin?'#admin':profile.editor?'#estadisticas/actas':'#carteles');
       location.reload();
     }catch{alert(t('Comprueba la conexión e inténtalo de nuevo.','Egiaztatu konexioa eta saiatu berriro.'));}
     finally{button.disabled=busy=false;}

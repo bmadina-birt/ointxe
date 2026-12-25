@@ -22,7 +22,7 @@ export const currentText=(article,eu)=>article[eu?'eu':'es'].title?article[eu?'e
 export const statusOf=(row,now=madridTime())=>row.archived?'archived':!row.live?'draft':
   row.live.start>now?'scheduled':row.live.end&&row.live.end<=now?'expired':'published';
 
-function validTime(value){
+export function validTime(value){
   if(!value)return true;
   if(!/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(value))return false;
   const local=Date.parse(value+'Z');

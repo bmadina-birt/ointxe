@@ -1,3 +1,4 @@
+import {capabilities,fixedRole} from './permissions.mjs';
 import {createHash,randomBytes} from 'node:crypto';
 
 export const lifetime=8*3600;
@@ -14,6 +15,10 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Contro
 const deny=()=>reply({error:'access'},403);
 export function sessionStore(sql){
   return {
+    async grant(email){
+      const [row]=await sql`SELECT role,teams FROM club_grants WHERE account=${email}`;
+      return row;
+    },
     async reserve(account){
       const rows=await sql`INSERT INTO club_code_limits (account,sent_at) VALUES (${account},now())
         ON CONFLICT(account) DO UPDATE SET sent_at=now() WHERE club_code_limits.sent_at<now()-interval '60 seconds'
@@ -37,11 +42,17 @@ export function access(store,env,send=fetch){
     const token=req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
     return token?digest(token):'';
   };
+  async function profile(account){
+    if(!account)return null;
+    const grant=fixedRole(account,env)?null:await store.grant?.(account);
+    return capabilities(account,env,grant);
+  }
   async function identify(req){
     const key=getKey(req);
     const account=key&&await store.account(key);
     // Las autorizaciones se recalculan en cada petición, incluso con una sesión previa.
-    return roles(account,env);
+    const permissions=await profile(account);
+    return permissions?{...permissions,account}:roles('',env);
   }
   async function login(req,path){
     if(req.method!=='POST')return reply({},405);
@@ -58,7 +69,7 @@ export function access(store,env,send=fetch){
     const email=clean(data?.email),code=data?.code;
     const verify=path==='/entrar';
     const accepted=()=>reply({sent:true});
-    if(!email||email.length>254||!roles(email,env).posters)return verify?deny():accepted();
+    if(!email||email.length>254||!await profile(email))return verify?deny():accepted();
     if(verify&&(typeof code!=='string'||!/^\d{6}$/.test(code)))return deny();
     if(!verify&&!await store.reserve(email))return accepted();
     const base=env.NEON_AUTH_BASE_URL?.replace(/\/$/,'');
