@@ -319,6 +319,10 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
 .clubInfo>.back{width:fit-content;font-size:15px;gap:8px;margin-bottom:20px;min-height:28px}
 .infoCover{isolation:isolate;position:relative;overflow:hidden;min-height:clamp(185px,19vw,252px);border-radius:18px;background:var(--deep);color:#fff;display:flex;align-items:flex-end;padding:var(--clubPad)}
 .infoCover img,.infoCover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 40%;z-index:-1}
+.infoCover.art-harrobia img{object-position:center 30%}
+.infoCover.art-eskola img{object-position:center 62%}
+.infoCover.art-lf2 img{object-position:center top}
+.infoCover.art-smartlog img{object-position:center 22%}
 .infoCover:after{content:'';background:linear-gradient(90deg,#250e49fa 0%,#501594db 34%,#30153e20 94%),linear-gradient(0deg,#19062a48,transparent 58%)}
 .infoCover>div{min-width:0}
 .infoCover h1{max-width:100%;margin:12px 0 0;font-size:clamp(40px,4.7vw,68px);line-height:1;text-wrap:balance;overflow-wrap:anywhere}
@@ -352,7 +356,7 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
 .clubFacts dd{color:#51465f}
 .clubPrices dd{margin-left:auto;text-align:right;font-weight:720;color:var(--purple)}
 .clubDocs a{font-weight:620}
-.clubDocs small{margin-left:auto;color:#625b72;font-size:13px;font-weight:520}
+.clubDocs small{margin-left:auto;flex:none;color:#625b72;font-size:13px;font-weight:520}
 .clubDocs a:hover{color:var(--purple)}
 .infoLogos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .infoLogos a{padding:16px;border-radius:12px;border:1px solid var(--line)}

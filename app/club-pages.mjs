@@ -89,7 +89,7 @@ export function clubPage(key,ctx,sponsors){
   };
   return `<article class="clubInfo">
     <a class="back" href="#inicio">${I(ArrowLeft,17)}${t('Inicio','Hasiera')}</a>
-    <div class="infoCover"><img src="${picture(photo)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(data.season)}</span><h1>${label(key)}</h1></div></div>
+    <div class="infoCover art-${photo}"><img src="${picture(photo)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(data.season)}</span><h1>${label(key)}</h1></div></div>
     <div class="infoGrid">
       <section class="clubContent"><h2>${subtitle}</h2><p>${body}</p>
         ${details(key,ctx,sponsors)}
