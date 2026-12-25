@@ -1,5 +1,7 @@
 import {paper} from './pencil.mjs';
 import {clubPage,labels} from './club-pages.mjs';
+import {join as preRegistration} from './club-activities.mjs';
+import {bindGallery} from './club-archive.mjs';
 import {accessView,attachLogin} from './login.mjs';
 import {homeView,homeHero,newsView,sponsors} from './home-view.mjs';
 import {homeEdition,homeSchedule,clubPages} from './home.mjs';
@@ -248,7 +250,18 @@ function teams(saved) {
     hero(saved?t('Mis equipos','Nire taldeak'):levelFilter?tr(levelFilter):t('Equipos','Taldeak'),`${I(Users)}${count} ${t('equipos','talde')}`,'equipos',saved&&count?iconBtn('ics',CalendarPlus,t('Guardar calendario','Gorde egutegia'),'ghost'):'')+
     (saved&&!count?empt(t('Marca la estrella en los equipos que quieres seguir.','Markatu jarraitu nahi dituzun taldeen izarra.'),`<a class="btn" href="#equipos">${t('Elegir equipos','Aukeratu taldeak')} ${I(ArrowRight)}</a>`):
     `${!saved?`<div class="browse"><label class="search">${I(Search)}<input id="search" type="search" placeholder="${t('Buscar equipo o categoría','Bilatu taldea edo kategoria')}" value="${esc(query)}"></label><a href="#favoritos" class="textlink">${I(Star,17)} ${t('Mis equipos','Nire taldeak')} (${stars.size})</a></div>`:''}
-    <div id="cards">${cards(saved)}</div>${saved?`<div class="bar"><h2>${t('Próximos partidos','Hurrengo partidak')}</h2><a href="#equipos" class="textlink">${I(Plus,17)} ${t('Añadir equipo','Gehitu taldea')}</a></div>
+    <div id="cards">${cards(saved)}</div>
+    ${saved||levelFilter?'':`<section class="directoryAbout">
+      <h2>${t('Del primer bote al equipo sénior','Lehen botetik senior mailara')}</h2>
+      <p>${t('Chicas y chicos pueden recorrer todas las etapas desde Saskieskola. Además del baloncesto de liga, Ointxe participa en el 3×3 de élite. En Ointxapeldunak, nuestro equipo inclusivo, personas con distintas capacidades comparten entrenamientos, partidos y amistades.',
+        'Neska-mutilek maila guztietan jokatzeko aukera dute Saskieskolatik hasita. Ligako saskibaloiaz gain, Ointxe eliteko 3×3an ere aritzen da. Ointxapeldunak talde inklusiboan, gaitasun desberdinetako pertsonak elkarrekin entrenatzen dira, partidak jokatzen dituzte eta lagunak egiten dituzte.')}</p>
+      <div class="directoryLinks">
+      <a class="textlink" href="#club/archivo">${I(Images,17)} ${t('Archivo fotográfico','Argazki artxiboa')}</a>
+      <a class="textlink" href="#club/club">${t('Conoce Ointxe','Ezagutu Ointxe')}</a>
+      <a class="textlink" href="#club/saskieskola">Saskieskola</a>
+      <a class="textlink" href="#noticia/ointxapeldunak">Ointxapeldunak</a>
+      <a class="textlink" href="${preRegistration}" target="_blank" rel="noopener noreferrer">${t('Preinscripción','Aurreinskripzioa')} ${I(ArrowUpRight,16)}</a>
+    </div></section>`}${saved?`<div class="bar"><h2>${t('Próximos partidos','Hurrengo partidak')}</h2><a href="#equipos" class="textlink">${I(Plus,17)} ${t('Añadir equipo','Gehitu taldea')}</a></div>
     ${gamesFav.length?grouped(gamesFav):empt(t('Sin partidos programados','Ez dago partidarik programatuta'))}`:''}`);
 }
 function getEntry(id) {
@@ -882,6 +895,7 @@ function render(navigate=false) {
     posterState?.custom?.close();
     posterState=null;
     main.innerHTML=views[page]();
+    if(page==='club')bindGallery(main);
   }
   if(navigate&&changed)window.scrollTo({top:0,behavior:'instant'});
   if(navigate&&publisher!==null)refreshNews();
