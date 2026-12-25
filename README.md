@@ -27,6 +27,12 @@ Desde `app`, con Node 24, ejecuta `npm ci`, `npm run build` y `npm test`. Para l
 
 El alojamiento de respaldo privado usa la identidad de Sites y su propio almacén de fotografías. Su Worker requiere autenticación de la plataforma y no debe subirse directamente a Pages. Las rutas del antiguo visor aislado se conservan solo para pruebas de regresión.
 
+### Visibilidad antes de la aprobación del club
+
+El enlace de Pages se puede abrir sin cuenta. Mientras la dirección revisa la web, `app/public/robots.txt` pide a los rastreadores que eviten todo el sitio. El HTML y la cabecera `X-Robots-Tag` también indican `noindex`. Un buscador que respeta el bloqueo de rastreo no llega a leer esa indicación y podría mostrar solo la dirección si la descubre en otra web. Para mantener contenido confidencial se exige autenticación en el servidor.
+
+Cuando la dirección autorice la indexación, habrá que revisar las reglas del dominio que se elija, mantener protegidas las copias de revisión y comprobar la respuesta HTTP después del despliegue. Los permisos de actas, administración y carteles son independientes de estas reglas.
+
 ## Portada del club
 
 El morado identifica a Ointxe. Los detalles de portada, agenda, favoritos, estadísticas, administración y carteles usan el turquesa de la equipación 2026/27 (`#8DC3D9`, aproximado a partir de las fotos). Los botones turquesa llevan texto morado oscuro. Sobre fondo claro, las estrellas y las barras tienen un contorno más oscuro. El ámbar identifica avisos, borradores y actas pendientes.

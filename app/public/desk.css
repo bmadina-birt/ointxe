@@ -240,7 +240,7 @@ body:has(.deskSave) #toast{bottom:100px}
 .accountBody{padding:clamp(24px,4vw,48px);min-width:0;font-size:15px}
 .accountBody label{gap:7px;font-size:14px;font-weight:650}
 .accountBody p{overflow-wrap:anywhere;color:var(--muted);margin:0}
-.accountBody h2,.infoGrid h2{font:800 clamp(30px,3vw,39px)/1.04 Barlow,sans-serif;text-transform:uppercase}
+.accountBody h2{font:800 clamp(30px,3vw,39px)/1.04 Barlow,sans-serif;text-transform:uppercase}
 .accountBody input{width:100%;min-width:0;padding:13px;border:1px solid #cbc6d7;border-radius:10px;font:500 16px Inter,sans-serif}
 .accountBody input[name=code]{font-variant-numeric:tabular-nums;letter-spacing:.35em}
 .accountBody .btn,.accountBody .outline{justify-content:center;min-height:46px}

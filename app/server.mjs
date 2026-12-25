@@ -15,6 +15,7 @@ export function newsEditor(request,env){
 }
 
 const baseHeaders={
+  'X-Robots-Tag':'noindex, nofollow, noarchive, noimageindex',
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
   'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
