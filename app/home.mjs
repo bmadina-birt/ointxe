@@ -3,7 +3,7 @@ import {formatDate,localize} from './language.mjs';
 import {asStory,newArticle} from './news.mjs';
 import {teamLevel,byTime} from './team-order.mjs';
 
-export const clubPages={club:'club',school:'saskieskola',members:'socios',shop:'tienda',campus:'campus',partners:'patrocinadores',docs:'documentos'};
+export const clubPages={club:'club',archive:'archivo',partners:'patrocinadores',docs:'documentos',school:'saskieskola',campus:'campus',members:'socios',shop:'tienda'};
 export const official=key=>'#club/'+clubPages[key];
 export {teamLevel,youthLevels} from './team-order.mjs';
 const off=g=>g.archived||['postponed','suspended','cancelled'].includes(g.status);

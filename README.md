@@ -49,6 +49,27 @@ El pie de portada agrupa los enlaces en **El club**, **Competición**, **Partici
 
 El directorio, favoritos, filtros, estadísticas, actas, administración y carteles usan el orden deportivo de `app/team-order.mjs`. Primero va LF2, después las divisiones vascas y las territoriales por nivel, y cierran el bloque sénior las veteranas. Siguen júnior, cadete, infantil, mini y benjamín. Dentro de cada edad se ordena por nivel de competición y, a igualdad de nivel, primero el femenino. La agenda mantiene el horario y usa este criterio para resolver empates. Las tablas de competición conservan el orden federativo.
 
+### Información del club y conservación del archivo
+
+Las páginas internas ofrecen los contenidos de [Ointxe.eus](https://ointxe.eus/) en euskera y castellano. La revisión de ambas versiones se hizo el 25/12/2026. Para una campaña nueva hay que contrastar los datos con el club y comprobar también la versión en el otro idioma.
+
+| Página | Contenido que se mantiene |
+|---|---|
+| [Conoce Ointxe](https://ointxe.pages.dev/#club/club) | Historia desde 1966, formación, competición, 3×3 y Ointxapeldunak. Las 301 licencias y los 22 equipos de la presentación institucional se identifican como cifras de archivo sin temporada indicada. El contador de la agenda se calcula aparte. |
+| [Archivo fotográfico](https://ointxe.pages.dev/#club/archivo) | 45 fotografías en seis categorías. Algunas denominaciones y equipaciones son de temporadas anteriores. Las fichas de los equipos actuales se consultan en Equipos. |
+| [Patrocinadores](https://ointxe.pages.dev/#club/patrocinadores) | Seis principales, siete oficiales, seis colaboradores y cuatro amigos. La portada destaca a los seis principales y enlaza la relación completa. |
+| [Documentos](https://ointxe.pages.dev/#club/documentos) | Protocolo LOPIVI y estatutos en PDF, además de las bases federativas. Se ha comprobado el contenido de cada PDF porque en el sitio de origen la ficha de estatutos también enlaza al protocolo. |
+| [Saskieskola](https://ointxe.pages.dev/#club/saskieskola) | Proyecto educativo, fotografías, preinscripción oficial de Playoff y contacto. |
+| [Campus](https://ointxe.pages.dev/#club/campus) | Horarios, programa, edades, precios, camiseta, teléfono, formulario, cartel y galería. El botón de inscripción se oculta al terminar el 30/12/2026. El formulario del club conserva las instrucciones de pago. |
+| [Abonos](https://ointxe.pages.dev/#club/socios) | Precios 2026/27, mensaje de las jugadoras, procedimiento, mapa y partidos de casa actualizados con la agenda. El correo inicial pide a administración un canal para completar el alta. El portal no recoge DNI ni IBAN. |
+| [Tienda](https://ointxe.pages.dev/#club/tienda) | Cuatro productos con fotos y precios, tallas publicadas y solicitudes por correo. Las dos equipaciones de archivo se muestran por separado. |
+
+El contenido se mantiene en `app/club-pages.mjs`, `app/club-profile.mjs`, `app/club-activities.mjs` y `app/club-archive.mjs`. La edición de noticias es independiente. Los datos deportivos se actualizan automáticamente y las páginas institucionales se actualizan mediante una PR.
+
+**Archivo multimedia de Pages.** El repositorio público contiene un inventario con la procedencia de los recursos y sus sumas SHA-256 en `app/portal/club-media.json`. El campo `source` es relativo a `https://ointxe.eus/wp-content/uploads/`. Los PDF y el vídeo conservan los originales. Las imágenes se sirven en WebP, con miniaturas para los equipos. El navegador solo solicita los archivos cuando se necesitan, fuera de la precarga del servicio sin conexión.
+
+Desde `app`, `npm run build:pages` comprueba los ficheros de `portal/dist/archivo/` y recupera los que falten de la publicación de Ointxe en Pages. También admite `OINTXE_ARCHIVE_HOST` con el dominio de un despliegue anterior del mismo proyecto. Una discrepancia detiene la compilación. Conserva una copia del ZIP de producción en el almacenamiento del club. Para restaurarla sin red, extrae su carpeta `archivo/` en `app/portal/dist/` antes de compilar. Para añadir o sustituir un recurso, actualiza el archivo local, su entrada en el inventario y los textos de ambos idiomas. Las copias locales de trabajo, los originales y los datos de las familias quedan fuera de Git.
+
 ## Panel de Comunicación
 
 Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de publicación se puede usar desde el móvil.

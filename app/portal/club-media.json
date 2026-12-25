@@ -1,0 +1,542 @@
+{
+  "denda/parka.webp": {
+    "source": "2025/12/WhatsApp-Image-2025-12-03-at-18.59.18-1.jpeg",
+    "sha256": "a4ab23b442736611ceeac3633fbb8176e734e8fde9dc41b30852bcfda5e9b374"
+  },
+  "denda/sudadera.webp": {
+    "source": "2025/12/WhatsApp-Image-2025-12-03-at-18.59.18-2.jpeg",
+    "sha256": "5912c4603feeda5698c69cf0f9b8ce7b2d0ed19d754323e052103dd78d92716d"
+  },
+  "denda/galtzerdiak.webp": {
+    "source": "2025/12/WhatsApp-Image-2025-12-03-at-18.59.18-3.jpeg",
+    "sha256": "eb6085f1aee854fdee1a2a87c8135a6af1357c26a8888476538ee00e144e8087"
+  },
+  "denda/motxila.webp": {
+    "source": "2025/12/WhatsApp-Image-2025-12-03-at-18.59.18.jpeg",
+    "sha256": "76479703955058de5c48439f3bae17812b13c5bc2f55da36a1df18e4efa73dbc"
+  },
+  "babesleak/aretxabaleta.webp": {
+    "source": "2026/07/ARETXABALETAKO_UDALA.png",
+    "sha256": "a18f5fd9c873bba1bd2721493cbd09dbcfafc14d1737370c31c02154e01c6aad"
+  },
+  "babesleak/lingua.webp": {
+    "source": "2026/07/MONDRAGON_LINGUA.png",
+    "sha256": "7fc7a9cfc82bb513b685f6675f06c1e178841bdcbb0d52d6d2256531fce70cd4"
+  },
+  "babesleak/jma.webp": {
+    "source": "2025/07/JMA.png",
+    "sha256": "0e01def785917c79eba17465a450850fda31a191d17d191f406ce5f9a0186d80"
+  },
+  "babesleak/goizper.webp": {
+    "source": "2025/07/GOIZPER.png",
+    "sha256": "8cb925d5562ea0f7b7df9362a1609d9e63d97d65a2157ea848fd4c76d56614eb"
+  },
+  "babesleak/caixa.webp": {
+    "source": "2025/07/FUNDACION_LACAIXA.png",
+    "sha256": "7e8b51e72c487fec8477f2d5b0cccd1e2954527458c5c00ee9c7593a8aff93f9"
+  },
+  "babesleak/gipuzkoa.webp": {
+    "source": "2025/10/GIPUZKOA_KIROLAK.png",
+    "sha256": "55cbcb140475424dc27d33c916c4579617862d5ac426fd3ebed0381fee902aa1"
+  },
+  "babesleak/ondoan.webp": {
+    "source": "2026/07/ONDOAN.png",
+    "sha256": "30e09e2d75f7e63cf68268438f9d0e94ff27d072dd5044f8408476efa18a9b0e"
+  },
+  "babesleak/hotel.webp": {
+    "source": "2025/07/MONDRAGON_HOTELA.png",
+    "sha256": "8211ba54b7605f2436d4b6bf81edefcd61ae9e1079618b27ef6e4a44cd033a5e"
+  },
+  "babesleak/kruce.webp": {
+    "source": "2025/07/KRUCE.png",
+    "sha256": "62ff695e994c30dd7d4110aab353344ee93392b3b21a93bffc38243c034c1a95"
+  },
+  "babesleak/iker.webp": {
+    "source": "2025/07/IKER-SUKALDEAK.png",
+    "sha256": "c5c47b98f0b63a8c6a251a4ef55d5304804e5d31a2335f801b8b959284cb01b1"
+  },
+  "babesleak/epele.webp": {
+    "source": "2026/07/EPELE.png",
+    "sha256": "c46bd9d08036afde2226a2c33ac4b127b823c7ecf51a3cdd94603c7a542c7a79"
+  },
+  "babesleak/aritu.webp": {
+    "source": "2025/09/ARITU_INGENIARITZA.png",
+    "sha256": "594166e7c5d86d85766a76cddd429f139f96d94e406d4e68539a6c23755670e1"
+  },
+  "babesleak/abantail.webp": {
+    "source": "2026/09/Abantail_logoa.jpg",
+    "sha256": "198a723896b7ec7e67dab704d1b4ba9a1ae64335fb8349528aeb0bbc2d962ee6"
+  },
+  "babesleak/ion.webp": {
+    "source": "2025/07/ION_ZERBITZUAK.png",
+    "sha256": "c9703812d6064e9a67868148c5c13151a833260ec85448aa975a4c5ef2bdc3c6"
+  },
+  "babesleak/aga.webp": {
+    "source": "2025/07/AGA.png",
+    "sha256": "d81f8ae1f426c97834e79ce947487328334647c7a6249764de6d0e0f4266adb4"
+  },
+  "babesleak/pando.webp": {
+    "source": "2025/10/PANDO_ERROTULOAK.png",
+    "sha256": "c248f6c847f40fa05c789e44133f1d960c49ecc679a929bccc8e3e631329b3fb"
+  },
+  "babesleak/elektra.webp": {
+    "source": "2026/09/Elektra_logoa.jpg",
+    "sha256": "35f883b987645de56887711d4b2b9102129a8542f784d2e281b8892315ded0d9"
+  },
+  "kanpusa/2026-kartela.webp": {
+    "source": "2026/11/unnamed-1.jpg",
+    "sha256": "d3e4e31ecdbbd8ae95dabbc1cda0a1de5a60166d36d519fa7df496f3a3195f14"
+  },
+  "kanpusa/2025-1.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-01-tiroa-768x960.jpg",
+    "sha256": "80bfbe89bdf26b9fb6bb49bb7c5a2c514c18bbdc588a63271fb4d1fa9ba8cb27"
+  },
+  "kanpusa/2025-2.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-02-taldea-768x960.jpg",
+    "sha256": "d71c72df7c276cf633fec9c037bd7b8d4108cf2b3a8de01e63629095ef1e11d1"
+  },
+  "kanpusa/2025-3.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-03-txikiak-768x960.jpg",
+    "sha256": "4cd50e01ebd36163ba6cf533cc7e8b0803af92244f4e8b5ab085c0793d0807f2"
+  },
+  "kanpusa/2025-4.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-04-harmailak-768x960.jpg",
+    "sha256": "1ee3975a785e848cf0d715300d41f9ccf7d5ba2443184353a19b5c114a2c5663"
+  },
+  "kanpusa/2025-5.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-05-sariak-768x960.jpg",
+    "sha256": "021dbddc6351a80c814b919cd9be28030366b5be8082824ba38ec7319612e1bc"
+  },
+  "kanpusa/2025-6.webp": {
+    "source": "2026/11/ointxe-kanpusa-2025-06-jokalariak-768x960.jpg",
+    "sha256": "f2543ff8619456b7efb48444819a35dcb1437aa2de83d6b0fca31fd0f47d1876"
+  },
+  "eskola/1.webp": {
+    "source": "2026/09/ANG_1516f-640x640.jpg",
+    "sha256": "233a99c90a1ff8405fb4df8b1080d7b891a9f4d60823ee9160b7ff2252417331"
+  },
+  "eskola/2.webp": {
+    "source": "2026/09/ANG_3839-640x640.jpg",
+    "sha256": "a54f2cf825a661be6fead425c08085a7f09160873e6cd75b57016e2e0d782322"
+  },
+  "eskola/3.webp": {
+    "source": "2026/09/Ointxe2.jpg",
+    "sha256": "a9d397f471550032c158c6cc12051a61b85fddaddf13da990fd94888ee4f7dd3"
+  },
+  "kluba/1.webp": {
+    "source": "2025/05/54462719153_ca1745d77f_o-640x478.jpg",
+    "sha256": "c54c277b758f7bd24ea6ae52b0b3fb1963676486e2063295e5f8bf2080112266"
+  },
+  "kluba/2.webp": {
+    "source": "2026/09/ANG_7994f-640x478.jpg",
+    "sha256": "d80ebe71514f56c6501df8d81ffaa3b55e18f9149d2e353861e0435f29475141"
+  },
+  "kluba/3.webp": {
+    "source": "2026/09/ANG_3785-3-640x478.jpg",
+    "sha256": "e443d60a43e967d7c225d52f64c41dcc876ecebd413cf388f96bbe73e8d4e08c"
+  },
+  "kluba/4.webp": {
+    "source": "2026/09/ANG_9710f-640x640.jpg",
+    "sha256": "55eeaa3516e73974c98aeb8d7538b5cb861b9d412139351481c9aa9b31f6a1dd"
+  },
+  "kluba/5.webp": {
+    "source": "2026/09/ANG_9047f-640x640.jpg",
+    "sha256": "fcc12afdff4455aa310902cdeab9d2510d0208c7521e79d3d55faf94dacc5bf2"
+  },
+  "kluba/6.webp": {
+    "source": "2026/09/ANG_7840f-640x640.jpg",
+    "sha256": "21113b07fe35b5c05a3a2083daae29c9f70657573b11a08ff674b8f3abdde189"
+  },
+  "kluba/7.webp": {
+    "source": "2026/09/ANG_8698f-640x640.jpg",
+    "sha256": "3a6f955f59815932259839e811f4e24b285333f4a7a2b8add37deea4d25caafe"
+  },
+  "kluba/8.webp": {
+    "source": "2026/09/ANG_0161f-640x640.jpg",
+    "sha256": "3f606e05716775c6127542e5afbef97d9cc60d9d4179ed613a6fb33de8284c2b"
+  },
+  "taldeak/juniorrak-4.webp": {
+    "source": "2025/07/Junior_Partaidetza_mutil.jpeg",
+    "sha256": "1ddc9ec49e2bdc4a04e0a3daff652c48fec1db8dbe127e98720ebb23114a3eaf"
+  },
+  "txiki/juniorrak-4.webp": {
+    "source": "2025/07/Junior_Partaidetza_mutil.jpeg",
+    "sha256": "579d163325481b9c1e9103eba3dbfe750bf0b7b014b4d27a468eca3789a8faea"
+  },
+  "taldeak/haurrak-1.webp": {
+    "source": "2025/07/Infantil_A_neskak.jpeg",
+    "sha256": "c437a275295bd52792655c874d8358a869cf1b591b3ee920b9abe05ce51496a1"
+  },
+  "txiki/haurrak-1.webp": {
+    "source": "2025/07/Infantil_A_neskak.jpeg",
+    "sha256": "a0cc08387ec2fdecbb6c65c98384db5960da006e0fe8432b4ebeec0fd51d4c99"
+  },
+  "taldeak/kadeteak-5.webp": {
+    "source": "2025/07/Kadete_Partaidetza_mutil.jpeg",
+    "sha256": "a2c1966cdbfac77eb6a2c90a46f257607da011a65ed599b64465e845fce8bd25"
+  },
+  "txiki/kadeteak-5.webp": {
+    "source": "2025/07/Kadete_Partaidetza_mutil.jpeg",
+    "sha256": "9485896d24dbe81847b4241b85e9f10706c407a4d7a63c920abd4808b2606d95"
+  },
+  "taldeak/juniorrak-2.webp": {
+    "source": "2025/07/Juniorrak.jpeg",
+    "sha256": "2b216128d0647425aa50389a713e9f9d2939c6ccee3031ce6fbe1117c621f2f4"
+  },
+  "txiki/juniorrak-2.webp": {
+    "source": "2025/07/Juniorrak.jpeg",
+    "sha256": "f35cc508f927a76cea90785e3db59c5d3ff2ab585cfc3ce555a9b798bf9ebced"
+  },
+  "taldeak/seniorrak-6.webp": {
+    "source": "2025/07/Senior_A_2.jpeg",
+    "sha256": "453fd78fc7d4006c24df47504d74dbfe665ac1be28fd8448551fffad9ee4e07e"
+  },
+  "txiki/seniorrak-6.webp": {
+    "source": "2025/07/Senior_A_2.jpeg",
+    "sha256": "e2a20cca3f1b0097256843eea21f92ea8986ea3e6ed7c42af1924c29754f5e7a"
+  },
+  "taldeak/a-cadetes-1.webp": {
+    "source": "2025/07/Kadete-Errendimendu-1-1.jpg",
+    "sha256": "97455c67c6da6167d0b64e8e22d2f371284ea15ae2be9df4f76a80be7177caac"
+  },
+  "txiki/a-cadetes-1.webp": {
+    "source": "2025/07/Kadete-Errendimendu-1-1.jpg",
+    "sha256": "fc1196b5087c28216e009be52585dba456239c99965eac0f9eafbb2f3f86d121"
+  },
+  "taldeak/a-cadetes-2.webp": {
+    "source": "2025/07/Kadete-Euskal-Liga-1-1.jpg",
+    "sha256": "67d54ea3e7d2e08d2c32d55bfa4d68ce055ea8a2af11fe76688dd8419f342c39"
+  },
+  "txiki/a-cadetes-2.webp": {
+    "source": "2025/07/Kadete-Euskal-Liga-1-1.jpg",
+    "sha256": "19f5853155519469da3222d3d7603435854b99764fb8ac96b48a084444eff9af"
+  },
+  "taldeak/a-cadetes-3.webp": {
+    "source": "2025/07/Kadete-Errendimendu-II-1.jpg",
+    "sha256": "ceb9911eb5b8894742bb1eca43c03ae3f2b1da84f76072ed51f4b4181a6b7cbd"
+  },
+  "txiki/a-cadetes-3.webp": {
+    "source": "2025/07/Kadete-Errendimendu-II-1.jpg",
+    "sha256": "d15a828df54bd5092d97966bfcbcbf9cdf213ac8ed9d65bc4feb3491bb9aeb64"
+  },
+  "taldeak/a-infantil-1.webp": {
+    "source": "2025/07/Haurrak-errendimendua-II-1.jpg",
+    "sha256": "e02d8bf6795953a33732e04fe70eeb0df1c9d53e63ff4b6d4068f973baf1c43f"
+  },
+  "txiki/a-infantil-1.webp": {
+    "source": "2025/07/Haurrak-errendimendua-II-1.jpg",
+    "sha256": "c12c78dcae86d8bc8142147f3bc7fa798e21330e655d8f4a0bb6d6b7ac501c5d"
+  },
+  "taldeak/a-infantil-2.webp": {
+    "source": "2025/07/Haurrak-haundi-1.jpg",
+    "sha256": "cc55f3101da6b51340bd712340cf3813bd37beb3699b3cd8853dafbe10ce3f32"
+  },
+  "txiki/a-infantil-2.webp": {
+    "source": "2025/07/Haurrak-haundi-1.jpg",
+    "sha256": "2af8eb5ba285efdc2a5df960d53ed9895b02321599a0dfd00de74cb64f94ddaa"
+  },
+  "taldeak/a-infantil-3.webp": {
+    "source": "2025/07/Haurrak-txiki-II-1.jpg",
+    "sha256": "e3f76ddb73865ee4b3ab3b24f97786bd4fa5684614801197f033dc1437e9f2c5"
+  },
+  "txiki/a-infantil-3.webp": {
+    "source": "2025/07/Haurrak-txiki-II-1.jpg",
+    "sha256": "5245b7c9c9bc8e5442d5e703d28f81381db4b535949dcec9aa69d0db0caf58e1"
+  },
+  "taldeak/a-infantil-4.webp": {
+    "source": "2025/07/Haurrak-errendimendua-1.jpg",
+    "sha256": "24240a6b52bcf42d211ba2ef4ee03e09adaab1f51653c257a418c6388071544a"
+  },
+  "txiki/a-infantil-4.webp": {
+    "source": "2025/07/Haurrak-errendimendua-1.jpg",
+    "sha256": "019053e3b693f603c786b32ea19b4cdd45459b82403c4df906a1b3d7c9f7ad60"
+  },
+  "taldeak/a-infantil-5.webp": {
+    "source": "2025/07/Haurrak-txiki-1.jpg",
+    "sha256": "e07c6da6f2bb7333acdf4c1bd62f7d40383e55394a0fc287825589b5dd2e9b3e"
+  },
+  "txiki/a-infantil-5.webp": {
+    "source": "2025/07/Haurrak-txiki-1.jpg",
+    "sha256": "5575e531606c346bd12cd7b5cebea04c0fac8bf2a426adb675990667b3f55db6"
+  },
+  "taldeak/a-junior-1.webp": {
+    "source": "2025/07/Junior-Euskal-Liga-2.jpg",
+    "sha256": "b5724b07133a4a89964b2265dbc6ad63855b7250cec3632934a9c993ab66f0ff"
+  },
+  "txiki/a-junior-1.webp": {
+    "source": "2025/07/Junior-Euskal-Liga-2.jpg",
+    "sha256": "db72413befcf0cae863fd48ff6e9c0d7d701f4a5cec6f25e91d7aaf9f58e7a0e"
+  },
+  "taldeak/a-junior-2.webp": {
+    "source": "2025/07/Junior-partaidetza-2.jpg",
+    "sha256": "54e68787c45227a351af2572ef0bb4c52ad9d98e8dd77c585b42732c52685e27"
+  },
+  "txiki/a-junior-2.webp": {
+    "source": "2025/07/Junior-partaidetza-2.jpg",
+    "sha256": "5075be30fd6e481be146fc7fead5184aad5151051e42de4de43f6c6c87b38bd8"
+  },
+  "taldeak/a-saski-eskola-1.webp": {
+    "source": "2025/07/Alebinak-saski-eskola-1.jpg",
+    "sha256": "eda39ea4666889c6c4178e240e0ed8716e5dbecd56bdaee7162d504cb95b21df"
+  },
+  "txiki/a-saski-eskola-1.webp": {
+    "source": "2025/07/Alebinak-saski-eskola-1.jpg",
+    "sha256": "4a0273305289b80626ed4b6cb813e78034af56797a82f70770f55bf3a6dd28ab"
+  },
+  "taldeak/a-saski-eskola-2.webp": {
+    "source": "2025/07/Benjaminak-saski-eskola-1.jpg",
+    "sha256": "23154ea5812425aa1176b354f8113578910b645f20c4dde2ad8c1646bbcd49c1"
+  },
+  "txiki/a-saski-eskola-2.webp": {
+    "source": "2025/07/Benjaminak-saski-eskola-1.jpg",
+    "sha256": "609f5e24b1999e134e0db8d66f0fe87759cce4c68e0ae1ba1ba9edc70a0a40aa"
+  },
+  "taldeak/a-senior-1.webp": {
+    "source": "2025/05/54445901294_9dd9f66893_o.jpg",
+    "sha256": "2ac010ea70ae3e7b6458bb666f293b8b9973655ca5b867912578d7136c3d2fb6"
+  },
+  "txiki/a-senior-1.webp": {
+    "source": "2025/05/54445901294_9dd9f66893_o.jpg",
+    "sha256": "a8c153af18a55bbbd1c73014e9e22e235e9d51c243f2feb19976ae6957dbcdd2"
+  },
+  "taldeak/a-senior-2.webp": {
+    "source": "2025/05/54444850012_d3df1cd28d_o.jpg",
+    "sha256": "03bc0b1c691f53b179a0a2d91b52fa789da7ad8673648d28f8a9fe1408ed9490"
+  },
+  "txiki/a-senior-2.webp": {
+    "source": "2025/05/54444850012_d3df1cd28d_o.jpg",
+    "sha256": "45dfecd3f52f40bef3c457a0f147ad83f00e4eb07ab45563fc093f65e085341e"
+  },
+  "taldeak/a-senior-3.webp": {
+    "source": "2025/05/54444850172_3e17d3ac1e_o.jpg",
+    "sha256": "15c5d22130e664f36e2b7d4ca392f249d5173fcb0fd597ebd93479894726ae55"
+  },
+  "txiki/a-senior-3.webp": {
+    "source": "2025/05/54444850172_3e17d3ac1e_o.jpg",
+    "sha256": "58b9dce16fecbd8ffe6b9b5704b7549a216c0f9bd334aac36d3abe07bef5a929"
+  },
+  "taldeak/a-senior-4.webp": {
+    "source": "2025/05/54445901284_ea660a9136_o.jpg",
+    "sha256": "b5724b07133a4a89964b2265dbc6ad63855b7250cec3632934a9c993ab66f0ff"
+  },
+  "txiki/a-senior-4.webp": {
+    "source": "2025/05/54445901284_ea660a9136_o.jpg",
+    "sha256": "db72413befcf0cae863fd48ff6e9c0d7d701f4a5cec6f25e91d7aaf9f58e7a0e"
+  },
+  "taldeak/haurrak-2.webp": {
+    "source": "2025/07/Junior_B_neskak.jpeg",
+    "sha256": "5920ed8f97d5e4bfdcefbcf409a3f8c43b9b040d6b2326386fc20f7983f5fdbe"
+  },
+  "txiki/haurrak-2.webp": {
+    "source": "2025/07/Junior_B_neskak.jpeg",
+    "sha256": "58b0485fe7f8798da115ef176067e5102861810d5ba3326184deedf0129fe8ea"
+  },
+  "taldeak/haurrak-3.webp": {
+    "source": "2025/07/Infantilak_C_neskak.jpeg",
+    "sha256": "4253c37c07c0a43a06d5d3b77572612ba69c5febf39f2104a542f06a6efca1b2"
+  },
+  "txiki/haurrak-3.webp": {
+    "source": "2025/07/Infantilak_C_neskak.jpeg",
+    "sha256": "cba98e20aa5b4975e4e6dadbb62af8d542f66d461504bff35b355c9e9e64000b"
+  },
+  "taldeak/haurrak-4.webp": {
+    "source": "2025/07/Infantil_errendimendu_mutil.jpeg",
+    "sha256": "db5db7a0c7425908c88beb6c90de587628992de665d3eefa3c016dd4fcbb6f0e"
+  },
+  "txiki/haurrak-4.webp": {
+    "source": "2025/07/Infantil_errendimendu_mutil.jpeg",
+    "sha256": "4f68aead5bb120daf79618d07376de313b5ca451bc5fd54242a4a6aecaf05efb"
+  },
+  "taldeak/juniorrak-1.webp": {
+    "source": "2025/07/Junior_Errendimendu_mutil.jpeg",
+    "sha256": "ff17eb9f16bc12077a240b6d9e4b4ff7396d606c5fa7e9cf4f781a6c3e7f381e"
+  },
+  "txiki/juniorrak-1.webp": {
+    "source": "2025/07/Junior_Errendimendu_mutil.jpeg",
+    "sha256": "aa6f58696a4820e9ad77c6d0b4b989e7ee9c8526e8174af9c1057b160dd11eab"
+  },
+  "taldeak/juniorrak-3.webp": {
+    "source": "2025/07/JuniorrakLV_neska.jpeg",
+    "sha256": "365c02221ff869d12984d75d28927f39f713366d28ced46773f7c53c1de2803d"
+  },
+  "txiki/juniorrak-3.webp": {
+    "source": "2025/07/JuniorrakLV_neska.jpeg",
+    "sha256": "14b684260d89dd413794b8b8b16599edb9f161b032568e85f2d9eaadffc200f8"
+  },
+  "taldeak/kadeteak-1.webp": {
+    "source": "2025/07/Kadete_B_neskak-1.jpeg",
+    "sha256": "cad127caace52b5b7d2ae2acb5b70a24166a02ddeec3760f6d81a53703d8dd20"
+  },
+  "txiki/kadeteak-1.webp": {
+    "source": "2025/07/Kadete_B_neskak-1.jpeg",
+    "sha256": "2be5b0d58f9a28220415f4d3406f0abcdd3bd1f78d24aefecc9445941fb298af"
+  },
+  "taldeak/kadeteak-2.webp": {
+    "source": "2025/07/Kadete_B_neskak.jpeg",
+    "sha256": "3e12111e4e3629da183356ff4ded10b6ef4ba958dbece15a24d4add8733ce128"
+  },
+  "txiki/kadeteak-2.webp": {
+    "source": "2025/07/Kadete_B_neskak.jpeg",
+    "sha256": "6b76c17d5e53df1fb12448a74541e50e170eb6a3677359bbe9cdc95599433748"
+  },
+  "taldeak/kadeteak-3.webp": {
+    "source": "2025/07/Kadete_A_neskak.jpeg",
+    "sha256": "90773da6c582c8338bae6e61f2558b13129087b0855b32a5fb8b34c2975903e7"
+  },
+  "txiki/kadeteak-3.webp": {
+    "source": "2025/07/Kadete_A_neskak.jpeg",
+    "sha256": "a5e6b84ca4ea121be5c6a18b75316de6a7b69a2d458be70000c1012affc5f82e"
+  },
+  "taldeak/kadeteak-4.webp": {
+    "source": "2025/07/Kadete_Errendimendu_mutil.jpeg",
+    "sha256": "60cc36876c2972fe61875bfcd1b849050de5fc70f7e462b6a8d67dce2f25d280"
+  },
+  "txiki/kadeteak-4.webp": {
+    "source": "2025/07/Kadete_Errendimendu_mutil.jpeg",
+    "sha256": "9a98b2d69165cd8e021241d4c45fa7b195674d0516e3d104038b66cd5240a058"
+  },
+  "taldeak/saski-eskola-1.webp": {
+    "source": "2025/07/SaskiEskola_1.jpeg",
+    "sha256": "91540a989da37de8cf19357bb24f60fcdb3854f3a351875a657189e0aaa308b1"
+  },
+  "txiki/saski-eskola-1.webp": {
+    "source": "2025/07/SaskiEskola_1.jpeg",
+    "sha256": "730b4032840290b7232cd3e0487e72787f4082e01ef4cede2b69247d6d981a54"
+  },
+  "taldeak/saski-eskola-2.webp": {
+    "source": "2025/07/SaskiEskola_2.jpeg",
+    "sha256": "506e4d2f0cd10081a9b30da1241e995300a4b05b2c0bd34fe7dc3a2ff038a142"
+  },
+  "txiki/saski-eskola-2.webp": {
+    "source": "2025/07/SaskiEskola_2.jpeg",
+    "sha256": "4ea2f261962d2268f94f6b2144d4badcb1575e25117c7b657bb2355f70c06e0d"
+  },
+  "taldeak/saski-eskola-3.webp": {
+    "source": "2025/07/SaskiEskola_3.jpeg",
+    "sha256": "d0998dca377804e8f655c7425b67d4556516cf2caa0910f5cc1ba5d1f18ca0f1"
+  },
+  "txiki/saski-eskola-3.webp": {
+    "source": "2025/07/SaskiEskola_3.jpeg",
+    "sha256": "48b14b246fe97ddc96dab4f1e0668e43a4e537ffcef1df7c159c3dfb7d53d70d"
+  },
+  "taldeak/saski-eskola-4.webp": {
+    "source": "2025/07/SaskiEskola_4.jpeg",
+    "sha256": "cbdfc84e70c7e2906c50df0dc0a0d71c5617ae82c61bc206c84c6836b54219ea"
+  },
+  "txiki/saski-eskola-4.webp": {
+    "source": "2025/07/SaskiEskola_4.jpeg",
+    "sha256": "5fd6ea32b5c68a9bc63dff2e4ddc997310e5ee56e16f36aa82325a487ae7fcd9"
+  },
+  "taldeak/saski-eskola-5.webp": {
+    "source": "2025/07/SaskiEskola_5.jpeg",
+    "sha256": "ee3b516ff87cecf308b6b1cee42618a9cb49e0c6bd57fa069e413f2b20b1c7f6"
+  },
+  "txiki/saski-eskola-5.webp": {
+    "source": "2025/07/SaskiEskola_5.jpeg",
+    "sha256": "508c3386fc73df1f26c282fdbf6c2c0bbe5d47eb430a3b1582dbcd7b5150a730"
+  },
+  "taldeak/saski-eskola-6.webp": {
+    "source": "2025/07/SaskiEskola_6.jpeg",
+    "sha256": "3661783b32e8a43411ecc9b4f0a5bc16d5c295120254296eaf452b38a7f7ede2"
+  },
+  "txiki/saski-eskola-6.webp": {
+    "source": "2025/07/SaskiEskola_6.jpeg",
+    "sha256": "37903c3a3e15eb8be903553022464349fcb60ded302b4474053fd1cfac73e489"
+  },
+  "taldeak/saski-eskola-7.webp": {
+    "source": "2025/07/SaskiEskola_7.jpeg",
+    "sha256": "d489397fb24ac620afa8361331dbbd9a7d9880fca91280b124efd1f160183c69"
+  },
+  "txiki/saski-eskola-7.webp": {
+    "source": "2025/07/SaskiEskola_7.jpeg",
+    "sha256": "324c7cf3244fe6e49421bf23f4d29b5fb45e992891a986cc65553cb0c7bf2cd7"
+  },
+  "taldeak/saski-eskola-8.webp": {
+    "source": "2025/07/SaskiEskola_8.jpeg",
+    "sha256": "79a1d2804861e1dd9aa8831f71d16a52d4ce25d21aeb68837027523f6394a43e"
+  },
+  "txiki/saski-eskola-8.webp": {
+    "source": "2025/07/SaskiEskola_8.jpeg",
+    "sha256": "4e1a780ccebda68568bd854af6062c3a73cdb2c1be0081a195edded38aa77727"
+  },
+  "taldeak/saski-eskola-9.webp": {
+    "source": "2025/07/SaskiEskola_9.jpeg",
+    "sha256": "56fde6e97635fa9e90841f0e68aa6c0dc05fdc710ee4ed32ad372e378fd698f5"
+  },
+  "txiki/saski-eskola-9.webp": {
+    "source": "2025/07/SaskiEskola_9.jpeg",
+    "sha256": "e834049ac1b66c1f13239999cb860b8047beec508175ad4a1f2fef958bb530e4"
+  },
+  "taldeak/seniorrak-1.webp": {
+    "source": "2025/07/Senior_A_1.jpeg",
+    "sha256": "11dca6cefd642250fe707238c5dccb3a288598df6387e76afd3332a5f165a869"
+  },
+  "txiki/seniorrak-1.webp": {
+    "source": "2025/07/Senior_A_1.jpeg",
+    "sha256": "7cc55d0e5c38b986f6a0d9f87451f8850c55c793046c1dbb62265f992e7eac5d"
+  },
+  "taldeak/seniorrak-2.webp": {
+    "source": "2025/07/SeniorrakBeteranoak.jpeg",
+    "sha256": "c720710eb122bb86773a8867c24926b7c221af578e7d61c6fa081f7980989b10"
+  },
+  "txiki/seniorrak-2.webp": {
+    "source": "2025/07/SeniorrakBeteranoak.jpeg",
+    "sha256": "d9fae4d4228931906e850ae26c0297d1e55dd23a009d18962714753c9e5347bc"
+  },
+  "taldeak/seniorrak-3.webp": {
+    "source": "2025/07/Ointxapeldunak_1.jpeg",
+    "sha256": "577caead55145b78676bd852e77cefb94919017a23c91aa297da8332dac82b0e"
+  },
+  "txiki/seniorrak-3.webp": {
+    "source": "2025/07/Ointxapeldunak_1.jpeg",
+    "sha256": "46deb9dd33bcf188e5563512cdbdf88529c3e0f8ee35d761fc6aca81b6d3eebb"
+  },
+  "taldeak/seniorrak-4.webp": {
+    "source": "2025/07/Senior_LF2_1.jpeg",
+    "sha256": "e031debf39f2aafad88ed36c760123288377167595fe751ba0baa757e99e5695"
+  },
+  "txiki/seniorrak-4.webp": {
+    "source": "2025/07/Senior_LF2_1.jpeg",
+    "sha256": "d9fca19cf5b11a36e4a304d33b0e74c87495617b10eb98a373a6fc205a6fb531"
+  },
+  "taldeak/seniorrak-5.webp": {
+    "source": "2025/07/Senior_LF2_2.jpeg",
+    "sha256": "2b342d3fe6d59fbcb71b480ed98211a2d7c60d4a6b22d8a49148a98bbdfd4b5d"
+  },
+  "txiki/seniorrak-5.webp": {
+    "source": "2025/07/Senior_LF2_2.jpeg",
+    "sha256": "b694d7dc47dc4ca08cf94f44c1a4d20ced9a66f47c828a4e02c7199c74afb7c6"
+  },
+  "taldeak/seniorrak-7.webp": {
+    "source": "2025/07/Senior_LF2_3.jpeg",
+    "sha256": "881c71ce8430a41003d39104cd874202d2dad343fa5e720d77101e768a91cf25"
+  },
+  "txiki/seniorrak-7.webp": {
+    "source": "2025/07/Senior_LF2_3.jpeg",
+    "sha256": "460e960d99f50501b24cd8c6e212406c4635a76984706b89da5be58310f5575a"
+  },
+  "dokumentuak/lopivi.pdf": {
+    "source": "2026/10/Protocolo-LOPIVI-OINTXE.pdf",
+    "sha256": "59961b67a348f59ea04caee2fe5bf9229d932ca55f7dc2f5c59f678f02c7a61b"
+  },
+  "dokumentuak/estatutos.pdf": {
+    "source": "2026/11/Estatutos-2025-1.pdf",
+    "sha256": "64d6008649ada40f98987012bd1845d70ac45ccbb75bf5706b27a5b6d5b5113d"
+  },
+  "bazkide/ibarra-2026.mp4": {
+    "source": "2026/11/5946c824-3676-4525-a3f8-c2f84602a43f.mp4",
+    "sha256": "59dee4ba32782edceeb7b5f2ada4dbf07a201287fdda7fd374cc6cac2f3506ef"
+  },
+  "bazkide/portada.webp": {
+    "source": "2026/11/5946c824-3676-4525-a3f8-c2f84602a43f.mp4",
+    "sha256": "08482d4629a8164b6a92ec198d1977f4fa59cc8cb28e49782b104257857595ad"
+  },
+  "denda/zuria.webp": {
+    "source": "2025/06/barri-equipacion-baloncesto-personalizada-ointxe-blanca-2.png",
+    "sha256": "e32d12621a1d3bbe5665d851a07d2b3fb3ebbc7ed3d8da6da7e1ee33387f6be7"
+  },
+  "denda/morea.webp": {
+    "source": "2025/06/barri-equipacion-baloncesto-personalizada-ointxe-morada-2.png",
+    "sha256": "750e60393b0672a1f3269bdc00ae40f2e58a02b08d6da14f9cd45fc6f2d25aec"
+  }
+}

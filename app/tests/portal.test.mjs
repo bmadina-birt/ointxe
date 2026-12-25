@@ -222,10 +222,11 @@ test('El pie agrupa los enlaces internos, el correo y las redes en ambos idiomas
     const blocks=[...links.matchAll(/<b>([^<]+)<\/b>(.*?)<\/div>/gs)];
     assert.deepEqual(blocks.map(b=>b[1]),eu?['Kluba','Lehiaketa','Parte hartu','Jarrai gaitzazu']:['El club','Competición','Participa','Síguenos']);
     const urls=blocks.map(b=>[...b[2].matchAll(/href="([^"]+)"/g)].map(m=>m[1]));
-    assert.deepEqual(urls[0],['#club/club','#actualidad','#club/patrocinadores','#club/documentos']);
+    assert.deepEqual(urls[0],['#club/club','#actualidad','#club/archivo','#club/patrocinadores','#club/documentos']);
     assert.deepEqual(urls[1],['#equipos','#agenda','#resultados','#clasificaciones','#estadisticas']);
     assert.deepEqual(urls[2],['#club/saskieskola','#club/campus','#club/socios','#club/tienda']);
-    assert.equal(urls[3].length,3);
+    assert.equal(urls[3].length,4);
+    assert.ok(urls[3].includes('https://x.com/ointxe/'));
     assert.match(links,/mailto:ointxe@ointxe.eus/);
   }
 });

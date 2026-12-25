@@ -409,3 +409,138 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
   .infoLogos{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .infoLogos a{padding:12px}
 }
+
+/* Contenido del club. Los módulos se ajustan al ancho de la columna de lectura. */
+.clubContent{container-type:inline-size}
+.clubContent h3{margin:34px 0 0;font:800 clamp(24px,3vw,30px)/1.08 Barlow,sans-serif;text-transform:uppercase;letter-spacing:-.01em}
+.clubContent h4{font-size:17px;font-weight:720;letter-spacing:-.025em;line-height:1.28}
+.clubContent .textlink{white-space:normal;line-height:1.45;text-align:left;font-size:14px;min-height:40px}
+.clubContent .outline,.clubContent .btn{overflow-wrap:anywhere}
+.clubContent .clubFigures{margin-top:16px}
+.clubPillars{margin:28px 0 22px;display:grid;gap:24px}
+.clubPillars section{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:22px}
+.clubPillars p,.clubThemes p,.clubProducts p,.clubCampaign p,.campusPoster p,.clubRecord p{font-size:15px;line-height:1.56;margin-top:8px}
+.clubPillars .clubPhoto{aspect-ratio:4/3}
+.clubHistory,.clubSteps{list-style:none;padding:0;margin:24px 0 0}
+.clubHistory li{position:relative;display:grid;grid-template-columns:108px 1fr;gap:14px;border-left:2px solid #d5e9f2;margin-left:6px;padding:0 0 26px 22px}
+.clubHistory li:before{content:'';position:absolute;left:-7px;top:6px;width:12px;aspect-ratio:1;border-radius:50%;background:var(--turquoise);box-shadow:0 0 0 3px #fff}
+.clubHistory li:last-child{padding-bottom:0;border-color:transparent}
+.clubHistory li:last-child:before{background:var(--purple)}
+.clubHistory strong{color:var(--violet);font-size:16px;line-height:1.6;font-variant-numeric:tabular-nums}
+.clubHistory p{margin:0;line-height:1.6;font-size:16px}
+.clubThemes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 26px;margin-top:24px}
+.clubThemes section{border-top:3px solid var(--turquoise);padding-top:14px}
+.clubAlbums{margin-top:26px}
+.clubAlbums details,.clubRecord{border-top:1px solid var(--line);padding:4px 0}
+.clubAlbums summary,.clubRecord summary{display:flex;align-items:center;gap:10px;list-style:none;color:var(--deep);font-size:17px;font-weight:700;min-height:54px}
+.clubAlbums summary::-webkit-details-marker,.clubRecord summary::-webkit-details-marker{display:none}
+.clubAlbums summary span{color:var(--violet);padding:5px 9px;border-radius:8px;font-size:13px;background:var(--wash);font-weight:650}
+.clubAlbums summary svg{margin-left:auto;color:var(--purple)}
+.clubAlbums details[open] summary svg{transform:rotate(90deg)}
+.clubRecord{border-bottom:1px solid var(--line)}
+.clubRecord summary{font-size:16px;color:var(--violet);padding:8px 0;justify-content:space-between}
+.clubRecord summary:after{content:'+';font-size:23px}
+.clubRecord[open] summary:after{content:'−'}
+.clubRecord p{margin:0 0 16px}
+.clubGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 0}
+.clubGallery figure{margin:0}
+.clubGallery figcaption{font-size:14px;font-weight:630;line-height:1.4;margin-top:9px}
+.clubGallery.teamAlbum{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin:10px 0 24px}
+.clubPhoto{display:block;position:relative;border-radius:12px;overflow:hidden;background:var(--bg);cursor:zoom-in}
+.clubPhoto>img{width:100%;height:100%;object-fit:cover}
+.clubPhoto>svg{position:absolute;bottom:9px;right:9px;border-radius:8px;background:#1f102cbf;color:white;box-sizing:content-box;padding:7px}
+.clubPhoto:hover>svg{background:var(--purple)}
+.clubGallery .clubPhoto{aspect-ratio:4/5}
+.clubGallery.teamAlbum .clubPhoto{aspect-ratio:3/2}
+.clubGallery.teamAlbum img{object-fit:contain}
+dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:min(1080px,96%);max-width:96%;max-height:96dvh}
+.clubZoom>div{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;min-height:56px}
+.clubZoom button:not([hidden]),.clubZoom a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px}
+.clubZoom button{border:1px solid #ffffff47;border-radius:50%}
+.clubZoom button:hover{background:#ffffff24}
+.clubZoom a{color:var(--turquoise);font-weight:650;font-size:14px;margin-inline:auto}
+.clubZoom img{width:100%;max-height:calc(94dvh - 144px);object-fit:contain;border-radius:8px}
+.clubContent .clubRates{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:20px}
+.clubRates>div{background:var(--wash);padding:18px 20px;border-radius:12px;color:var(--violet)}
+.clubRates dt{font-size:15px;font-weight:650}
+.clubRates dd{font:800 36px/1.2 Barlow,sans-serif}
+.clubRates dd small{font:600 14px Inter,sans-serif}
+.clubContent .clubFormats{font-size:19px;color:var(--violet);font-weight:700;letter-spacing:.025em}
+.clubCampaign,.campusPoster{display:grid;grid-template-columns:minmax(135px,28%) minmax(0,1fr);gap:24px;align-items:center;background:var(--bg);margin-top:26px;padding:22px;border-radius:var(--r)}
+.campusPoster .clubPhoto{aspect-ratio:765/1024}
+.clubCampaign video{width:100%;aspect-ratio:464/832;background:var(--deep);border-radius:12px}
+.clubCampaign .campaignSponsor{display:block;font-weight:650;font-size:13px;margin-top:12px;color:var(--violet);width:fit-content}
+.clubSteps{counter-reset:step;display:grid;gap:18px}
+.clubSteps li{font-size:16px;line-height:1.58;color:#50485f;display:grid;grid-template-columns:32px 1fr;gap:14px;align-items:start}
+.clubSteps li:before{counter-increment:step;content:counter(step);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--deep);color:var(--turquoise);font-weight:750}
+.clubFixtures{margin-top:20px;font-size:15px;line-height:1.35}
+.clubFixtures a{display:grid;grid-template-columns:112px minmax(0,1fr) max-content;gap:12px;align-items:center;padding:15px 10px;border-bottom:1px solid var(--line);font-weight:600}
+.clubFixtures a:hover{color:var(--violet);background:var(--wash)}
+.clubFixtures time{font-weight:520}
+.clubFixtures strong{font-variant-numeric:tabular-nums;max-width:104px}
+.clubPast{color:#665f76}
+.clubNext{background:var(--wash);color:var(--violet);border-radius:9px}
+.clubFixtures small{display:block;font-size:12px;margin-bottom:3px}
+.clubProducts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.clubProducts section{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.clubProducts section>div{display:flex;flex-direction:column;flex:1;padding:20px;border-top:1px solid var(--line)}
+.clubProducts .clubPhoto{margin:15px;aspect-ratio:5/4;background:white}
+.clubProducts .clubPhoto img{object-fit:contain}
+.clubProducts h3{display:flex;align-items:baseline;gap:10px;justify-content:space-between;margin:0;font-size:24px}
+.clubProducts h3 span{color:var(--violet);white-space:nowrap}
+.clubProducts p{font-size:14px;margin-bottom:20px}
+.clubProducts .outline{min-height:44px;margin-top:auto;white-space:normal;text-align:center}
+.clubPartners .infoLogos{margin-top:16px}
+.clubPartners .infoLogos a{display:flex;align-items:center;flex-direction:column;justify-content:space-between;gap:10px;text-align:center;padding:14px 9px;font-size:13px;line-height:1.35;font-weight:630}
+.clubPartners .infoLogos img{height:74px}
+.clubPapers section{padding-block:26px;border-bottom:1px solid var(--line)}
+.clubPapers section h3{margin:0 0 8px}
+.clubPapers strong{font-weight:660;font-size:14px;color:var(--violet);line-height:1.5}
+.clubPapers .clubActions{margin-top:16px}
+.directoryAbout{margin:34px 0 10px;padding-block:26px 0;border-top:1px solid var(--line)}
+.directoryAbout p{font-size:16px;max-width:84ch;line-height:1.55;margin-top:12px}
+.directoryLinks{display:flex;gap:4px 24px;flex-wrap:wrap;margin-top:14px}
+.directoryLinks a{min-height:42px}
+@container(max-width:570px){
+  .clubHistory li{grid-template-columns:minmax(0,1fr);gap:4px;padding-left:17px}
+  .clubProducts{gap:12px}
+  .clubProducts section>div{padding:14px}
+  .clubPillars section{gap:16px;grid-template-columns:32% 1fr;align-items:start}
+  .clubRates>div{padding:14px}
+  .clubRates dt{font-size:14px}
+  .clubRates dd{font-size:31px}
+  .clubFixtures a{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:12px 9px}
+  .clubFixtures time{font-size:13px}
+  .clubFixtures strong{grid-column:2;grid-row:1/3}
+  .clubCampaign,.campusPoster{padding:16px;gap:16px}
+  .clubContent .infoLogos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(max-width:465px){
+  .clubPillars section,.clubThemes,.clubProducts,.clubCampaign,.campusPoster,.clubGallery.teamAlbum{grid-template-columns:minmax(0,1fr)}
+  .clubCampaign video{width:min(230px,100%);margin:auto}
+  .campusPoster .clubPhoto{width:min(220px,100%);margin:auto}
+  .clubPillars .clubPhoto{aspect-ratio:16/9}
+  .clubGallery{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clubGallery:not(.teamAlbum):has(figure:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .clubGallery .clubPhoto>svg{bottom:4px;right:4px;padding:4px;width:14px;height:14px}
+  .clubSteps li{font-size:15px;grid-template-columns:26px minmax(0,1fr);gap:10px}
+  .clubPrices>div{display:grid;grid-template-columns:minmax(0,1fr) 40%}
+  .clubContent .clubRates{grid-template-columns:minmax(0,1fr)}
+  .clubRates>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .clubRates dt{max-width:52%}
+  .clubRates dd{text-align:right;font-size:26px}
+  .clubRates dd small{display:block;font-size:13px}
+  .clubProducts .clubPhoto{aspect-ratio:1}
+  .clubProducts h3{font-size:24px}
+}
+.clubAlbums summary{padding:10px 0}
+.clubAlbums summary img{width:clamp(72px,18%,118px);aspect-ratio:3/2;object-fit:cover;border-radius:9px;margin-right:6px}
+.clubAlbums summary:hover,.clubAlbums details[open] summary{color:var(--violet)}
+.clubKits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.clubKits .clubPhoto{aspect-ratio:1;border:1px solid var(--line);background:white}
+.clubKits img{object-fit:contain}
+@container(max-width:365px){
+  .clubAlbums summary{font-size:15px;gap:7px}
+  .clubAlbums summary img{width:56px;margin:0}
+  .clubAlbums summary span{font-size:12px;padding:3px 6px}
+}

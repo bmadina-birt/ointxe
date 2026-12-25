@@ -117,6 +117,7 @@ function clubFooter({t,I}) {
     <div><b>${t('El club','Kluba')}</b>
       ${more('club',t('Conoce Ointxe','Ezagutu Ointxe'))}
       <a href="#actualidad">${t('Actualidad','Albisteak')}</a>
+      ${more('archive',t('Archivo fotográfico','Argazki artxiboa'))}
       ${more('partners',t('Patrocinadores','Babesleak'))}
       ${more('docs',t('Documentos','Dokumentuak'))}
     </div>
@@ -135,7 +136,7 @@ function clubFooter({t,I}) {
     </div>
     <div><b>${t('Síguenos','Jarrai gaitzazu')}</b>
       ${[['Instagram','https://www.instagram.com/ointxe/'],['Facebook','https://www.facebook.com/ointxearrasate/'],
-        ['TikTok','https://www.tiktok.com/@ointxesaskibaloia']].map(([network,url])=>
+        ['TikTok','https://www.tiktok.com/@ointxesaskibaloia'],['X','https://x.com/ointxe/']].map(([network,url])=>
         `<a href="${url}" target="_blank" rel="noopener noreferrer">${network}${I(ArrowUpRight,14)}</a>`).join('')}
     </div>
   </div></div>`;

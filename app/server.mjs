@@ -19,7 +19,7 @@ const baseHeaders={
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
   'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
-  'Content-Security-Policy':"default-src 'self'; connect-src 'self' "+service+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.afedegi.com https://imagenes.feb.es; object-src 'none'; base-uri 'none'; form-action 'self'"
+  'Content-Security-Policy':"default-src 'self'; connect-src 'self' "+service+"; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.afedegi.com https://imagenes.feb.es https://ointxe.pages.dev/archivo/; media-src 'self' https://ointxe.pages.dev/archivo/; object-src 'none'; base-uri 'none'; form-action 'self'"
 };
 
 async function proxy(path,request,env) {
