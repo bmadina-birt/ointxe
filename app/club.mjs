@@ -1,9 +1,8 @@
 import {paper} from './pencil.mjs';
-import {clubPage,labels} from './club-pages.mjs';
-import {join as preRegistration} from './club-activities.mjs';
-import {bindGallery} from './club-archive.mjs';
+import {clubPage,content,mainSponsors} from './club-pages.mjs';
+import {bindGallery,media} from './club-archive.mjs';
 import {accessView,attachLogin} from './login.mjs';
-import {homeView,homeHero,newsView,sponsors} from './home-view.mjs';
+import {homeView,homeHero,newsView} from './home-view.mjs';
 import {homeEdition,homeSchedule,clubPages} from './home.mjs';
 import {teamLevel,youthLevels,levels,orderedTeams,orderedGames,byTime} from './team-order.mjs';
 import {createDesk} from './desk.mjs';
@@ -34,6 +33,7 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('oi-'+key
 const save=(key,value)=>{try{localStorage.setItem('oi-'+key,JSON.stringify(value));}catch{/* Navegación privada */}};
 let eu=read('eu',false),stars=new Set(read('stars',[])),editor=false;
 let canPosters=false,publisher=null,news,newsTimer,feedRevision=0,lastFeedCheck=0;
+let session={},panel;
 // Los dos empaquetadores fijan __OINTXE_DEMO__. La autorización se aplica en el servidor.
 const desk=__OINTXE_DEMO__?null:createDesk(acceptFeed);
 // La sede privada requiere sesión. Solo se comparten rutas públicas reconstruidas.
@@ -83,17 +83,17 @@ function notify(message) {
 }
 const range=from=>weekRange(from,eu);
 const clubKey=id=>Object.keys(clubPages).find(key=>clubPages[key]===id)||'club';
-const accountView=()=>accessView(t,esc,{editor,publisher,canPosters});
+const accountView=()=>accessView(t,esc,{editor,publisher,canPosters,admin:session.admin});
 function layout(page) {
   document.documentElement.lang=eu?'eu':'es';
   $('.skip').textContent=t('Saltar al contenido','Edukira joan');
   const news=['actualidad','noticia'].includes(page);
   const selected=page==='equipo'?'equipos':news?'inicio':page;
   const items=sections();
-  const heading=page==='club'?t(...labels[clubKey(routes()[1])]):page==='acceso'?t('Acceso del club','Klubeko sarbidea'):page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
+  const heading=page==='club'?t(...content(frontTools().data,clubKey(routes()[1])).title):page==='acceso'?t('Acceso del club','Klubeko sarbidea'):page==='admin'?t('Administración','Administrazioa'):news?t('Actualidad','Albisteak'):page==='carteles'?t('Carteles de jornada','Jardunaldiko kartelak'):items.find(([k])=>k===selected)?.[1]||t('Mis equipos','Nire taldeak');
   document.title=heading+' · Ointxe Saskibaloia';
-  const accountLabel=canPosters?t('Mi cuenta','Nire kontua'):t('Acceso del club','Klubeko sarbidea');
-  const account=__OINTXE_PORTAL__?`<a class="adminEntry" href="#acceso" title="${accountLabel}" aria-label="${accountLabel}" ${page==='acceso'?'aria-current="page"':''}>${I(canPosters?LayoutDashboard:LockKeyhole,18)}</a>`:'';
+  const accountLabel=canPosters||session.admin?t('Mi cuenta','Nire kontua'):t('Acceso del club','Klubeko sarbidea');
+  const account=__OINTXE_PORTAL__?`<a class="adminEntry" href="#acceso" title="${accountLabel}" aria-label="${accountLabel}" ${page==='acceso'?'aria-current="page"':''}>${I(canPosters||session.admin?LayoutDashboard:LockKeyhole,18)}</a>`:'';
   $('#head').innerHTML=`<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
@@ -260,7 +260,7 @@ function teams(saved) {
       <a class="textlink" href="#club/club">${t('Conoce Ointxe','Ezagutu Ointxe')}</a>
       <a class="textlink" href="#club/saskieskola">Saskieskola</a>
       <a class="textlink" href="#noticia/ointxapeldunak">Ointxapeldunak</a>
-      <a class="textlink" href="${preRegistration}" target="_blank" rel="noopener noreferrer">${t('Preinscripción','Aurreinskripzioa')} ${I(ArrowUpRight,16)}</a>
+      <a class="textlink" href="${esc(content({...data,news},'school').registration)}" target="_blank" rel="noopener noreferrer">${t('Preinscripción','Aurreinskripzioa')} ${I(ArrowUpRight,16)}</a>
     </div></section>`}${saved?`<div class="bar"><h2>${t('Próximos partidos','Hurrengo partidak')}</h2><a href="#equipos" class="textlink">${I(Plus,17)} ${t('Añadir equipo','Gehitu taldea')}</a></div>
     ${gamesFav.length?grouped(gamesFav):empt(t('Sin partidos programados','Ez dago partidarik programatuta'))}`:''}`);
 }
@@ -775,8 +775,9 @@ let lastPage='',activeRoute='',posterState;
 const frontTools=()=>({t,eu,tr,cat,I,esc,now,canPosters,full,shortDay,status,placeName,data:{...data,news},stars,favGame,matchRow,badge,ids,label,notify,matchName:(g,who)=>side(g,who,22)});
 function acceptFeed(value){
   feedRevision++;
+  if(__OINTXE_PORTAL__&&!value.pages)value={...value,pages:news?.pages};
   news=value;
-  lastFeedCheck=Date.now();
+  lastFeedCheck=lastPage==='admin'?0:Date.now();
   clearTimeout(newsTimer);
   if(value.next){
     const minutes=(Date.parse(value.next+'Z')-Date.parse(madridTime()+'Z'))/60000;
@@ -785,7 +786,8 @@ function acceptFeed(value){
   }
 }
 const refreshNews=__OINTXE_DEMO__?()=>{}:async function(force=false){
-  if(!['inicio','actualidad','noticia'].includes(lastPage))return;
+  const showsFeed=['inicio','actualidad','noticia',...(__OINTXE_PORTAL__?['club','equipos','carteles']:[])];
+  if(!showsFeed.includes(lastPage)&&!force)return;
   if(!force&&Date.now()-lastFeedCheck<300000&&(!news?.next||news.next>madridTime()))return;
   const serial=++feedRevision;
   try{
@@ -793,9 +795,10 @@ const refreshNews=__OINTXE_DEMO__?()=>{}:async function(force=false){
     if(!result.ok)return;
     const value=await result.json();
     if(serial!==feedRevision||!Array.isArray(value.items))return;
-    const changed=JSON.stringify(value.items)!==JSON.stringify(news?.items||[])||JSON.stringify(value.hidden)!==JSON.stringify(news?.hidden||[]);
+    const changed=JSON.stringify(value.pages||{})!==JSON.stringify(news?.pages||{})||
+      JSON.stringify(value.items)!==JSON.stringify(news?.items||[])||JSON.stringify(value.hidden)!==JSON.stringify(news?.hidden||[]);
     acceptFeed(value);
-    if(changed&&!modal.open&&['inicio','noticia','actualidad'].includes(lastPage))render();
+    if(changed&&!modal.open&&showsFeed.includes(lastPage)&&!main.querySelector('.clubZoom[open]'))render();
   }catch{ /* La agenda y las noticias deportivas siguen disponibles sin conexión. */ }
 };
 function chooseSlide(index) {
@@ -817,12 +820,12 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)chooseSlide(slide+(dx<0?1:-1));
 },{passive:true});
 function render(navigate=false) {
-  if(desk&&!desk.leave(location.hash))return;
+  if(desk&&!desk.leave(location.hash)||panel&&!panel.leave(location.hash))return;
   let [page,id]=routes();
   if(__OINTXE_DEMO__&&page==='admin')page='inicio';
   if(page==='acceso'&&!__OINTXE_PORTAL__)page='inicio';
   if(page==='carteles'&&!canPosters)page=__OINTXE_PORTAL__?'acceso':'inicio';
-  if(__OINTXE_PORTAL__&&page==='admin'&&!publisher)page='acceso';
+  if(__OINTXE_PORTAL__&&page==='admin'&&!publisher&&!session.admin)page='acceso';
   if(page==='partido') {
     const g=games.find(g=>g.id===id);
     if(g) {
@@ -868,15 +871,26 @@ function render(navigate=false) {
   lastPage=page;
   activeRoute=location.hash;
   layout(page);
-  const views={acceso:accountView,club:()=>clubPage(clubKey(id),frontTools(),sponsors),inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
+  const views={acceso:accountView,club:()=>clubPage(clubKey(id),frontTools()),inicio:()=>homeView(frontTools(),slide,homeFav),actualidad:()=>newsView(frontTools()),noticia:()=>newsView(frontTools(),id),
     agenda,resultados:results,equipos:()=>teams(false),favoritos:()=>teams(true),equipo:()=>Object.hasOwn(data.teams,id)?teamView(id):teams(false),clasificaciones:standings,estadisticas:statistics};
   if(!__OINTXE_DEMO__&&page==='admin'){
     posterState?.custom?.close();
     posterState=null;
-    main.innerHTML='<section id="newsDesk"></section>';
-    desk.mount($('#newsDesk'),frontTools(),publisher);
+    if(__OINTXE_PORTAL__&&session.admin&&(!id||['pagina','permisos','equipo'].includes(id)||!publisher)){
+      main.innerHTML=`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
+      const root=$('#clubPanel'),source='/api/panel.js';
+      import(source).then(({createPanel})=>{
+        if(!root.isConnected)return;
+        panel??=createPanel();
+        panel.mount(root,{...frontTools(),session,eligible,refresh:()=>refreshNews(true)});
+      }).catch(()=>{if(root.isConnected)root.innerHTML=`<a class="outline" href="#acceso">${t('Comprueba tu sesión','Egiaztatu saioa')}</a>`;});
+    }else{
+      main.innerHTML=(session.admin?`<a class="back panelBack" href="#admin">${I(ArrowLeft,16)}${t('Administración','Administrazioa')}</a>`:'')+'<section id="newsDesk"></section>';
+      desk.mount($('#newsDesk'),frontTools(),publisher);
+    }
   }else if(page==='carteles'&&canPosters) {
-    const tools={data,route:routes(),ids,t,eu,I,label,esc,notify,now};
+    const sponsorLogos=mainSponsors({...data,news}).map(p=>media(p.image));
+    const tools={data:{...data,sponsorLogos},route:routes(),ids,t,eu,I,label,esc,notify,now};
     main.innerHTML='<section id="posterStudio" class="loading">'+t('Cargando carteles…','Kartelak kargatzen…')+'</section>';
     const root=$('#posterStudio');
     const studio='/api/carteles.js';
@@ -924,7 +938,7 @@ function share() {
 function clearFilters() {place='';group='';day='';resultWeek='';fav=false;calendar=false;}
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('beforeunload',event=>{
-  if(desk?.dirty()){event.preventDefault();event.returnValue='';}
+  if(desk?.dirty()||panel?.dirty()){event.preventDefault();event.returnValue='';}
 });
 modal.addEventListener('close',()=>{
   if(routes()[0]==='partido'&&!modal.open){
@@ -1097,18 +1111,23 @@ async function boot() {
   render();
   if(__OINTXE_PORTAL__)attachLogin({t,render,notify});
   if(!__OINTXE_DEMO__)json('/api/perfil').then(value=>{
+    session=value;
     editor=value.editor===true;
     publisher=value.publisher===true||editor;
     canPosters=value.posters===true||publisher;
     if(lastPage==='estadisticas'&&['actas','jugadoras','demo'].includes(routes()[1])&&editor)statsTab='actas';
-    if(canPosters||['admin','acceso','estadisticas'].includes(lastPage))render();
+    if(canPosters||session.admin||['admin','acceso','estadisticas'].includes(lastPage))render();
     refreshNews();
   }).catch(()=>{publisher=false;if(['admin','acceso','estadisticas'].includes(lastPage))render();});
   if(__OINTXE_PORTAL__){
     const recheck=async()=>{
-      if(!canPosters)return;
+      if(!canPosters&&!session.admin)return;
       const p=await json('/api/perfil').catch(()=>null);
-      if(!p||p.posters!==true||Boolean(p.editor)!==editor||Boolean(p.publisher)!==publisher)location.reload();
+      if(p&&JSON.stringify(p)!==JSON.stringify(session)){
+        panel?.reset();
+        main.replaceChildren();
+        location.reload();
+      }
     };
     window.addEventListener('pageshow',e=>{if(e.persisted)recheck();});
     window.addEventListener('focus',recheck);
@@ -1121,7 +1140,7 @@ async function boot() {
       if(today!==now){
         if(week===monday(now)&&!day)week=monday(today);
         now=today;
-        if(['inicio','actualidad','noticia','agenda'].includes(lastPage))render();
+        if(['inicio','actualidad','noticia','agenda','club'].includes(lastPage))render();
       }
       refresh();
       refreshNews();

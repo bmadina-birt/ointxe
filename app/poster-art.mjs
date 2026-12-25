@@ -1,4 +1,3 @@
-import {partners} from './posters.mjs';
 
 const ink='#201335',purple='#6322bc',dark='#260d49',turquoise='#8dc3d9',white='#ffffff';
 const two=n=>String(n).padStart(2,'0');
@@ -82,10 +81,10 @@ export function drawPoster(c,p,assets,index=0) {
     }
     if(!p.sponsors)return;
     block(0,band,W,bottom-band,white);
-    const col=(W-66)/partners.length;
-    partners.forEach((key,i)=>{
-      const img=assets[key],w=col-4,h=w*img.height/img.width;
-      c.drawImage(img,33+i*col,band+(bottom-band-h)/2,w,h);
+    const col=(W-66)/p.logos.length;
+    p.logos.forEach((key,i)=>{
+      const img=assets[key],w=Math.min(col-4,94*img.width/img.height),h=w*img.height/img.width;
+      c.drawImage(img,33+i*col+(col-w)/2,band+(bottom-band-h)/2,w,h);
     });
     if(story){
       block(0,bottom,W,H-bottom,purple);

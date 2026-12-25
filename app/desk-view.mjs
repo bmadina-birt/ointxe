@@ -41,7 +41,7 @@ export function dashboard(state,ctx){
       <a class="btn" href="#admin/nueva">${I(Plus,19)}${t('Nueva noticia','Albiste berria')}</a>
     </div>
   </header>
-  <div class="deskTabs">${tabs.map(([key,icon,name])=>`<a href="#admin${key?'/'+key:''}" ${state.tab===key?'aria-current="page"':''}>${I(icon,18)}${name}</a>`).join('')}</div>
+  <div class="deskTabs">${tabs.map(([key,icon,name])=>`<a href="#admin/${key||'noticias'}" ${state.tab===key?'aria-current="page"':''}>${I(icon,18)}${name}</a>`).join('')}</div>
   ${state.tab==='portada'?coverView(ctx):`<section class="deskCard deskList">
     <div class="deskFilters">
       <label>${I(Search,19)}<input type="search" name="find" aria-label="${t('Buscar','Bilatu')}" placeholder="${state.tab?t('Buscar equipo o rival','Bilatu taldea edo aurkaria'):t('Buscar noticias','Bilatu albisteak')}" value="${esc(state.find)}"></label>
@@ -162,9 +162,9 @@ export function editorView(s,ctx){
   const {article:a,row}=s;
   const slots=[['0',t('Sin fijar','Finkatu gabe')],['1',t('1 · Principal','1 · Nagusia')],['2',t('2 · Segundo destacado','2 · Bigarren albistea')],['3',t('3 · Tercer destacado','3 · Hirugarren albistea')]];
   return `<div class="deskHead deskEditHead">
-      <div><a class="deskName" href="#admin">${I(Newspaper,16)} ${t('Noticias y portada','Albisteak eta azala')}</a>
+      <div><a class="deskName" href="#admin/noticias">${I(Newspaper,16)} ${t('Noticias y portada','Albisteak eta azala')}</a>
       <h1>${row?t('Editar noticia','Editatu albistea'):a.game?t('Nueva crónica','Kronika berria'):t('Nueva noticia','Albiste berria')}</h1></div>
-      <a class="outline" href="#admin">${I(X,16)} ${t('Cerrar','Itxi')}</a>
+      <a class="outline" href="#admin/noticias">${I(X,16)} ${t('Cerrar','Itxi')}</a>
     </div>
     <div class="deskColumns">
       <div>

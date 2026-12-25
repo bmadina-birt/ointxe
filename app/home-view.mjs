@@ -3,14 +3,8 @@ import {ours,title,norm} from './domain.mjs';
 import {homeEdition,homeSchedule,readStory,teamLevel,official,youthLevels} from './home.mjs';
 
 import {picture as img,articleHTML,uploaded} from './news.mjs';
-export const sponsors=[
-  ['mu','Mondragon Unibertsitatea','https://www.mondragon.edu/'],
-  ['smartlog','Smartlog','https://smartlog-group.com/'],
-  ['ausolan','Ausolan','https://www.ausolan.com/'],
-  ['arrasate','Arrasateko Udala','https://www.arrasate.eus/eu'],
-  ['lana','Lana','https://www.lana.eu/'],
-  ['laboral','Laboral Kutxa','https://www.laboralkutxa.com/']
-];
+import {mainSponsors,content} from './club-pages.mjs';
+import {media} from './club-archive.mjs';
 
 export function homeHero(stories,selected,{t,I,esc,shortDay}) {
   if(!stories.length)return '';
@@ -102,17 +96,18 @@ function academy({t,tr,esc,eu,data}) {
   </section>`;
 }
 
-function clubFooter({t,I}) {
-  const more=(key,label)=>`<a href="${official(key)}">${label}</a>`;
+function clubFooter({t,I,data,esc}) {
+  const more=(key,label)=>`<a href="${official(key)}">${esc(data.news?.pages?.[key]?t(...content(data,key).title):label)}</a>`;
+  const address=esc(content(data,'club').email);
   return `<section class="frontSponsors"><div class="shell">
     <h2>${t('Patrocinadores principales','Babesle nagusiak')}</h2>
-    <div>${sponsors.map(([logo,name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="/img/partners/${logo}.png" loading="lazy" alt="${name}"></a>`).join('')}</div>
+    <div>${mainSponsors(data).map(p=>`<a ${t(...p.url)?`href="${esc(t(...p.url))}" target="_blank" rel="noopener noreferrer"`:''}><img src="${media(p.image)}" loading="lazy" alt="${esc(p.name)}"></a>`).join('')}</div>
     ${more('partners',t('Patrocinadores','Babesleak'))}
   </div></section>
   <div class="clubLinks" role="navigation" aria-label="${t('Enlaces del club','Klubeko estekak')}"><div class="shell">
     <div class="footerBrand">
       <a href="#inicio"><img src="/img/ointxe.png" alt="Ointxe Saskibaloia"></a>
-      <a href="mailto:ointxe@ointxe.eus">${I(Mail,16)}ointxe@ointxe.eus</a>
+      <a href="mailto:${address}">${address}</a>
     </div>
     <div><b>${t('El club','Kluba')}</b>
       ${more('club',t('Conoce Ointxe','Ezagutu Ointxe'))}

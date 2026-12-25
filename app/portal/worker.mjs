@@ -13,44 +13,57 @@ const session=req=>{
 const setCookie=token=>cookie+'='+token+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+(token?28800:0);
 const accepted={
   '/codigo':['POST'],'/entrar':['POST'],'/salir':['POST'],'/perfil':['GET'],'/carteles.js':['GET'],
-  '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['POST']
+  '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['POST'],
+  '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET']
 };
 
-export function portalWorker(files,poster){
+export function portalWorker(files,poster,panel){
   const assets=demoWorker(files);
   return {async fetch(req,env,ctx){
     const url=new URL(req.url);
     if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda')return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const image=/^\/fotos\/img-[a-f0-9-]{36}$/.test(path);
-    if(!image&&!Object.hasOwn(accepted,path))return error(404);
-    if(!(image?['GET']:accepted[path]).includes(method))return error(405);
+    const resource=/^\/recursos\/(pic|pdf)-[0-9a-f-]{36}$/.test(path);
+    const upload=/^\/gestion\/[a-z]{3,12}\/archivo$/.test(path);
+    const methods=image||resource||/^\/equipo\/[a-z0-9-]{1,70}$/.test(path)||/^\/gestion\/[a-z]{3,12}\/\d{1,9}$/.test(path)?['GET']:
+      upload?['POST']:/^\/gestion\/[a-z]{3,12}$/.test(path)?['GET','PUT']:Object.hasOwn(accepted,path)?accepted[path]:null;
+    if(!methods)return error(404);
+    if(!methods.includes(method))return error(405);
     if(url.search&&!(path==='/actas'&&method==='GET'&&/^\?team=[a-z0-9-]{1,70}$/.test(url.search)))return error(400);
     const token=session(req),start=path==='/codigo'||path==='/entrar',logout=path==='/salir';
     if(!token&&path==='/perfil')return Response.json(permissions,{headers:privateHeaders});
-    if(!token&&!start&&!logout&&path!=='/noticias'&&!image)return error(403);
+    if(!token&&!start&&!logout&&path!=='/noticias'&&!image&&!resource)return error(403);
     const write=method!=='GET';
     const upstream=new Headers({Accept:'application/json'});
     if(token&&!start)upstream.set('Authorization','Bearer '+token);
     if(write){
       if(req.headers.get('origin')!==url.origin||req.headers.get('x-club-request')!=='1')return error(403);
       const type=req.headers.get('content-type')?.split(';')[0];
-      if(path==='/fotos'?!['image/jpeg','image/webp'].includes(type):type!=='application/json')return error(415);
-      const limit=path==='/fotos'?1600000:path==='/edicion'?98000:path==='/actas'?32768:1200;
+      const pdf=upload&&path==='/gestion/docs/archivo'&&type==='application/pdf';
+      if(path==='/fotos'||upload?!pdf&&!['image/jpeg','image/webp'].includes(type):type!=='application/json')return error(415);
+      const limit=pdf?8388608:upload||path==='/fotos'?1600000:path.startsWith('/gestion/')?320000:
+        path==='/permisos'?8000:path==='/edicion'?98000:path==='/actas'?32768:1200;
       if(Number(req.headers.get('content-length'))>limit)return error(413);
       upstream.set('Content-Type',type);
     }
-    const studio=path==='/carteles.js';
+    const studio=path==='/carteles.js'||path==='/panel.js';
     try{
       const response=await fetch(origin+(studio?'/perfil':path)+url.search,{method,headers:upstream,redirect:'error',
         ...(write?{body:req.body,duplex:'half'}:{})});
       if(studio){
-        if(!response.ok||(await response.json()).posters!==true)return error(403);
-        return new Response(poster,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
+        const admin=path==='/panel.js';
+        if(!response.ok||(await response.json())[admin?'admin':'posters']!==true)return error(403);
+        return new Response(admin?panel:poster,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
       }
       const type=response.headers.get('content-type')||'';
-      if(!type.startsWith('application/json')&&!(image&&['image/webp','image/jpeg'].includes(type)))return error(503);
+      const pdf=resource&&path.startsWith('/recursos/pdf-')&&type==='application/pdf';
+      if(!type.startsWith('application/json')&&!pdf&&!((image||resource)&&['image/webp','image/jpeg'].includes(type)))return error(503);
       const out=new Headers({...privateHeaders,'Content-Type':type});
+      if(pdf){
+        out.set('Content-Disposition','inline; filename="Ointxe.pdf"');
+        out.set('Content-Security-Policy',"sandbox; default-src 'none'; frame-ancestors 'none'");
+      }
       if(response.ok&&path==='/entrar'){
         const key=response.headers.get('x-club-session');
         if(!validToken(key))return error(503);

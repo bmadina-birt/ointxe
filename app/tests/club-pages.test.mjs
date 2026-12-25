@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {clubPages,official} from '../home.mjs';
 import {clubPage} from '../club-pages.mjs';
-import {sponsors} from '../home-view.mjs';
 import {campusForm,join} from '../club-activities.mjs';
 import manifest from '../portal/club-media.json' with {type:'json'};
 import {checkAsset} from '../portal/club-media.mjs';
@@ -10,7 +9,7 @@ import season from '../public/temporada.json' with {type:'json'};
 
 function view(key,eu,now='2026-12-25'){
   const ctx={t:(es,eus)=>eu?eus:es,eu,esc:String,tr:String,I:()=>'',now,shortDay:String,status:g=>g.hour,data:season};
-  return clubPage(key,ctx,sponsors);
+  return clubPage(key,ctx);
 }
 test('El archivo del club cubre todos los recursos locales, incluidos los dos PDF distintos, el vídeo y las miniaturas',()=>{
   const found=new Set(),covers=new Set();

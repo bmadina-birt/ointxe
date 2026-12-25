@@ -8,7 +8,8 @@ import {headers} from '../demo/worker.mjs';
 export async function buildPortal(pages=false,media={}){
   const files=await publicFiles(true);
   const poster=(await build({entryPoints:['poster-studio.mjs'],bundle:true,minify:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].text;
-  const entry="import {portalWorker} from './portal/worker.mjs';export default portalWorker("+JSON.stringify(pages?null:files)+","+JSON.stringify(poster)+");";
+  const panel=(await build({entryPoints:['panel.mjs'],bundle:true,minify:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].text;
+  const entry="import {portalWorker} from './portal/worker.mjs';export default portalWorker("+JSON.stringify(pages?null:files)+","+JSON.stringify(poster)+","+JSON.stringify(panel)+");";
   const worker=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',minify:true,target:'es2022',write:false})).outputFiles[0].contents;
   if(!pages)return worker;
   const archive={...media};

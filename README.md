@@ -6,23 +6,48 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 ## Portal de Ointxe
 
-[Portada](https://ointxe.pages.dev/) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso)
+[Portada](https://ointxe.pages.dev/) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso) · [Administración](https://ointxe.pages.dev/#admin)
 
 La portada, los equipos, los partidos, las clasificaciones y los datos colectivos se consultan directamente. Para consultar las fichas individuales de todos los equipos con actas, entra en **Estadísticas → Jugadores y actas**. Usa el correo autorizado por el club y el código de seis cifras. Los enlaces antiguos a jugadoras abren esta misma vista. Se mantienen los datos reales y las imágenes del club.
 
-- **Deporte.** Las cuentas de `CLUB_EDITOR_EMAIL` pueden consultar y editar actas, gestionar noticias y preparar carteles.
-- **Comunicación.** Las cuentas de `CLUB_NEWS_EDITORS` publican noticias y preparan carteles.
-- **Carteles.** Las cuentas de `CLUB_POSTER_EDITORS` solo reciben la herramienta de diseño.
+## Administración del club
 
-Cada lista se configura como secreto de la función `acceso`, con las direcciones separadas por comas. Una cuenta verificada necesita autorización expresa. El servidor comprueba los permisos en cada consulta. La sesión dura ocho horas como máximo. Para salir, abre **Mi cuenta → Cerrar sesión**. El navegador recibe una cookie Secure, HttpOnly y SameSite. La base guarda la huella de la sesión. Las actas, los borradores y el módulo de carteles quedan fuera de la caché sin conexión.
+Entra en [Administración del club](https://ointxe.pages.dev/#admin) con tu correo autorizado y el código de seis cifras. El panel muestra las herramientas y las páginas que puedes gestionar. El servidor comprueba cada operación. La sesión dura como máximo ocho horas. Para salir, abre **Mi cuenta → Cerrar sesión**.
+
+| Perfil | Herramientas |
+| --- | --- |
+| Dirección | Las ocho páginas del club, noticias, portada, carteles y gestión de permisos. Para gestionar las actas se requiere además el permiso de Deporte. |
+| Administración | Tienda, abonos, campus y documentos. |
+| Comunicación | Noticias, portada, carteles, club, escuela, archivo de fotos, patrocinadores y campus. |
+| Cuerpo técnico | Carteles y consulta de estadísticas individuales de los equipos asignados. Recibe los totales por jugador, sin documentos originales ni permisos de edición de actas. |
+| Carteles | Creación y descarga de carteles desde [Carteles](https://ointxe.pages.dev/#carteles). |
+| Deporte | Consulta y edición de actas, noticias, portada y carteles. Se configura en la función de acceso. |
+
+### Autorizar a una persona
+
+En [Personas y permisos](https://ointxe.pages.dev/#admin/permisos), Dirección introduce el correo, elige el perfil y, para el cuerpo técnico, selecciona uno o varios equipos. Revisa los datos antes de confirmar. La persona solicita su código al entrar en la web. Dar de alta un correo no envía invitaciones. Cambiar o retirar un permiso invalida las sesiones de esa persona. Cada usuario tiene un perfil. Nadie puede modificar su propio acceso ni el de las cuentas fijas desde el panel.
+
+Las cuentas fijas se configuran mediante secretos de la función `acceso`, con los correos separados por comas. `CLUB_DIRECTOR_EMAIL` define Dirección. Si está vacío, la primera dirección de `CLUB_EDITOR_EMAIL` asume también Dirección. `CLUB_EDITOR_EMAIL` mantiene el acceso deportivo completo. `CLUB_NEWS_EDITORS` y `CLUB_POSTER_EDITORS` conservan Comunicación y Carteles. La cookie usa Secure, HttpOnly y SameSite. La base guarda la huella de la sesión. El navegador excluye de la caché sin conexión las actas, los borradores y los módulos privados.
+
+### Editar una página
+
+1. En **Páginas del club**, elige una ficha. Cambia de apartado en el menú lateral o en el selector del móvil. Los datos comunes, como precios y fotos, se editan una vez. Usa **Castellano** y **Euskara** para cada texto traducible.
+2. Usa **Guardar borrador** y **Vista previa**. Los visitantes siguen viendo la última versión publicada. Si otra persona ha guardado cambios, el sistema evita sobrescribirlos. Conserva tus textos y vuelve a abrir la página para incorporar la revisión más reciente.
+3. Pulsa **Publicar** para actualizar ambos idiomas o indica la fecha y hora de Madrid y pulsa **Programar**. Se mantiene la edición vigente hasta la hora elegida. Puedes cancelar la programación. Una nueva publicación sustituye la programación pendiente de esa página.
+4. En **Historial**, elige **Recuperar** para revisar una versión anterior, incluida la original de la web. Guarda como borrador o confirma la publicación. Recuperar por sí solo conserva la página pública tal y como está.
+
+- **Tienda** permite editar fotos, precios, tallas y disponibilidad. Un producto agotado permanece en el catálogo. Uno oculto se conserva en el panel. El pedido se gestiona por el canal de contacto del club.
+- **Campus y abonos** permiten fijar el cierre de solicitudes independientemente de la publicación. Se puede conservar el programa y cerrar el enlace de inscripción. Los formularios externos deben configurarse también en su servicio de origen.
+- **Patrocinadores** permite cambiar la categoría, el orden, la visibilidad, el enlace y el logotipo. Portada y carteles utilizan los principales activos.
+- **Documentos y fotografías** admiten PDF en Documentos (hasta 8 MiB) y fotos autorizadas que se optimizan en el dispositivo. Los archivos nuevos se guardan en Neon al subirlos. El historial conserva los anteriores. Los visitantes pueden acceder a los nuevos archivos solo mientras formen parte del contenido público visible. El material original de Pages sigue siendo público en sus URL originales. Revisa el almacenamiento de Neon al incorporar archivos pesados.
 
 ## Cloudflare Pages y Neon
 
 Desde `app`, con Node 24, ejecuta `npm ci`, `npm run build` y `npm test`. Para la publicación directa de Pages ejecuta `npm run build:pages`. Sube únicamente `app/portal/dist/Ointxe.zip` al proyecto de [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages). El ZIP contiene los recursos del club, las cabeceras, las rutas y el Worker para `/api/*`. El comando `npm run build:portal` genera la versión de un solo módulo para el alojamiento alternativo. Ambos usan el mismo cliente, los mismos permisos y la misma temporada.
 
-1. En Neon, activa Managed Better Auth en la base `ointxe` y aplica `app/api/portal.sql` después del esquema de la aplicación. La función `club` sigue recibiendo el calendario y las actas de GitHub Actions.
+1. En Neon, activa Managed Better Auth en la base `ointxe` y aplica, en orden, `app/api/schema.sql`, `app/api/portal.sql` y `app/api/management.sql`. Para ampliar el portal anterior basta con el último fichero. Crea `club_versions`, `club_grants` y `club_files`. La función `club` sigue recibiendo el calendario y las actas de GitHub Actions.
 2. Desde `app`, empaqueta `api/portal.mjs` con `npx esbuild api/portal.mjs --bundle --platform=node --format=esm --minify --target=node24 --outfile=dist/acceso/index.mjs`. Despliega `index.mjs` en la raíz del ZIP de la función `acceso`. Configura allí los permisos. Neon proporciona la conexión y la URL de autenticación. Comprueba el origen de la función en `portal/worker.mjs` antes de compilar el portal.
-3. Comprueba sin sesión la portada, las fichas de equipo y la agenda. Los accesos a `/api/actas`, `/api/edicion` y `/api/carteles.js` deben devolver 403. Con la cuenta autorizada comprueba la selección de equipo y el cierre de sesión.
+3. Comprueba sin sesión la portada, las fichas de equipo y la agenda. Los accesos a `/api/actas`, `/api/edicion`, `/api/carteles.js`, `/api/panel.js`, `/api/permisos` y `/api/gestion` deben devolver 403. Con la cuenta autorizada comprueba la selección de equipo y el cierre de sesión.
 4. Vuelve a desplegar si cambian código o fotografías estáticas. El calendario, los resultados y las actas se actualizan con los procesos existentes. La función del portal guarda las fotografías del editor en `club_media` y solo las sirve sin sesión si están publicadas.
 
 El alojamiento de respaldo privado usa la identidad de Sites y su propio almacén de fotografías. Su Worker requiere autenticación de la plataforma y no debe subirse directamente a Pages. Las rutas del antiguo visor aislado se conservan solo para pruebas de regresión.
@@ -64,7 +89,7 @@ Las páginas internas ofrecen los contenidos de [Ointxe.eus](https://ointxe.eus/
 | [Abonos](https://ointxe.pages.dev/#club/socios) | Precios 2026/27, mensaje de las jugadoras, procedimiento, mapa y partidos de casa actualizados con la agenda. El correo inicial pide a administración un canal para completar el alta. El portal no recoge DNI ni IBAN. |
 | [Tienda](https://ointxe.pages.dev/#club/tienda) | Cuatro productos con fotos y precios, tallas publicadas y solicitudes por correo. Las dos equipaciones de archivo se muestran por separado. |
 
-El contenido se mantiene en `app/club-pages.mjs`, `app/club-profile.mjs`, `app/club-activities.mjs` y `app/club-archive.mjs`. La edición de noticias es independiente. Los datos deportivos se actualizan automáticamente y las páginas institucionales se actualizan mediante una PR.
+La edición inicial bilingüe se conserva en `app/club-seed.mjs`. Las versiones publicadas desde el panel tienen prioridad sobre esa edición en Pages. Los cambios de contenido se realizan sin despliegue. Los cambios de código se revisan mediante PR. La edición de noticias y la actualización automática de los datos deportivos siguen siendo independientes.
 
 **Archivo multimedia de Pages.** El repositorio público contiene un inventario con la procedencia de los recursos y sus sumas SHA-256 en `app/portal/club-media.json`. El campo `source` es relativo a `https://ointxe.eus/wp-content/uploads/`. Los PDF y el vídeo conservan los originales. Las imágenes se sirven en WebP, con miniaturas para los equipos. El navegador solo solicita los archivos cuando se necesitan, fuera de la precarga del servicio sin conexión.
 
@@ -86,7 +111,7 @@ Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de 
 
 - La web es pública y el panel es privado. La variable opcional `CLUB_NEWS_EDITORS` admite correos separados por comas para personas de Comunicación. Esta opción no concede acceso a las actas ni invita a usuarios. La comprobación se realiza en el servidor.
 - La función `club` en Neon guarda `draft` y `live` con control de revisión en `club_news`. Para instalar en otro entorno, aplica la sección correspondiente de `app/api/schema.sql` y despliega la función según las instrucciones de la API. `/edicion` requiere permiso de publicación y `/noticias` devuelve a los lectores únicamente las noticias vigentes. Los permisos temporales se limitan a una ruta y operación concretas. Las fechas se evalúan al leer los datos, sin tareas programadas adicionales.
-- En Pages, `/api/fotos` utiliza la tabla `club_media` de Neon. Solo Comunicación y Deporte pueden subir imágenes y ver las de los borradores. Los visitantes reciben las fotos incluidas en noticias vigentes. La copia privada de Sites usa su propio almacén de imágenes con `"r2": "BUCKET"`.
+- En Pages, `/api/fotos` utiliza la tabla `club_media` de Neon. Dirección, Comunicación y Deporte pueden subir imágenes y ver las de los borradores. Los visitantes reciben las fotos incluidas en noticias vigentes. La copia privada de Sites usa su propio almacén de imágenes con `"r2": "BUCKET"`.
 
 ### Fotografías y escudos
 
@@ -119,7 +144,7 @@ Con una cuenta autorizada, en **Agenda** y **Resultados**, pulsa **Crear cartel*
 
 Las imágenes contienen hasta seis partidos, en orden local y visitante. La agenda distingue aplazamientos, suspensiones y horarios pendientes. Los resultados usan el marcador federativo aunque el acta difiera. La fuente es la misma copia colectiva que usa la agenda. Comprueba la fecha de actualización antes de publicar y vuelve a generar los archivos si cambia un horario.
 
-`app/posters.mjs` selecciona los partidos y prepara el texto, `app/poster-art.mjs` dibuja el cartel y `app/poster-studio.mjs` gestiona la vista previa y la descarga. Las fotos propias permanecen en memoria mientras se edita. Usa imágenes autorizadas por el club. Los seis logotipos proceden de [patrocinadores principales de Ointxe](https://ointxe.eus/es/patrocinadores/). Para renovarlos, actualiza `app/public/img/partners`, la lista en `posters.mjs` y la caché en `app/public/sw.js`.
+`app/posters.mjs` selecciona los partidos y prepara el texto, `app/poster-art.mjs` dibuja el cartel y `app/poster-studio.mjs` gestiona la vista previa y la descarga. Las fotos propias permanecen en memoria mientras se edita. Usa imágenes autorizadas por el club. Para renovar los logotipos, edita y publica [Patrocinadores](https://ointxe.pages.dev/#admin/pagina/partners). Abre de nuevo el cartel para incorporar los cambios.
 
 ## Abrir la app localmente
 

@@ -29,7 +29,8 @@ test('El paquete contiene las imágenes originales y excluye actas, sesiones y e
     assert.deepEqual(new Uint8Array(bytes),files[name]);
     assert.doesNotMatch(strFromU8(files[name]),/demoLink|privateBar|Ointxe Demo| · Demo|CLUB_EDITOR_EMAIL|CLUB_API_KEY|posterArchive|Preparando cartel|X-Club-Session/);
   }
-  assert.doesNotMatch(strFromU8(files['sw.js']),/\/api\/|carteles\.js/);
+  assert.doesNotMatch(strFromU8(files['sw.js']),/\/api\/|carteles\.js|panel\.js/);
+  assert.ok(!files['panel.js']&&!files['api/panel.js']);
   assert.ok(!files['carteles.js']&&!files['api/carteles.js']);
   for(const file of await readdir('public/img',{recursive:true,withFileTypes:true})){
     if(!file.isFile())continue;
@@ -110,9 +111,11 @@ test('Solo un código verificado para la dirección autorizada abre sesión. Cer
 test('En ambos despliegues el acceso anónimo y las cabeceras de identidad sin sesión no permiten actas, edición ni carteles',async()=>{
   const fake={'oai-authenticated-user-id':'test','oai-authenticated-user-email':owner,'Authorization':'Bearer test'};
   for(const worker of workers){
-    for(const path of ['actas','actas?team=a','edicion','carteles.js']){
+    for(const path of ['actas','actas?team=a','edicion','carteles.js','panel.js','permisos','gestion',
+      'gestion/shop','gestion/docs/1','equipo/jma-ointxe-oro-2026']){
       assert.equal((await call(worker,path,{headers:fake})).status,403);
     }
+    assert.equal((await call(worker,'gestion/shop/archivo',{method:'POST',headers:fake})).status,403);
     assert.equal((await call(worker,'lf2')).status,404);
     assert.equal((await call(worker,'entrar',{method:'POST',headers:{Origin:'https://not.example','X-Club-Request':'1'}})).status,403);
   }
@@ -130,7 +133,7 @@ test('La sesión del portal viaja en una cookie HttpOnly y el editor de carteles
     assert.ok(!init.headers.has('cookie'));
     if(url.endsWith('/entrar'))return Response.json({ok:true},{headers:{'x-club-session':token}});
     assert.equal(init.headers.get('authorization'),'Bearer '+token);
-    return Response.json({posters:allowed});
+    return Response.json({posters:allowed,admin:allowed});
   });
   const write={method:'POST',headers:{Origin:site,'content-type':'application/json','x-club-request':'1'},body:'{}'};
   for(const worker of workers){
@@ -141,7 +144,17 @@ test('La sesión del portal viaja en una cookie HttpOnly y el editor de carteles
     const headers={cookie:r.headers.get('set-cookie').split(';')[0]};
     allowed=false;
     assert.equal((await call(worker,'carteles.js',{headers})).status,403);
+    assert.equal((await call(worker,'panel.js',{headers})).status,403);
     allowed=true;
+    const panel=await call(worker,'panel.js',{headers});
+    assert.equal(panel.status,200);
+    assert.match(panel.headers.get('cache-control'),/no-store/);
+    assert.match(panel.headers.get('content-type'),/^text\/javascript/);
+    assert.match(await panel.text(),/createPanel/);
+    for(const path of ['permisos','gestion/shop']){
+      const request={...write,method:'PUT',headers:{...write.headers,...headers,Origin:'https://not.example'}};
+      assert.equal((await call(worker,path,request)).status,403);
+    }
     const studio=await call(worker,'carteles.js',{headers});
     assert.match(await studio.text(),/mountPosters/);
     assert.match(studio.headers.get('cache-control'),/no-store/);
@@ -198,8 +211,15 @@ test('El pie y las páginas del club se recorren en ambos idiomas sin salir a la
     }
   }
 });
+test('La cuenta de Administración entra al panel en ambos idiomas sin recibir actas ni carteles',async()=>{
+  for(const eu of [false,true]){
+    const v=await view('#acceso',{admin:true,sections:['shop'],posters:false,editor:false,publisher:false},eu);
+    assert.match(v.page,/href="#admin"/);
+    assert.doesNotMatch(v.page,/#estadisticas\/actas|#carteles|#admin\/noticias/);
+  }
+});
 test('Las rutas directas se protegen y la sesión del club carga el equipo solicitado',async()=>{
-  for(const route of ['#carteles','#admin','#estadisticas/actas','#estadisticas/demo']){
+  for(const route of ['#carteles','#admin','#admin/permisos','#admin/pagina/docs','#admin/noticias','#estadisticas/actas','#estadisticas/demo']){
     const v=await view(route);
     assert.match(v.page,/clubLogin/);
     assert.doesNotMatch(v.page,/id="posterStudio"|id="newsDesk"/);
