@@ -1,4 +1,5 @@
 import {demoWorker,headers} from '../demo/worker.mjs';
+import {backup,objectResponse,storageStatus} from './storage.mjs';
 
 const origin='https://br-purple-firefly-bhtr1war-acceso.compute.c-10.eu-central-1.aws.neon.tech';
 const cookie='__Host-ointxe';
@@ -14,7 +15,7 @@ const setCookie=token=>cookie+'='+token+'; Secure; HttpOnly; SameSite=Lax; Path=
 const accepted={
   '/codigo':['POST'],'/entrar':['POST'],'/salir':['POST'],'/perfil':['GET'],'/carteles.js':['GET'],
   '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['POST'],
-  '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET']
+  '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET'],'/operaciones':['GET']
 };
 
 export function portalWorker(files,poster,panel){
@@ -23,6 +24,10 @@ export function portalWorker(files,poster,panel){
     const url=new URL(req.url);
     if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda')return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
+    const bucket=env?.OINTXE_MEDIA;
+    if(path==='/respaldo'&&!url.search){
+      try{return await backup(req,bucket,privateHeaders);}catch{return error(503);}
+    }
     const image=/^\/fotos\/img-[a-f0-9-]{36}$/.test(path);
     const resource=/^\/recursos\/(pic|pdf)-[0-9a-f-]{36}$/.test(path);
     const upload=/^\/gestion\/[a-z]{3,12}\/archivo$/.test(path);
@@ -49,14 +54,42 @@ export function portalWorker(files,poster,panel){
     }
     const studio=path==='/carteles.js'||path==='/panel.js';
     try{
+      const cache=globalThis.caches?.default;
+      const key=new Request(url.origin+'/api/noticias');
+      const publicFeed=path==='/noticias'&&!token&&!req.headers.has('authorization');
+      if(publicFeed&&cache){
+        const hit=await cache.match(key).catch(()=>null);
+        if(hit)return new Response(hit.body,{headers:{...privateHeaders,'Content-Type':'application/json'}});
+      }
+      const copy=bucket&&(upload||path==='/fotos')?req.clone():null;
+      if(copy)upstream.set('X-Club-Storage','r2');
       const response=await fetch(origin+(studio?'/perfil':path)+url.search,{method,headers:upstream,redirect:'error',
         ...(write?{body:req.body,duplex:'half'}:{})});
+      if(response.ok&&response.headers.get('x-club-storage')==='r2'&&(copy||resource||image)){
+        return await objectResponse(bucket,path,response,copy,privateHeaders);
+      }
+      if(copy)copy.body?.cancel().catch(()=>{});
       if(studio){
         const admin=path==='/panel.js';
         if(!response.ok||(await response.json())[admin?'admin':'posters']!==true)return error(403);
         return new Response(admin?panel:poster,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
       }
       const type=response.headers.get('content-type')||'';
+      if(response.ok&&type.startsWith('application/json')){
+        if(path==='/operaciones'){
+          return Response.json({...await response.json(),...await storageStatus(bucket)},{headers:privateHeaders});
+        }
+        if(cache&&ctx?.waitUntil&&publicFeed&&response.headers.get('x-club-feed')==='published-v1'&&!response.headers.has('set-cookie')){
+          const ttl=Number(response.headers.get('x-club-ttl'));
+          if(Number.isInteger(ttl)&&ttl>0&&ttl<=90){
+            const entry=new Response(response.clone().body,{headers:{'Content-Type':type,'Cache-Control':'public, max-age='+ttl}});
+            ctx.waitUntil(cache.put(key,entry).catch(()=>{}));
+          }
+        }
+        if(cache&&method==='PUT'&&(path==='/edicion'||path.startsWith('/gestion/'))){
+          await cache.delete(key).catch(()=>{});
+        }
+      }
       const pdf=resource&&path.startsWith('/recursos/pdf-')&&type==='application/pdf';
       if(!type.startsWith('application/json')&&!pdf&&!((image||resource)&&['image/webp','image/jpeg'].includes(type)))return error(503);
       const out=new Headers({...privateHeaders,'Content-Type':type});

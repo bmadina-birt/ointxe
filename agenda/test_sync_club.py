@@ -183,3 +183,67 @@ class NextSourcesTests(TestCase):
             with self.assertRaises(SourcePaused):
                 client.get("https://b.example/200")
             self.assertEqual(len(calls), 10)
+
+class RecoveryTests(TestCase):
+    def setUp(self):
+        self.game = dict(team="uno", stage="gis-29-618-8-1", id="gisaski-12", day="2026-12-01",
+                         stamp="x", last=None)
+        self.old = self.game | dict(id="gisaski-15", last={"status":"invalid"})
+        self.feb = self.game | dict(id="feb-123", stage="2026-feb-lf2-b")
+
+    @patch("agenda.sync_club.publish")
+    @patch("agenda.sync_club.collect")
+    def test_only_failed_games_are_checked_again_and_counts_are_anonymous(self, collect, publish):
+        from .sync_club import base, synchronize
+        pause = Mock()
+        collect.side_effect = [[None, base(self.old),base(self.game)], [base(self.old), base(self.game,status="missing")]]
+        publish.side_effect = [{"pending":1},{}]
+        totals = synchronize(None,[self.feb,self.old,self.game],True,pause)
+        self.assertEqual(collect.call_args.args[1], [self.old, self.game])
+        pause.assert_called_once_with(65)
+        self.assertEqual([x["id"] for x in publish.call_args_list[0].args[2]],[self.game["id"]])
+        summary = publish.call_args.args[2]
+        self.assertEqual(summary["sources"]["gisaski"],dict(total=2,retried=2,recovered=1,unavailable=1))
+        self.assertNotIn("gisaski-15",str(summary))
+        self.assertEqual(totals["kept"],1)
+        self.assertEqual(totals["unavailable"],1)
+
+    @patch("agenda.sync_club.publish",return_value={})
+    def test_explicit_refusal_only_pauses_that_federation(self, publish):
+        from .sync_club import base, synchronize
+        def fail(reader,games):
+            reader.refused.add("www.gisaski.eus")
+            return [base(g) for g in games]
+        with patch("agenda.sync_club.collect",side_effect=fail) as collect:
+            totals = synchronize(None, [self.feb,self.game], True, Mock())
+        self.assertEqual(collect.call_args.args[1],[self.feb])
+        self.assertEqual(totals["unavailable"],2)
+
+    @patch("agenda.sync_club.time.sleep")
+    @patch("agenda.sync_club.Gisaski")
+    def test_timeout_does_not_inflate_outages_for_fresh_games(self, gisaski, wait):
+        from .sync_club import collect
+        last = dict(version=VERSION,status="pdf",checked=datetime.now(timezone.utc).isoformat())
+        gisaski.return_value.matches.side_effect = httpx.ConnectTimeout("test")
+        rows = list(collect(Mock(),[self.old | {"last":last},self.game]))
+        self.assertIsNone(rows[0])
+        self.assertEqual(rows[1]["status"],"unavailable")
+
+    @patch.dict("os.environ", ACTIONS_ID_TOKEN_REQUEST_URL="https://actions.invalid/token",
+                ACTIONS_ID_TOKEN_REQUEST_TOKEN="unit")
+    def test_backup_sends_only_the_dedicated_identity_and_does_not_retry_forbidden(self):
+        from .sync_club import backup
+        for code in (403, 200):
+            def transport(request):
+                if request.method == 'GET':
+                    self.assertEqual(request.url.params["audience"], "ointxe-backup")
+                    return httpx.Response(200, json={"value": "test-token"})
+                self.assertEqual(request.headers["Authorization"], "Bearer test-token")
+                self.assertEqual(request.content, b"")
+                self.assertEqual(request.url.path, "/api/respaldo")
+                return httpx.Response(code, json={"ok": True})
+
+            with httpx.Client(transport=httpx.MockTransport(transport)) as api:
+                with patch("builtins.print"), patch("agenda.sync_club.time.sleep") as pause:
+                    self.assertEqual(backup(api), code == 200)
+                pause.assert_not_called()

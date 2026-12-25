@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {checkPage,fields,filePattern} from '../club-fields.mjs';
 import {madridTime,validTime} from '../news.mjs';
 import {changeGrant,grants,teamSummary} from './permissions.mjs';
+import {registerObject,reference} from './objects.mjs';
 
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const reply=(value,status=200)=>Response.json(value,{status,headers});
@@ -68,7 +69,8 @@ export async function writePage(sql,account,key,cmd,now=madridTime()){
     const [last]=await db`SELECT revision FROM club_versions WHERE section=${key} ORDER BY revision DESC LIMIT 1`;
     if((last?.revision||0)!==revision)return error(409,'conflict');
     if(refs.length){
-      const ids=await db`SELECT id FROM club_files WHERE section=${key} AND id IN ${db(refs)}`;
+      const ids=await db`SELECT id FROM club_files WHERE section=${key} AND id IN ${db(refs)}
+        UNION SELECT id FROM club_objects WHERE section=${key} AND id IN ${db(refs)}`;
       if(ids.length!==refs.length)return error(422,'file');
     }
     if(action!=='draft'){
@@ -112,18 +114,21 @@ async function upload(db,key,req){
   const bytes=await read(req,pdf?pdfLimit:1600000);
   if(!acceptsFile(mime,bytes))return error(415,'file');
   const id=(pdf?'pdf-':'pic-')+randomUUID();
+  if(req.headers.get('x-club-storage')==='r2')return registerObject(db,id,key,mime,bytes);
   await db`INSERT INTO club_files (id,section,mime,bytes) VALUES (${id},${key},${mime},${bytes})`;
   return reply({id},201);
 }
 async function download(db,id,account,now=madridTime()){
   if(!filePattern.test(id))return deny();
-  const [file]=await db`SELECT section,mime FROM club_files WHERE id=${id}`;
+  const [file]=await db`SELECT id,section,mime,NULL::text AS digest,NULL::int AS size FROM club_files WHERE id=${id}
+    UNION ALL SELECT id,section,mime,digest,size FROM club_objects WHERE id=${id} AND section<>'news'`;
   if(!file)return deny();
   if(!can(account,file.section)){
     const [live]=await db`SELECT page,resources FROM club_versions WHERE section=${file.section}
       AND action='publish' AND NOT cancelled AND starts<=${now} ORDER BY revision DESC LIMIT 1`;
     if(!live?.resources.includes(id)||!checkPage(file.section,publicPage(live.page,now),false).refs?.includes(id))return deny();
   }
+  if(file.digest)return reference(file);
   const [row]=await db`SELECT bytes FROM club_files WHERE id=${id}`;
   return new Response(row.bytes,{headers:{...headers,'Content-Type':file.mime,
     ...(id.startsWith('pdf-')?{'Content-Disposition':'inline; filename="Ointxe.pdf"','Content-Security-Policy':"sandbox; default-src 'none'"}:{})}});

@@ -7,6 +7,8 @@ import { acceptsCalendar, retainSuspensions } from './calendar.mjs';
 import { reportData, sheetKey, sheetTeam } from './report.mjs';
 import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
+import {registerRun} from './operations.mjs';
+import {makeBackup} from './backup.mjs';
 
 export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -33,10 +35,10 @@ async function validWorkflow(req,audience='ointxe-calendar') {
         claims.workflow_ref!=='bmadina-birt/ointxe/.github/workflows/agenda.yml@refs/heads/main') return false;
     const {keys}=await (await fetch(issuer+'/.well-known/jwks',{redirect:'error'})).json();
     const jwk=keys.find(key=>key.kid===meta.kid && key.kty==='RSA');
-    return !!jwk && verify('RSA-SHA256',Buffer.from(header+'.'+body),createPublicKey({key:jwk,format:'jwk'}),Buffer.from(signature,'base64url'));
+    return !!jwk && verify('RSA-SHA256',Buffer.from(header+'.'+body),createPublicKey({key:jwk,format:'jwk'}),Buffer.from(signature,'base64url')) && claims;
   } catch {return false;}
 }
-const season='2026/27';
+export const season='2026/27';
 export const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
 
 export async function route(req,principal=null) {
@@ -53,8 +55,19 @@ export async function route(req,principal=null) {
     const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
     return reply({total:data.games.length,updated:updated.length===1});
   }
-  if (['/sheets/plan','/sheets/batch'].includes(pathname) && req.method==='POST') {
-    if(!await validWorkflow(req,'ointxe-sheets'))return deny();
+  if(pathname==='/sheets/backup'&&req.method==='POST'){
+    if(!await validWorkflow(req,'ointxe-backup'))return deny();
+    return makeBackup(sql);
+  }
+  if (['/sheets/plan','/sheets/batch','/sheets/status'].includes(pathname) && req.method==='POST') {
+    const claims=await validWorkflow(req,'ointxe-sheets');
+    if(!claims)return deny();
+    if(pathname==='/sheets/status'){
+      if(+req.headers.get('content-length')>1200||!req.headers.get('content-type')?.startsWith('application/json'))return deny();
+      const raw=await req.text();
+      if(raw.length>1200||!await registerRun(sql,claims,JSON.parse(raw)))return reply({},422);
+      return reply({ok:true});
+    }
     const data=await calendar();
     if(pathname.endsWith('/plan')){
       const checks=await sql`SELECT game_id AS id,meta,checked_at AS checked FROM club_sheet_checks`;

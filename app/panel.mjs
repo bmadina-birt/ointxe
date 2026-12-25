@@ -78,8 +78,10 @@ export function createPanel(){
     const path=s.view==='page'?'gestion/'+key:s.view==='team'?'equipo/'+key:s.view==='access'?'permisos':'gestion';
     root.innerHTML=`<div class="loading">${t('Cargando panel…','Panela kargatzen…')}</div>`;
     try{
-      const payload=await request(path);
+      const [payload,operations]=await Promise.all([request(path),
+        p.manage&&s.view==='home'?request('operaciones').catch(()=>null):null]);
       if(run!==serial)return;
+      s.operations=operations;
       if(s.view==='page')adopt(payload);
       else if(s.view==='team')s.stats=payload;
       else s.rows=payload;
