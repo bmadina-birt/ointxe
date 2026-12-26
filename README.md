@@ -4,6 +4,12 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 **Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
 
+**Archivo 2025/26** · [Resultados](https://ointxe.pages.dev/?temporada=2025-26#resultados) · [Clasificaciones](https://ointxe.pages.dev/?temporada=2025-26#clasificaciones) · [Jugadores y actas](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas)
+
+El selector permite volver a la campaña en curso. El archivo reúne 516 partidos de 28 equipos. Hay 477 resultados publicados y uno reconstruido a partir de la clasificación, identificado en la ficha. Los otros 38 encuentros quedan sin marcador. Cuando difieren el tanteo del acta y el resultado oficial, se conserva cada uno para su uso deportivo.
+
+El acceso del club permite consultar 338 fichas de 20 equipos de 2025/26 y seguir la trayectoria de una misma persona por equipo y temporada. Cada deportista identificado tiene un UUID interno. Si solo se conoce el dorsal, la anotación se conserva sin atribuirla a nadie. El [modelo relacional](app/api/sport/README.md) explica cómo comprobar y deshacer asociaciones.
+
 ## Portal de Ointxe
 
 [Portada](https://ointxe.pages.dev/) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso) · [Administración](https://ointxe.pages.dev/#admin)

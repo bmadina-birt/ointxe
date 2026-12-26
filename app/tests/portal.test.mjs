@@ -162,17 +162,18 @@ test('La sesión del portal viaja en una cookie HttpOnly y el editor de carteles
   }
 });
 
-async function view(hash,profile={},eu=false){
+async function view(hash,profile={},eu=false,old=false){
   const events={},nodes=new Map(),requests=[];
   const fake=()=>({addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},
     querySelector:()=>null,querySelectorAll:()=>[]});
   const node=key=>{if(!nodes.has(key))nodes.set(key,fake());return nodes.get(key);};
   const ctx={
     document:{querySelector:node,documentElement:{},addEventListener(k,fn){events[k]=fn;}},
-    window:fake(),location:{hash,origin:site,protocol:'https:'},navigator:{},
+    window:fake(),location:{hash,search:old?'?temporada=2025-26':'',origin:site,protocol:'https:'},navigator:{},
     localStorage:{getItem:k=>k==='oi-eu'?String(eu):null,setItem(){}},
     fetch:async path=>{
       requests.push(path);
+      if(path==='/api/agenda/2025-26')return Response.json({...data,season:'2025/26'});
       if(path==='/api/perfil')return Response.json(profile);
       if(path==='/api/noticias')return Response.json({items:[],hidden:[]});
       if(path.startsWith('/api/actas?team='))return Response.json({team:path.split('=')[1],reports:[],checks:[],totals:[]});
@@ -218,6 +219,20 @@ test('La cuenta de Administración entra al panel en ambos idiomas sin recibir a
     assert.doesNotMatch(v.page,/#estadisticas\/actas|#carteles|#admin\/noticias/);
   }
 });
+test('El archivo separa calendarios y mantiene el control de acceso a las actas',async()=>{
+  for(const eu of [false,true]){
+    const v=await view('#resultados',{},eu,true);
+    assert.match(v.page,/seasonSwitch/);
+    assert.match(v.page,/aria-current="true">2025\/26/);
+    assert.ok(v.requests.includes('/api/agenda/2025-26'));
+    assert.ok(!v.requests.some(u=>['/temporada.json','/api/agenda'].includes(u)));
+    assert.doesNotMatch(v.page,/#carteles/);
+    const guest=await view('#estadisticas/actas',{},eu,true);
+    assert.match(guest.page,/clubLogin/);
+    assert.ok(!guest.requests.some(u=>u.includes('/api/actas')));
+  }
+});
+
 test('Las rutas directas se protegen y la sesión del club carga el equipo solicitado',async()=>{
   for(const route of ['#carteles','#admin','#admin/permisos','#admin/pagina/docs','#admin/noticias','#estadisticas/actas','#estadisticas/demo']){
     const v=await view(route);

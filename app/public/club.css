@@ -604,3 +604,23 @@ button.pair:hover{background:var(--wash)}
   .posterHeader .back{font-size:0;gap:0}
   .posterHeader .posterJump svg{display:none}
 }
+
+/* El curso seleccionado también se conserva al compartir un partido. */
+.seasonSwitch{display:inline-flex;align-items:center;padding:3px;gap:3px;background:#1f0a3b80;border:1px solid #ffffff47;border-radius:10px;letter-spacing:.02em}
+.seasonSwitch a{font-size:12px;line-height:30px;padding:0 12px;white-space:nowrap;border-radius:7px;color:white;font-variant-numeric:tabular-nums}
+.seasonSwitch a:hover{background:#ffffff28}
+.seasonSwitch a[aria-current]{background:#aadeeb;color:#25123a}
+.trajectory{margin-top:16px;padding:16px;background:var(--bg);border-radius:14px}
+.trajectory h3{margin:0 0 4px;font-size:16px}
+.trajectory p{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.trajectory a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.trajectory a:last-child{padding-bottom:0}
+.trajectory a b{color:var(--purple)}
+.trajectory a:hover span{text-decoration:underline}
+.trajectory small{display:block;color:var(--muted);font-size:12px}
+.trajectory strong{font-variant-numeric:tabular-nums}
+@media(max-width:550px){
+ .seasonSwitch a{padding:0 9px;font-size:11px}
+ .trajectory a{grid-template-columns:auto 1fr;gap:4px 12px}
+ .trajectory strong{grid-column:2;font-size:12px}
+}

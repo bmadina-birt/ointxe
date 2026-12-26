@@ -77,6 +77,13 @@ class DigitalSheet:
         ]
         if len(self.words) < 180:
             raise ActaError("El PDF no contiene una capa de texto suficiente. Requiere transcripción.")
+        # Fijar los límites a partir de las 40 casillas impresas. En 2025 la
+        # primera quedaba a veces por encima de la coordenada del diseño actual.
+        column = [w for w in self.words if abs(w.x - 326.2) < 2.7
+                  and 80 < w.y < 660 and w.text.isdecimal()]
+        if [int(w.text) for w in sorted(column, key=lambda w: w.y)] == list(range(1, 41)):
+            self.top = min(w.y for w in column) - 5
+            self.bottom = max(w.y for w in column) + 5
         self.circles = [
             (
                 (curve["x0"] + curve["x1"]) / (2 * self.scale_x),
@@ -117,17 +124,20 @@ class DigitalSheet:
         return matches[0] if matches else None
 
     def periods(self):
+        labels = [word.y for word in self.words if word.text == "A"
+                  and 365 < word.x < 371 and 665 < word.y < 681]
+        offset = min(labels) - 678 if labels and min(labels) < 674 else 0
         periods = [
-            (self.optional_number(x, y), self.optional_number(x + 49, y))
+            (self.optional_number(x, y + offset), self.optional_number(x + 49, y + offset))
             for y in (678, 690.6)
             for x in (392.4, 501.5)
         ]
-        overtime = self.optional_number(392.4, 702.6), self.optional_number(441.3, 702.6)
+        overtime = self.optional_number(392.4, 702.6 + offset), self.optional_number(441.3, 702.6 + offset)
         if overtime != (None, None):
             periods.append(overtime)
         if any(None in pair for pair in periods):
             raise ActaError("Faltan parciales o la prórroga no está clara.")
-        final_score = self.optional_number(436.5, 731), self.optional_number(550.5, 731)
+        final_score = self.optional_number(436.5, 731 + offset), self.optional_number(550.5, 731 + offset)
         if tuple(sum(values) for values in zip(*periods)) != final_score:
             raise ActaError("Los parciales no cuadran con el marcador final.")
         return tuple(periods)
@@ -165,7 +175,10 @@ class DigitalSheet:
     def roster(self, away, makes, *, allow_unknown_starters=False):
         # En Veteranas se amplía la plantilla a 14 filas. El bloque visitante
         # puede empezar dos filas más abajo si el local usa las adicionales.
-        first, last = (489, 675) if away else (176, 361)
+        # La edición anterior desplaza la cuadrícula hasta 8 puntos hacia arriba.
+        # La cabecera debe quedar fuera y la primera fila siempre dentro, incluso
+        # si ese jugador no encestó y por tanto no aparece en el tanteo.
+        first, last = (480, 675) if away else (168, 361)
         roster = [
             word for word in self.words
             if first < word.y < last and abs(word.x - 177) < 3.6 and word.text.isdecimal()

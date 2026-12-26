@@ -90,7 +90,7 @@ def extract(game, html):
             return {"status": "teams"}
     # El texto público de la ficha incluye "1º C 23/24", ..., seguido de las prórrogas.
     pairs = re.findall(
-        r"\b\d+\s*[º°ªo]?\s*(?:C|P|PR|Prórroga)\s*(\d+)\s*/\s*(\d+)",
+        r"\b(?:\d+\s*[º°ªo]?\s*(?:C|PR?|Prórroga)|Pro\.\s*\d+\s+)\s*(\d+)\s*/\s*(\d+)",
         html_text(soup),
         re.I,
     )

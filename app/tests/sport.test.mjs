@@ -126,3 +126,38 @@ test('La copia v2 restaura las veinte tablas deportivas y excluye otros clubes y
   assert.equal((await sql`SELECT player_id FROM sport.player_seasons`)[0].player_id,payload.rows['sport.players'][0].player_id);
   await assert.rejects(restoreEmpty(sql,payload),/contiene datos/);
 },async()=>{}));
+
+test('Una persona en dos temporadas, variante corta, homónimo simultáneo y separación reversible',
+ {skip:!local},()=>withSports(async sql=>{
+  const {careers}=await import('../api/sport.mjs');
+  const second={...derby,id:'gisaski-9999998',day:'2025-11-02'};
+  const games=[{...derby,day:'2025-10-25'},second];
+  const short='A. Prueba', alias='a prueba',root='ane prueba';
+  const shortDoc={...doc,players:[player(short)]};
+  await sql`SELECT sport.put_calendar('ointxe',${sql.json({...list,season:old,games})})`;
+  await putReport(sql,old,key,doc,0);
+  const next=second.id+'@'+a;
+  await putReport(sql,old,next,shortDoc,0);
+  const [current]=await sql`SELECT player_id FROM sport.roster WHERE season=${year}`;
+  const [former]=await sql`SELECT player_id FROM sport.roster WHERE season=${old} AND name_key=${alias}`;
+  const rows=[{team:a,season:year,root,keys:[root],prior:current.player_id},{team:a,season:old,root,keys:[root,alias]}];
+  const batch=[{name:'Ane Prueba',team:a,season:year,root,rows}];
+  const apply=(db,input)=>db`SELECT sport.apply_rosters('ointxe',${db.json(input)}) AS total`;
+  await fail(sql,db=>apply(db,[{...batch[0],rows:[rows[0],{...rows[1],keys:[root]}]}]));
+  assert.equal((await apply(sql,batch))[0].total,1);
+  assert.equal((await sql`SELECT * FROM sport.players`).length,1);
+  const [combined]=await careers(sql,old,a);
+  assert.equal(combined.id,current.player_id);
+  assert.deepEqual(combined.stages.map(s=>[s.season,s.games,s.points]),[[year,1,11],[old,2,22]]);
+  assert.equal(await putReport(sql,old,next,{...doc,players:[player(short),player(doc.players[0].name,'4')]},1),2);
+  const [split]=await sql`SELECT * FROM sport.resolved_roster WHERE season=${old} AND name_key=${alias}`;
+  assert.equal(split.paused,true);
+  assert.equal(split.player_id,former.player_id);
+  await fail(sql,db=>apply(db,batch));
+  assert.equal(await putReport(sql,old,next,shortDoc,2),3);
+  assert.equal((await sql`SELECT * FROM sport.players`).length,1);
+  await sql`SELECT sport.put_links('ointxe',${old},${a},'[]'::jsonb,1)`;
+  const [separate]=await sql`SELECT player_id FROM sport.roster WHERE season=${old} AND name_key=${alias}`;
+  assert.equal(separate.player_id,former.player_id);
+  assert.equal((await careers(sql,old,a)).length,2);
+},install));
