@@ -146,9 +146,14 @@ export async function teamBoard(sql,calendar,team){
   const checks=await sql`SELECT report_key AS id,source,status,conflict::text,stamp,guide,pencil,checked_at AS checked
     FROM sport.sheet_checks JOIN sport.team_games USING(club_id,season,game_id,team_id)
     WHERE club_id=${club} AND season=${y} AND team_id=${team} AND report_key IN ${sql(ids)}`;
-  const totals=await sql`SELECT report_key AS id,verified::text AS reviewed
-    FROM sport.reports JOIN sport.team_games USING(club_id,season,game_id,team_id)
-    WHERE club_id=${club} AND season=${y}`;
+  const totals=await sql`SELECT t.report_key AS id,r.verified::text AS reviewed,
+      r.origin='hand' OR bool_or(s.name_key IS NULL OR s.played IS NULL) AS partial,
+      q.conflict IS NOT DISTINCT FROM r.revision AS disputed
+    FROM sport.reports r JOIN sport.team_games t USING(club_id,season,game_id,team_id)
+    JOIN sport.player_game_stats s USING(club_id,season,game_id,team_id)
+    LEFT JOIN sport.sheet_checks q USING(club_id,season,game_id,team_id)
+    WHERE r.club_id=${club} AND r.season=${y}
+    GROUP BY t.report_key,r.verified,r.origin,q.conflict,r.revision`;
   const identity=await readLinks(sql,y,team);
   const visible=checks.map(({stamp,guide,pencil,...row})=>{
     const id=mapping.get(row.id);

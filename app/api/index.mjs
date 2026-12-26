@@ -9,7 +9,7 @@ import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
 import {registerRun} from './operations.mjs';
 import {makeBackup} from './backup.mjs';
-import {club,season,readCalendar,publishCalendar,editReport,careers} from './sport.mjs';
+import {club,season,readCalendar,publishCalendar,editReport,careers,clubPeaks} from './sport.mjs';
 
 export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -119,7 +119,9 @@ export async function route(req,principal=null) {
     const chosen=team||Object.keys(seasonData.teams).find(id=>seasonData.teams[id].pilot);
     const board=await teamBoard(sql,seasonData,chosen);
     if(!board)return reply({},404);
-    if(team&&principal?.editor)board.careers=await careers(sql,seasonData.season,team);
+    if(team&&principal?.editor){
+      [board.careers,board.peaks]=await Promise.all([careers(sql,seasonData.season,team),clubPeaks(sql)]);
+    }
     return reply(team?board:board.reports);
   }
   if (req.method!=='PUT') return reply({},405);

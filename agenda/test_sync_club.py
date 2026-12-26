@@ -279,3 +279,53 @@ class RecoveryTests(TestCase):
                 with patch("builtins.print"), patch("agenda.sync_club.time.sleep") as pause:
                     self.assertEqual(backup(api), code == 200)
                 pause.assert_not_called()
+
+
+class TallyTests(TestCase):
+    def test_scoring_and_clear_entries_only(self):
+        from .importers.tally import reviewed_lines
+        roster = [('0', 'a', 'A'), ('9', None, None), ('7', 'b', 'B'), ('4', 'c', 'C')]
+        result = reviewed_lines([('0', 2), ('0', 3), ('9', 6)], 6, roster,
+                                checkpoints=(0, 3, 3, 6), entered=('0', '7'))
+        self.assertEqual([(r['name'], r['points']) for r in result], [('A', 3), ('B', 0), ('#9', 3)])
+        for row in result:
+            self.assertTrue(row['played'])
+            for k in ('started', 'fouls', 'free_throws', 'twos', 'threes'):
+                self.assertIsNone(row[k])
+
+    def test_reject_gaps_overshoots_and_inconsistent_periods(self):
+        from .importers.tally import tally
+        for seq, goal, periods in [([], 0, ()), ([2, 6], 6, ()), ([2, 2], 2, ()),
+                                   ([2, 5], 5, (3,)), ([2, 5], 5, (5, 2)),
+                                   ([2, 3], 4, ()), ([2, 4], 3, ())]:
+            with self.subTest(seq=seq, goal=goal, periods=periods), self.assertRaises(ValueError):
+                tally([('8', n) for n in seq], goal, checkpoints=periods)
+
+    def test_no_unknown_shirts_or_duplicate_identities(self):
+        from .importers.tally import reviewed_lines
+        for extra in [('9', None, None), ('7', 'id', 'B'), ('7', 'other', 'á'),
+                      ('7', 'other', None), ('7', None, 'B')]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                reviewed_lines([('9', 2)], 2, [('9', 'id', 'A'), extra])
+        with self.assertRaises(ValueError):
+            reviewed_lines([('9', 2)], 2, [('9', 'id', 'A')], entered=['7'])
+        with self.assertRaises(ValueError):
+            reviewed_lines([('9', 2)], 2, [('7', 'id', 'A')])
+
+
+class ArchiveAuditTests(TestCase):
+    def test_inventory_preserves_same_day_games_and_omits_links(self):
+        from .archive_audit import inventory
+
+        site = Mock()
+        site.groups.side_effect = lambda yr, ref: [SimpleNamespace(category_name="Junior")] if ref == "560" else []
+        game = dict(date="2025-02-01", home_name="A", away_name="B", home_score=57, away_score=56,
+                    external_id="1", acta_url="private")
+        site.matches.return_value = [game, game, dict(game, external_id="2")]
+        counts = inventory(site)
+        self.assertEqual(counts["candidatos"], 2)
+        self.assertEqual(counts["con_enlace_5x5"], 2)
+        self.assertNotIn("private", str(counts))
+        site.matches.return_value = [game, dict(game, away_score=54)]
+        with self.assertRaises(ValueError):
+            inventory(site)

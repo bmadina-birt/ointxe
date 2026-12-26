@@ -610,17 +610,76 @@ button.pair:hover{background:var(--wash)}
 .seasonSwitch a{font-size:12px;line-height:30px;padding:0 12px;white-space:nowrap;border-radius:7px;color:white;font-variant-numeric:tabular-nums}
 .seasonSwitch a:hover{background:#ffffff28}
 .seasonSwitch a[aria-current]{background:#aadeeb;color:#25123a}
-.trajectory{margin-top:16px;padding:16px;background:var(--bg);border-radius:14px}
-.trajectory h3{margin:0 0 4px;font-size:16px}
-.trajectory p{margin:0 0 12px;font-size:13px;color:var(--muted)}
-.trajectory a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
-.trajectory a:last-child{padding-bottom:0}
-.trajectory a b{color:var(--purple)}
-.trajectory a:hover span{text-decoration:underline}
-.trajectory small{display:block;color:var(--muted);font-size:12px}
-.trajectory strong{font-variant-numeric:tabular-nums}
-@media(max-width:550px){
- .seasonSwitch a{padding:0 9px;font-size:11px}
- .trajectory a{grid-template-columns:auto 1fr;gap:4px 12px}
- .trajectory strong{grid-column:2;font-size:12px}
+.trajectory{margin-top:16px;padding:16px 18px;background:var(--bg);border-radius:14px;font-size:13px;font-variant-numeric:tabular-nums}
+.historyHead,.careerRow a,.careerRow details div{display:grid;align-items:center;gap:8px 14px}
+.historyHead{grid-template-columns:1fr auto;margin-bottom:8px}
+.trajectory h3{margin:0;font-size:16px}
+.trajectory p{margin:0 0 12px;color:#625b72;font-size:12px}
+.careerRow{border-top:1px solid var(--line);padding:11px 0}
+.careerRow a{grid-template-columns:64px minmax(0,1fr) 154px auto}
+.careerRow a b,.trajectory summary,.teamHistory summary{color:var(--violet)}
+.careerRow a:hover .careerTeam{text-decoration:underline}
+.careerTeam{font-weight:680;overflow-wrap:anywhere}
+.trajectory small{display:block;color:#625b72;font-size:12px;font-weight:450}
+.careerStats{display:grid;grid-template-columns:4.1em 5.2em 7.7em;gap:.45em;align-items:center;text-align:right;font-size:13px;font-weight:600;white-space:nowrap}
+.careerStats strong{background:#e2f2f8;color:#184d65;font-weight:800;padding:6px;border-radius:7px;text-align:center}
+.historyHead strong{background:var(--deep);color:white}
+.actaMeter{display:grid;gap:4px;line-height:1.3;color:#625b72;font-size:11px;font-weight:550}
+.actaMeter>i,.evolution div>span{display:flex;height:5px;border-radius:6px;overflow:hidden;background:#dddce5}
+.actaMeter>i>i:first-child,.evolution div i{background:var(--turquoise-dark)}
+.actaMeter>i>i+i{background:repeating-linear-gradient(115deg,#ab80e1 0 3px,#814cc4 3px 6px)}
+.trajectory summary,.teamHistory summary{font-weight:650;font-size:12px}
+.careerRow details{margin:5px 0 0 78px}
+.careerRow details div{grid-template-columns:1fr 154px auto;margin-top:8px;font-size:12px}
+.careerRow details .careerStats{font-weight:500}
+.evolution{border-top:1px solid var(--line);padding-top:10px}
+.evolution summary{font-size:13px}
+.evolution h4{margin:14px 0 8px}
+.evolution div{display:grid;align-items:center;grid-template-columns:65px 1fr 104px 46px;gap:10px;margin-bottom:8px}
+.evolution div>span{height:11px}
+.evolution div b{font-size:12px}
+.evolution div strong,.evolution div small{text-align:right}
+.evolution p{margin:12px 0 0}
+.evolution p b{color:var(--ink)}
+.teamHistory{margin:4px 20px 14px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:13px}
+.teamHistory .actaMeter{max-width:250px;margin-top:8px}
+.teamHistory h3,.teamHistory>div{margin:12px 0 4px;font-size:13px}
+.teamHistory button{display:block;text-align:left;white-space:normal}
+@media(max-width:850px){
+ .careerRow a{grid-template-columns:58px 1fr auto;gap:4px 10px}
+ .careerRow a>.actaMeter{grid-column:2;max-width:180px}
+ .careerRow a>.careerStats{grid-column:3;grid-row:1/3}
+ .careerRow details{margin-left:68px}
+ .careerRow details div{grid-template-columns:1fr auto}
+ .careerRow details .actaMeter{grid-column:1;max-width:180px}
+ .careerRow details .careerStats{grid-row:1/3;grid-column:2}
 }
+@media(max-width:650px){
+ .trajectory{padding:12px}
+ .historyHead{grid-template-columns:1fr}
+ .careerRow a{grid-template-columns:1fr auto;gap:6px 8px}
+ .careerRow a b{grid-column:1;grid-row:1;font-size:12px}
+ .careerRow a>.actaMeter{grid-column:2;grid-row:1;width:122px}
+ .careerTeam{grid-column:1/-1}
+ .careerRow a>.careerStats,.careerRow details .careerStats{grid-row:auto;grid-column:1/-1}
+ .careerRow details{margin:8px 0 0}
+ .careerRow details .actaMeter{grid-column:2;min-width:122px}
+ .careerRow details div{gap:4px}
+ .careerStats{grid-template-columns:1fr 1.15fr minmax(7.7em,1.3fr);text-align:left;font-size:12px}
+ .evolution div{grid-template-columns:50px 1fr 81px 33px;gap:6px;font-size:11px}
+ .evolution div small,.evolution div b{font-size:11px}
+ .teamHistory{margin:6px 12px 12px}
+}
+@media(max-width:550px){.seasonSwitch a{padding:0 9px;font-size:11px}}
+
+.clubArchive{width:100%;border-top:1px solid var(--line);padding-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.clubArchive summary{color:var(--violet);font-weight:680}
+.clubArchive h3{margin:18px 0 6px;font-size:14px}
+.clubArchive p,.clubArchive small{color:#625b72;line-height:1.55}
+.clubArchive small{display:block;font-size:12px}
+.clubArchive a{display:grid;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0}
+.clubArchive a:hover{color:var(--violet)}
+.clubArchive .peak{grid-template-columns:66px 1fr 16px}
+.clubArchive .peak strong{color:#184d65;background:#e2f2f8;padding:6px;border-radius:7px;text-align:center}
+.archiveTeams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,415px),1fr));column-gap:28px}
+.archiveTeams a{grid-template-columns:1fr minmax(110px,35%);overflow-wrap:anywhere}

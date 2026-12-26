@@ -129,7 +129,7 @@ test('La copia v2 restaura las veinte tablas deportivas y excluye otros clubes y
 
 test('Una persona en dos temporadas, variante corta, homónimo simultáneo y separación reversible',
  {skip:!local},()=>withSports(async sql=>{
-  const {careers}=await import('../api/sport.mjs');
+  const {careers,clubPeaks}=await import('../api/sport.mjs');
   const second={...derby,id:'gisaski-9999998',day:'2025-11-02'};
   const games=[{...derby,day:'2025-10-25'},second];
   const short='A. Prueba', alias='a prueba',root='ane prueba';
@@ -149,6 +149,11 @@ test('Una persona en dos temporadas, variante corta, homónimo simultáneo y sep
   const [combined]=await careers(sql,old,a);
   assert.equal(combined.id,current.player_id);
   assert.deepEqual(combined.stages.map(s=>[s.season,s.games,s.points]),[[year,1,11],[old,2,22]]);
+  assert.deepEqual(combined.stages.map(s=>[s.total,s.included,s.partial,s.high,s.average]),[[1,1,1,11,11],[2,2,1,11,11]]);
+  assert.equal(combined.stages[1].day,'2025-10-25');
+  const peaks=await clubPeaks(sql);
+  assert.deepEqual(peaks.map(p=>[p.season,p.points]),[[year,11],[old,11],[old,11]]);
+  assert.ok(peaks.every(p=>!p.name.startsWith('#')));
   assert.equal(await putReport(sql,old,next,{...doc,players:[player(short),player(doc.players[0].name,'4')]},1),2);
   const [split]=await sql`SELECT * FROM sport.resolved_roster WHERE season=${old} AND name_key=${alias}`;
   assert.equal(split.paused,true);
