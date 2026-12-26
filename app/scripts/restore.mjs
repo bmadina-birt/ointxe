@@ -1,11 +1,11 @@
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
-import {restoreEmpty,tables,unpack} from '../api/backup.mjs';
+import {restoreEmpty,tablesFor,unpack} from '../api/backup.mjs';
 const [mode,path]=process.argv.slice(2);
 try{
   if(!['--check','--restore-empty'].includes(mode)||!path||!/^[a-f0-9]{64}$/i.test(process.env.OINTXE_RECOVERY_KEY||''))throw Error();
   const copy=unpack(await readFile(path),Buffer.from(process.env.OINTXE_RECOVERY_KEY,'hex'));
-  console.log(copy.date, Object.fromEntries(tables.map(t=>[t,copy.rows[t].length])));
+  console.log('v'+copy.version,copy.date, Object.fromEntries(tablesFor(copy.version).map(t=>[t,copy.rows[t].length])));
   if(mode==='--restore-empty'){
     const url=new URL(process.env.OINTXE_RESTORE_URL);
     if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.pathname!=='/ointxe_restore'||url.search)throw Error();

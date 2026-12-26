@@ -9,6 +9,7 @@ import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
 import {registerRun} from './operations.mjs';
 import {makeBackup} from './backup.mjs';
+import {club,season,readCalendar,publishCalendar,editReport} from './sport.mjs';
 
 export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -38,13 +39,13 @@ async function validWorkflow(req,audience='ointxe-calendar') {
     return !!jwk && verify('RSA-SHA256',Buffer.from(header+'.'+body),createPublicKey({key:jwk,format:'jwk'}),Buffer.from(signature,'base64url')) && claims;
   } catch {return false;}
 }
-export const season='2026/27';
-export const calendar=async()=>(await sql`SELECT data FROM club_calendar WHERE season=${season}`)[0].data;
+export {season};
+export const calendar=()=>readCalendar(sql);
 
 export async function route(req,principal=null) {
   const {pathname}=new URL(req.url);
   if (pathname==='/health') {
-    const [{total}]=await sql`SELECT jsonb_array_length(data->'games') AS total FROM club_calendar WHERE season=${season}`;
+    const [{total}]=await sql`SELECT count(*)::int AS total FROM sport.games WHERE club_id=${club} AND season=${season}`;
     return reply({total});
   }
   if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
@@ -52,14 +53,14 @@ export async function route(req,principal=null) {
     if (!await validWorkflow(req)) return deny();
     const old=await calendar(), data=retainSuspensions(old,await req.json());
     if (!acceptsCalendar(old,data))return reply({error:'La agenda está incompleta'},422);
-    const updated=await sql`UPDATE club_calendar SET data=${sql.json(data)},updated_at=${data.updated} WHERE season=${season} AND updated_at < ${data.updated} RETURNING updated_at`;
-    return reply({total:data.games.length,updated:updated.length===1});
+    return reply({total:data.games.length,updated:await publishCalendar(sql,data)});
   }
   if(pathname==='/sheets/backup'&&req.method==='POST'){
     if(!await validWorkflow(req,'ointxe-backup'))return deny();
     return makeBackup(sql);
   }
   if (['/sheets/plan','/sheets/batch','/sheets/status'].includes(pathname) && req.method==='POST') {
+    if(req.headers.get('x-club-id')!==club||req.headers.get('x-club-season')!==season)return deny();
     const claims=await validWorkflow(req,'ointxe-sheets');
     if(!claims)return deny();
     if(pathname==='/sheets/status'){
@@ -70,7 +71,8 @@ export async function route(req,principal=null) {
     }
     const data=await calendar();
     if(pathname.endsWith('/plan')){
-      const checks=await sql`SELECT game_id AS id,meta,checked_at AS checked FROM club_sheet_checks`;
+      const checks=await sql`SELECT report_key AS id,meta,checked_at AS checked FROM sport.check_feed
+        WHERE club_id=${club} AND season=${season}`;
       return reply(plan(data,checks));
     }
     if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>280000)return deny();
@@ -130,22 +132,14 @@ export async function route(req,principal=null) {
   const game=publicData.games.find(g=>g.id===body.id);
   const target=sheetTeam(game,publicData,body.team), key=sheetKey(game,target);
   changes.team=target;
-  if(body.revision>0&&game.stage==='2026-feb-lf2-b'){
-    const [old]=await sql`SELECT data FROM club_reports WHERE game_id=${key} AND revision=${body.revision}`;
-    for(const p of changes.players){
-      const line=old?.data.players.find(q=>q.number===p.number&&q.name===p.name);
-      if(line?.box&&Object.keys(p).every(k=>p[k]===line[k]))p.box=line.box;
-    }
-  }
   if(body.revision===0){
-    const [check]=await sql`SELECT meta->>'status' AS status,meta->>'source' AS source FROM club_sheet_checks WHERE game_id=${key}`;
+    const [check]=await sql`SELECT status,source FROM sport.sheet_checks
+      WHERE club_id=${club} AND season=${season} AND game_id=${game.id} AND team_id=${target}`;
     changes.origin=paper(check)?'hand':'manual';
   }
-  const rows=body.revision===0
-    ? await sql`INSERT INTO club_reports (game_id,data) VALUES (${key},${sql.json({...changes,periods:[]})}) ON CONFLICT DO NOTHING RETURNING revision,data`
-    : await sql`UPDATE club_reports SET data=data || ${sql.json({...changes,automatic:false})}::jsonb,revision=revision+1,updated_at=now() WHERE game_id=${key} AND revision=${body.revision} RETURNING revision,data`;
-  if (!rows.length) return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
-  return reply({id:body.id,revision:rows[0].revision,...rows[0].data});
+  const saved=await editReport(sql,season,key,body.revision,changes,game.stage==='2026-feb-lf2-b');
+  if(!saved)return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
+  return reply({id:body.id,...saved});
 }
 export default {async fetch(req) {
   const path=new URL(req.url).pathname;

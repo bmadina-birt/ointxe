@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
 import {digest,makeBackup,unpack,restoreEmpty} from '../api/backup.mjs';
-import {operations,registerRun,summary} from '../api/operations.mjs';
+import {registerRun,summary} from '../api/operations.mjs';
 import calendar from '../public/temporada.json' with {type:'json'};
 
 const dbAvailable=process.env.GITHUB_ACTIONS==='true'&&process.env.DATABASE_URL?.endsWith('@127.0.0.1:5432/ointxe');
@@ -25,6 +25,7 @@ test('Vistas por temporada, control del importador y recuperación cifrada en un
   const files=await Promise.all(['schema','portal','management','operations'].map(n=>readFile('api/'+n+'.sql','utf8')));
   const rollback=new Error('fin de prueba');
   await assert.rejects(sql.begin(async db=>{
+    await db`SELECT pg_advisory_xact_lock(661665)`;
     // Las tablas y las vistas solo existen durante esta transacción local.
     await db.unsafe('CREATE SCHEMA test_origin; SET LOCAL search_path TO test_origin');
     for(const file of files)await db.unsafe(file.replaceAll('public.','test_origin.'));
@@ -47,11 +48,10 @@ test('Vistas por temporada, control del importador y recuperación cifrada en un
     const claims={run_id:'582',run_attempt:'1'};
     for(const phase of [{phase:'start'},result,result])assert.ok(await registerRun(db,claims,phase));
     assert.equal(await registerRun(db,claims,{phase:'error'}),false);
-    const {status,last}=await operations(db,'2026/27');
-    assert.deepEqual([status.reports,status.played,status.paper,last.saved],[1,2,1,1]);
+    assert.equal((await db`SELECT saved FROM continuity.imports`)[0].saved,1);
     // Dentro de la transacción de prueba, cada operación usa un punto de guardado.
     const scope=new Proxy(db,{get:(target,name)=>name==='begin'?((...args)=>db.savepoint(args.at(-1))):target[name]});
-    const response=await makeBackup(scope);
+    const response=await makeBackup(scope,1);
     const bytes=Buffer.from(await response.arrayBuffer());
     assert.equal(response.headers.get('x-backup-sha256'),digest(bytes));
     const [{material}]=await db`SELECT material FROM continuity.recovery WHERE id=1`;

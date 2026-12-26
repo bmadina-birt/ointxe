@@ -1,7 +1,8 @@
 import {updateLinks} from '../api/links.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import postgres from 'postgres';
+import {withSports} from './sport-db.mjs';
+import {putReport} from '../api/sport.mjs';
 import season from '../public/temporada.json' with {type:'json'};
 import {plan,inspect,receive,teamBoard} from '../api/ingest.mjs';
 import {sheetTeam,reportData} from '../api/report.mjs';
@@ -40,19 +41,14 @@ test('Las importaciones son borradores, validan parciales, equipo, marcador y or
 });
 
 const dbAvailable=process.env.GITHUB_ACTIONS==='true'&&process.env.DATABASE_URL?.endsWith('@127.0.0.1:5432/ointxe');
-test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislamiento por equipo',{skip:!dbAvailable},async t=>{
-  const sql=postgres(process.env.DATABASE_URL,{max:1});
-  t.after(()=>sql.end());
-  await sql`CREATE TEMP TABLE club_player_links (team_key text PRIMARY KEY,revision integer,links jsonb,updated_at timestamptz DEFAULT now())`;
-  await sql`CREATE TEMP TABLE club_reports (game_id text PRIMARY KEY,revision integer DEFAULT 1,data jsonb,updated_at timestamptz DEFAULT now())`;
-  await sql`CREATE TEMP TABLE club_sheet_checks (game_id text PRIMARY KEY,meta jsonb,checked_at timestamptz DEFAULT now())`;
+test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislamiento por equipo',{skip:!dbAvailable},()=>withSports(async sql=>{
   const sourcePhoto=source.replace('.pdf','.jpg');
   const goal=game.score[game.side==='home'?0:1];
   const marks=Array.from({length:goal},(_,i)=>['9',i+1]);
   const photo={...data,status:'photo',source:sourcePhoto,version:5,guide:{marks}};
   assert.equal((await receive(sql,season,[photo])).saved,1);
   assert.equal((await receive(sql,season,[photo])).kept,1);
-  await sql`UPDATE club_sheet_checks SET meta=meta || ${sql.json({pencil:marks})}::jsonb`;
+  await sql`UPDATE sport.sheet_checks SET pencil=${sql.json(marks)}`;
   await receive(sql,season,[photo]);
   const board=await teamBoard(sql,season,game.team);
   assert.deepEqual(board.checks[0].pencil,marks);
@@ -65,15 +61,15 @@ test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislami
   const conflict=await teamBoard(sql,season,game.team);
   assert.ok(!conflict.checks[0].pencil);
   assert.equal(conflict.checks[0].conflict,'1');
-  await sql`DELETE FROM club_reports WHERE game_id=${game.id}`;
+  await sql`DELETE FROM sport.reports WHERE game_id=${game.id}`;
   assert.equal((await receive(sql,season,[data])).saved,1);
   assert.equal((await receive(sql,season,[data])).kept,1);
   const old=await teamBoard(sql,season,game.team);
   assert.equal(old.reports.length,1);
   assert.deepEqual(old.identity,{revision:0,links:[]});
   const another=games.find(g=>g.team===game.team&&g.id!==game.id);
-  const otherName={name:'Otro texto',number:'9',played:true,points:5};
-  await sql`INSERT INTO club_reports (game_id,data) VALUES (${another.id},${sql.json({players:[otherName]})})`;
+  const otherName={...players[1],name:'Otro texto',number:'9',points:5,free_throws:5};
+  await putReport(sql,season.season,another.id,{players:[otherName],periods:[]},0);
   const link={team:game.team,revision:0,from:'otro texto',to:'prueba 1'};
   assert.equal((await updateLinks(sql,season,{...link,from:'prueba 2'})).status,422);
   assert.equal((await updateLinks(sql,season,{...link,team:'gisaski-29-618-748'})).status,422);
@@ -82,19 +78,19 @@ test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislami
   assert.deepEqual((await teamBoard(sql,season,game.team)).identity.links,[[link.from,link.to]]);
   assert.equal((await updateLinks(sql,season,link)).status,409);
   assert.deepEqual((await updateLinks(sql,season,{...link,to:null,revision:1})).links,[]);
-  await sql`DELETE FROM club_reports WHERE game_id=${another.id}`;
+  await sql`DELETE FROM sport.reports WHERE game_id=${another.id}`;
   assert.equal(old.reports[0].revision,1);
   assert.equal((await teamBoard(sql,season,'gisaski-29-618-748')).reports.length,0);
   assert.equal((await receive(sql,season,[{...data,hash:'b'.repeat(64)}])).saved,1);
-  await sql`UPDATE club_reports SET data=data||'{"verified":true}'::jsonb,revision=revision+1`;
+  await sql`UPDATE sport.reports SET verified=true,revision=revision+1`;
   assert.equal((await receive(sql,season,[data])).kept,1);
   const now=await teamBoard(sql,season,game.team);
   assert.ok(now.reports[0].verified);
   assert.equal(now.reports[0].revision,3);
   assert.equal(now.checks[0].conflict,'3');
-  await sql`UPDATE club_reports SET data=data||'{"verified":false,"automatic":false}'::jsonb`;
+  await sql`UPDATE sport.reports SET verified=false,automatic=false`;
   assert.equal((await receive(sql,season,[data])).kept,1);
-});
+}));
 
 test('En la prórroga contrastada se suman los puntos del acta, sin alterar el marcador de liga',()=>{
   const played=games.find(g=>g.id==='gisaski-2007407');

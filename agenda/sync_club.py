@@ -82,7 +82,9 @@ def publish(client, endpoint, items=None):
                 httpx.URL(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]).copy_set_param("audience", "ointxe-sheets"),
                 headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
             ).raise_for_status().json()["value"]
-            response = client.post(SERVICE + endpoint, json=items or {}, headers={"Authorization": "Bearer " + token})
+            response = client.post(SERVICE + endpoint, json=items or {}, headers={
+                "Authorization": "Bearer " + token, "X-Club-Season": "2026/27", "X-Club-ID": "ointxe",
+            })
             return response.raise_for_status().json()
         except httpx.HTTPError as error:
             if attempt == 2 or (isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (400, 401, 403, 422, 429)):

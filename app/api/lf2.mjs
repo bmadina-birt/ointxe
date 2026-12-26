@@ -1,4 +1,5 @@
 import {inspect} from './ingest.mjs';
+import {club} from './sport.mjs';
 import {leagueTeam,leagueGame} from '../lf2.mjs';
 
 // Este recurso nunca acepta un equipo, un partido o un filtro del navegador.
@@ -25,8 +26,8 @@ export function publishedGames(calendar,rows){
 export async function publishedLF2(sql,calendar){
   const ids=calendar.games.filter(leagueGame).map(g=>g.id);
   const rows=ids.length?await sql`SELECT game_id AS id,revision,data,meta
-    FROM club_reports JOIN club_sheet_checks USING (game_id)
-    WHERE game_id IN ${sql(ids)} AND data->>'team'=${leagueTeam}
+    FROM sport.report_feed JOIN sport.check_feed USING (club_id,season,game_id,team_id)
+    WHERE club_id=${club} AND season=${calendar.season} AND team_id=${leagueTeam} AND game_id IN ${sql(ids)}
       AND data->>'origin'='feb' AND data->>'automatic'='true' ORDER BY game_id`:[];
   return publishedGames(calendar,rows);
 }
