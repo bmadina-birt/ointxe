@@ -12,7 +12,7 @@ El acceso del club permite seguir la trayectoria de una misma persona por equipo
 
 ### Cómo interpretar las estadísticas privadas
 
-El 26 de diciembre de 2026 hay 351 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 13 tienen una lectura parcial del acta de papel y 121 están pendientes. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+El 26 de diciembre de 2026 hay 354 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 16 tienen una lectura parcial del acta de papel y 118 están pendientes. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
 
 - **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
 - **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.

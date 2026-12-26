@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import httpx
 from .sync_club import VERSION, inspect, interpret
-from .importers.acta import DigitalSheet, Word, ActaError
+from .importers.acta import DigitalSheet, Word, ActaError, ScannedSheet
 
 
 class SyncTests(TestCase):
@@ -14,6 +14,16 @@ class SyncTests(TestCase):
         self.game = dict(id="ficticio", team="jma", side="away", stamp="v1", last=None,
                          day="2026-10-25", home="A", away="B", score=[10, 20])
         self.url = "https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/test.pdf"
+
+    def test_scan_with_stray_text_uses_the_image_reader_but_an_emblem_does_not(self):
+        page = SimpleNamespace(width=595, height=842, chars=[{"text": " "}],
+                               images=[{"width": 425, "height": 599}], extract_words=lambda: [])
+        with self.assertRaises(ScannedSheet):
+            DigitalSheet(page)
+        page.images = [{"width": 105, "height": 47}]
+        with self.assertRaises(ActaError) as error:
+            DigitalSheet(page)
+        self.assertNotIsInstance(error.exception, ScannedSheet)
 
     def test_selects_only_our_team_and_rejects_mismatch(self):
         result = SimpleNamespace(home_name="A", away_name="B", date=date(2026, 10, 25), score=(10, 20),
