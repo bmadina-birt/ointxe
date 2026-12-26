@@ -1,3 +1,4 @@
+import {club} from './sport.mjs';
 const names=['gisaski','basketbasko','feb'];
 const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<=25000;
 export function summary(data){
@@ -37,13 +38,13 @@ export async function registerRun(sql,claims,payload){
 export async function operations(sql,season){
   const [status]=await sql`SELECT c.updated_at AS calendar,
     count(*)::int AS played,count(r.game_id)::int AS reports,
-    count(*) FILTER(WHERE r.game_id IS NULL AND s.meta->>'status' IN ('scan','photo'))::int AS paper,
+    count(*) FILTER(WHERE r.game_id IS NULL AND s.status IN ('scan','photo'))::int AS paper,
     max(s.checked_at) AS checked
-    FROM sport.games g JOIN sport.team_games t USING(season,game_id)
-    JOIN sport.seasons c USING(season)
-    LEFT JOIN club_reports r ON r.game_id=t.report_key AND coalesce(r.data->>'season','2026/27')=t.season
-    LEFT JOIN club_sheet_checks s ON s.game_id=t.report_key
-    WHERE g.season=${season} AND g.home_points IS NOT NULL GROUP BY c.updated_at`;
+    FROM sport.games g JOIN sport.team_games t USING(club_id,season,game_id)
+    JOIN sport.seasons c USING(club_id,season)
+    LEFT JOIN sport.reports r USING(club_id,season,game_id,team_id)
+    LEFT JOIN sport.sheet_checks s USING(club_id,season,game_id,team_id)
+    WHERE g.club_id=${club} AND g.season=${season} AND g.home_points IS NOT NULL GROUP BY c.updated_at`;
   const [last]=await sql`SELECT phase,started_at AS started,finished_at AS finished,sources,saved
     FROM continuity.imports ORDER BY started_at DESC LIMIT 1`;
   return {season,status:status||null,last:last||null};

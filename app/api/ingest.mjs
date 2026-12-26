@@ -1,5 +1,6 @@
 import {cleanGuide,paper,scoreRows} from '../pencil.mjs';
-import {readLinks,seasonTeam} from './links.mjs';
+import {readLinks} from './links.mjs';
+import {club,putReport} from './sport.mjs';
 import {createHash} from 'node:crypto';
 import {sheetTeam,sheetTeams,sheetKey,reportData,sheetGames,sheetScore} from './report.mjs';
 
@@ -88,17 +89,23 @@ export async function receive(sql,calendar,items){
     const entry=inspect(i,calendar);
     return {id:sheetKey(calendar.games.find(g=>g.id===i.id),i.team),...entry};
   });
+  const y=calendar.season;
   return sql.begin(async db=>{
     const result={saved:0,pending:0,kept:0};
-    for(const {id,meta,report,unchanged} of entries){
-      const [old]=await db`SELECT meta FROM club_sheet_checks WHERE game_id=${id} FOR UPDATE`;
+    for(const {id,meta,report,unchanged} of entries.sort((a,b)=>a.id.localeCompare(b.id))){
+      const [slot]=await db`SELECT game_id,team_id FROM sport.team_games
+        WHERE club_id=${club} AND season=${y} AND report_key=${id} FOR UPDATE`;
+      if(!slot)throw Error('partido');
+      const [old]=await db`SELECT meta FROM sport.check_feed
+        WHERE club_id=${club} AND season=${y} AND report_key=${id}`;
       if(meta.status==='unavailable'&&old&&old.meta.status!=='unavailable'){
         result.kept++;
         continue;
       }
       if(unchanged){
         if(old&&old.meta.hash===meta.hash&&old.meta.stamp===meta.stamp&&old.meta.source===meta.source){
-          await db`UPDATE club_sheet_checks SET checked_at=now() WHERE game_id=${id}`;
+          await db`UPDATE sport.sheet_checks SET checked_at=now()
+            WHERE club_id=${club} AND season=${y} AND game_id=${slot.game_id} AND team_id=${slot.team_id}`;
         }
         result.kept++;
         continue;
@@ -106,15 +113,12 @@ export async function receive(sql,calendar,items){
       if(old?.meta.pencil&&paper(meta)&&meta.hash&&meta.hash===old.meta.hash&&
          meta.source===old.meta.source&&meta.stamp===old.meta.stamp)meta.pencil=old.meta.pencil;
       if(meta.status==='unavailable' && old?.meta.source && !meta.source)meta.source=old.meta.source;
-      const [saved]=await db`SELECT revision,data->>'hash' AS hash,data->>'origin' AS origin,
-        data->>'automatic' AS automatic,data->>'verified' AS verified FROM club_reports WHERE game_id=${id} FOR UPDATE`;
+      const [saved]=await db`SELECT revision,hash,automatic,verified FROM sport.reports
+        WHERE club_id=${club} AND season=${y} AND game_id=${slot.game_id} AND team_id=${slot.team_id} FOR UPDATE`;
       let written=false;
-      if(report&&!saved){
-        const r=await db`INSERT INTO club_reports (game_id,data) VALUES (${id},${db.json(report)}) ON CONFLICT DO NOTHING RETURNING revision`;
-        written=r.length>0;
-      }else if(report&&saved?.automatic==='true'&&saved.verified==='false'&&saved.hash!==meta.hash){
-        await db`UPDATE club_reports SET data=${db.json(report)},revision=revision+1,updated_at=now() WHERE game_id=${id}`;
-        written=true;
+      if(report&&(!saved||saved.automatic===true&&saved.verified===false&&saved.hash!==meta.hash)){
+        written=!!await putReport(db,y,id,report,saved?.revision??0);
+        if(!written)throw Error('Revisión simultánea');
       }
       // Ni el piloto ni una versión editada se sustituyen. Avisar de cambios de documento.
       if(saved&&!written){
@@ -126,8 +130,7 @@ export async function receive(sql,calendar,items){
       if(written)result.saved++;
       else if(saved)result.kept++;
       else result.pending++;
-      await db`INSERT INTO club_sheet_checks (game_id,meta) VALUES (${id},${db.json(meta)})
-        ON CONFLICT (game_id) DO UPDATE SET meta=EXCLUDED.meta,checked_at=now()`;
+      await db`SELECT sport.put_check(${club},${y},${id},${db.json(meta)})`;
     }
     return result;
   });
@@ -137,11 +140,16 @@ export async function teamBoard(sql,calendar,team){
   const mapping=new Map(sheetGames(calendar,team).map(g=>[sheetKey(g,team),g.id]));
   const ids=[...mapping.keys()];
   if(!ids.length)return null;
-  const reports=await sql`SELECT game_id AS id,revision,data FROM club_reports WHERE game_id IN ${sql(ids)}`;
-  const checks=await sql`SELECT game_id AS id,meta->>'source' AS source,meta->>'status' AS status,
-    meta->>'conflict' AS conflict,meta->>'stamp' AS stamp,meta->'guide' AS guide,meta->'pencil' AS pencil,checked_at AS checked FROM club_sheet_checks WHERE game_id IN ${sql(ids)}`;
-  const totals=await sql`SELECT game_id AS id, data->>'verified' AS reviewed FROM club_reports`;
-  const identity=await readLinks(sql,seasonTeam(calendar,team));
+  const y=calendar.season;
+  const reports=await sql`SELECT report_key AS id,revision,data FROM sport.report_feed
+    WHERE club_id=${club} AND season=${y} AND team_id=${team} AND report_key IN ${sql(ids)}`;
+  const checks=await sql`SELECT report_key AS id,source,status,conflict::text,stamp,guide,pencil,checked_at AS checked
+    FROM sport.sheet_checks JOIN sport.team_games USING(club_id,season,game_id,team_id)
+    WHERE club_id=${club} AND season=${y} AND team_id=${team} AND report_key IN ${sql(ids)}`;
+  const totals=await sql`SELECT report_key AS id,verified::text AS reviewed
+    FROM sport.reports JOIN sport.team_games USING(club_id,season,game_id,team_id)
+    WHERE club_id=${club} AND season=${y}`;
+  const identity=await readLinks(sql,y,team);
   const visible=checks.map(({stamp,guide,pencil,...row})=>{
     const id=mapping.get(row.id);
     // El calendario puede haber cambiado antes de la siguiente ejecución del lector.

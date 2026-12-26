@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import postgres from 'postgres';
+import {withSports} from './sport-db.mjs';
+import {putReport} from '../api/sport.mjs';
 import {checkPage} from '../club-fields.mjs';
 import {seed} from '../club-seed.mjs';
 import {access,sessionStore} from '../api/access.mjs';
@@ -130,8 +132,8 @@ test('Un objeto R2 solo se hace visible durante la publicación autorizada y dej
   assert.equal((await save('publish',2)).status,200);
   assert.equal((await call(db,file,{})).status,403);
 });
-test('Cuerpo técnico, protección de la cuenta inicial y revocación de sesiones',{skip:!dbAvailable},async t=>{
-  const db=await database(t),team='jma-ointxe-oro-2026';
+test('Cuerpo técnico, protección de la cuenta inicial y revocación de sesiones',{skip:!dbAvailable},()=>withSports(async db=>{
+  const team='jma-ointxe-oro-2026';
   const cmd={account,role:'coach',teams:[team],revision:0};
   const save=v=>changeGrant(db,actor,env,{...cmd,...v},calendar);
   assert.equal(await save({account:actor}),403);
@@ -148,13 +150,12 @@ test('Cuerpo técnico, protección de la cuenta inicial y revocación de sesione
   assert.deepEqual(coach.teams,[team]);
   assert.equal((await call(db,'equipo/otra',coach)).status,403);
   assert.equal((await call(db,'gestion/club',coach)).status,403);
-  await db`CREATE TEMP TABLE club_reports (game_id text,data jsonb)`;
-  await db`CREATE TEMP TABLE club_player_links (team_key text,links jsonb,revision int)`;
   const g=calendar.games.find(g=>g.score&&[g.homeId,g.awayId].includes(team)&&!(g.homeId&&g.awayId));
-  await db`INSERT INTO club_reports VALUES (${g.id},${db.json({secret:'privado',players:[{name:'Prueba',number:'9',points:7}]})})`;
+  await putReport(db,calendar.season,g.id,{note:'privado',periods:[],players:[{name:'Prueba',number:'9',
+    points:7,played:true,started:null,fouls:null,free_throws:null,twos:null,threes:null}]},0);
   const summary=await (await call(db,'equipo/'+team,coach)).json();
   assert.equal(summary.players[0].points,7);
   assert.doesNotMatch(JSON.stringify(summary),/privado|game_id|number/);
   assert.equal(await save({role:'none',teams:[],revision:1}),200);
   assert.equal((await auth.identify(req)).admin,undefined);
-});
+}));

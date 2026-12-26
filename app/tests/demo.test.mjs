@@ -141,17 +141,16 @@ test('La consulta FEB descarta los registros de otras categorías, cambios priva
 });
 
 test('PostgreSQL solo lee las fichas de liga automática de Smartlog',{skip:!(process.env.GITHUB_ACTIONS==='true'&&
-  process.env.DATABASE_URL?.endsWith('@127.0.0.1:5432/ointxe'))},async t=>{
-  const {default:postgres}=await import('postgres');
-  const sql=postgres(process.env.DATABASE_URL,{max:1});
-  t.after(()=>sql.end());
-  await sql`CREATE TEMP TABLE club_reports (game_id text PRIMARY KEY,revision int,data jsonb)`;
-  await sql`CREATE TEMP TABLE club_sheet_checks (game_id text PRIMARY KEY,meta jsonb)`;
-  await sql`INSERT INTO club_reports VALUES (${saved.id},1,${sql.json(saved.data)})`;
-  await sql`INSERT INTO club_sheet_checks VALUES (${saved.id},${sql.json(saved.meta)})`;
-  assert.deepEqual(await publishedLF2(sql,data),feed);
-  await sql`UPDATE club_reports SET data=data||'{"automatic":false}'::jsonb`;
-  assert.deepEqual((await publishedLF2(sql,data)).games,[]);
+  process.env.DATABASE_URL?.endsWith('@127.0.0.1:5432/ointxe'))},async ()=>{
+  const {withSports}=await import('./sport-db.mjs');
+  return withSports(async sql=>{
+    const clean={...saved.data,players:feed.games[0].players};
+    await sql`SELECT sport.put_report('ointxe',${data.season},${saved.id},${sql.json(clean)},0)`;
+    await sql`SELECT sport.put_check('ointxe',${data.season},${saved.id},${sql.json(saved.meta)})`;
+    assert.deepEqual(await publishedLF2(sql,data),feed);
+    await sql`UPDATE sport.reports SET automatic=false`;
+    assert.deepEqual((await publishedLF2(sql,data)).games,[]);
+  });
 });
 
 test('El Worker de liga usa una URL fija y no admite parámetros, otros equipos ni campos privados',async t=>{

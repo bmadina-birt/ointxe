@@ -2,7 +2,8 @@ import {fields,emailPattern} from '../club-fields.mjs';
 import {playerStats} from '../domain.mjs';
 import {mapping,consolidate} from '../identity.mjs';
 import {sheetGames,sheetKey} from './report.mjs';
-import {readLinks,seasonTeam} from './links.mjs';
+import {readLinks} from './links.mjs';
+import {club} from './sport.mjs';
 
 const list=v=>(v||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
 export function fixedRole(email,env){
@@ -58,9 +59,9 @@ export async function changeGrant(sql,actor,env,cmd,calendar){
 export async function teamSummary(sql,calendar,id){
   const keys=sheetGames(calendar,id).map(g=>sheetKey(g,id));
   if(!keys.length)return {games:0,players:[]};
-  const rows=await sql`SELECT game_id AS id,data->'players' AS players FROM club_reports
-    WHERE game_id IN ${sql(keys)}`;
-  const identity=await readLinks(sql,seasonTeam(calendar,id));
+  const rows=await sql`SELECT report_key AS id,data->'players' AS players FROM sport.report_feed
+    WHERE club_id=${club} AND season=${calendar.season} AND team_id=${id} AND report_key IN ${sql(keys)}`;
+  const identity=await readLinks(sql,calendar.season,id);
   const stats=playerStats(consolidate(rows,mapping(rows,identity.links)));
   return {games:rows.length,players:stats.map(({name,pj,points,fouls,avg,started,max})=>({name,pj,points,fouls,avg,started,max}))};
 }

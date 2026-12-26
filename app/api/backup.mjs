@@ -1,10 +1,19 @@
 import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
+import {club} from './sport.mjs';
 
-// Formato v1. Solo datos del club y referencias a objetos, sin sesiones, códigos o claves.
+// El sobre cifrado no cambia. El contenido tiene versión y orden de recuperación por claves foráneas.
 const header=Buffer.from('OINTXE01');
-export const tables=['club_calendar','club_reports','club_sheet_checks','club_player_links','club_news',
-  'club_versions','club_grants','club_objects','club_media','club_files'];
+const portal=['club_news','club_versions','club_grants','club_objects','club_media','club_files'];
+const old=['club_calendar','club_reports','club_sheet_checks','club_player_links',...portal];
+const sport=['clubs','seasons','teams','competitions','rules','stages','entries','standings','standing_totals',
+  'games','team_games','reports','periods','sheet_checks','players','roster','identity_versions','player_links',
+  'player_game_stats','box_scores'].map(name=>'sport.'+name);
+export const tablesFor=version=>{
+  if(version===2)return [...sport,...portal];
+  if(version===1)return old;
+  throw Error('version');
+};
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const maxBytes=48*1024*1024;
 
@@ -24,21 +33,24 @@ export function unpack(bytes,key){
   cipher.setAuthTag(bytes.subarray(-16));
   const compressed=Buffer.concat([cipher.update(bytes.subarray(20,-16)),cipher.final()]);
   const result=JSON.parse(gunzipSync(compressed,{maxOutputLength:maxBytes}).toString());
-  if(result.version!==1||!result.rows?.club_calendar?.length||
-    !tables.every(name=>Array.isArray(result.rows[name])))throw Error('format');
+  if(!result.rows?.[result.version===1?'club_calendar':'sport.seasons']?.length||
+    !tablesFor(result.version).every(name=>Array.isArray(result.rows[name]))||
+    result.version===2&&sport.some(name=>result.rows[name].some(row=>row.club_id!==club)))throw Error('format');
   return result;
 }
 
-export async function makeBackup(sql){
+export async function makeBackup(sql,version=2){
+  const tables=tablesFor(version);
   const {key,payload}=await sql.begin('isolation level repeatable read read only',async db=>{
     const [{material:key}]=await db`SELECT material FROM continuity.recovery WHERE id=1`;
     const rows={};
     for(const name of tables){
+      const filter=sport.includes(name)?db`WHERE t.club_id=${club}`:db``;
       const [{records}]=await db`SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) AS records
-        FROM ${db(name)} t`;
+        FROM ${db(name)} t ${filter}`;
       rows[name]=records;
     }
-    return {key,payload:{version:1,date:new Date().toISOString(),rows}};
+    return {key,payload:{version,date:new Date().toISOString(),rows}};
   });
   const bytes=seal(payload,key);
   const verified=unpack(bytes,key);
@@ -49,6 +61,7 @@ export async function makeBackup(sql){
 
 // Operación solo para una base vacía, sin sesiones ni credenciales. Cualquier error revierte el lote.
 export async function restoreEmpty(sql,payload){
+  const tables=tablesFor(payload.version);
   return sql.begin(async db=>{
     for(const name of tables){
       await db`LOCK TABLE ${db(name)} IN EXCLUSIVE MODE`;

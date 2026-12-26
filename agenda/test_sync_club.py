@@ -185,6 +185,22 @@ class NextSourcesTests(TestCase):
             self.assertEqual(len(calls), 10)
 
 class RecoveryTests(TestCase):
+    @patch.dict("os.environ", ACTIONS_ID_TOKEN_REQUEST_URL="https://actions.invalid/token",
+                ACTIONS_ID_TOKEN_REQUEST_TOKEN="unit")
+    def test_scope_is_sent_on_every_write(self):
+        from .sync_club import publish
+
+        def transport(request):
+            if request.method == 'GET':
+                return httpx.Response(200, json={"value": "test-token"})
+            self.assertEqual(request.headers["X-Club-ID"], "ointxe")
+            self.assertEqual(request.headers["X-Club-Season"], "2026/27")
+            return httpx.Response(200, json={"ok": True})
+
+        with httpx.Client(transport=httpx.MockTransport(transport)) as api:
+            for path in ("plan", "batch", "status"):
+                self.assertEqual(publish(api, path), {"ok": True})
+
     def setUp(self):
         self.game = dict(team="uno", stage="gis-29-618-8-1", id="gisaski-12", day="2026-12-01",
                          stamp="x", last=None)
