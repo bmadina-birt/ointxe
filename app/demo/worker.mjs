@@ -5,7 +5,7 @@ import {publicLeague} from '../lf2.mjs';
 // antes de que pueda entrar en la caché o enviarse a los visitantes.
 const scalar=v=>v===null||['string','number','boolean'].includes(typeof v);
 const pair=v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite);
-const link=v=>v===''||v===null||typeof v==='string'&&
+const link=v=>v===''||v===null||v==='https://basketbasko.com/es/competicion-esf/'||typeof v==='string'&&
   /^https:\/\/(?:baloncestoenvivo\.feb\.es\/(?:partido|equipo)\/\d+$|www\.feb\.es\/ligafemenina|www\.gisaski\.eus\/(?:es\/competicion\/calendario\/|site\/contenido\/media\/sistemas-de-juego-)|basketbasko\.com\/es\/(?:documentacion|\d+\/)|imagenes\.feb\.es\/Imagen\.aspx\?|www\.afedegi\.com\/baloncesto\/GDA\/images\/Fotosclubes\/)/i.test(v)
   &&!/(?:actas?|scoresheets?|\.\.)/i.test(v);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -40,7 +40,8 @@ export const headers={
 const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
 async function published(url,ctx){
   const league=url.pathname==='/api/lf2';
-  const resource=league?'/lf2':'/agenda';
+  const past=url.pathname==='/api/agenda/2025-26';
+  const resource=league?'/lf2':past?'/agenda/2025-26':'/agenda';
   const cache=globalThis.caches?.default;
   const key=new Request(url.origin+'/api'+resource);
   const hit=cache&&await cache.match(key).catch(()=>null);
@@ -50,10 +51,11 @@ async function published(url,ctx){
   if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return error(503);
   const body=await response.arrayBuffer();
   const validate=league?publicLeague:publicCalendar;
-  if(!validate(JSON.parse(new TextDecoder().decode(body))))return error(503);
+  const snapshot=JSON.parse(new TextDecoder().decode(body));
+  if(!validate(snapshot)||past&&snapshot.season!=='2025/26')return error(503);
   // Reutilizar el JSON de Neon evita volver a serializar la temporada en cada fallo de caché.
   const result=new Response(body,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
-    'Cache-Control':league?'public, max-age=0, s-maxage=300':'public, max-age=60, s-maxage=600'}});
+    'Cache-Control':league?'public, max-age=0, s-maxage=300':past?'public, max-age=600, s-maxage=86400':'public, max-age=60, s-maxage=600'}});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,result.clone()).catch(()=>{}));
   return result;
 }
@@ -64,7 +66,8 @@ export function demoWorker(files){
     if(!['GET','HEAD'].includes(request.method))return error(405);
     const url=new URL(request.url);
     const path=url.pathname==='/'?'/index.html':url.pathname;
-    if((path==='/api/agenda'||path==='/api/lf2')&&request.method==='GET'){
+    if(path==='/api/agenda/2025-26'&&url.search)return error(400);
+    if((path==='/api/agenda'||path==='/api/agenda/2025-26'||path==='/api/lf2')&&request.method==='GET'){
       if(path==='/api/lf2'&&url.search)return error(400);
       try{return await published(url,ctx);}catch{return error(503);}
     }

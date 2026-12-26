@@ -22,7 +22,7 @@ export function portalWorker(files,poster,panel){
   const assets=demoWorker(files);
   return {async fetch(req,env,ctx){
     const url=new URL(req.url);
-    if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda')return assets.fetch(req,env,ctx);
+    if(!url.pathname.startsWith('/api/')||['/api/agenda','/api/agenda/2025-26'].includes(url.pathname))return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const bucket=env?.OINTXE_MEDIA;
     if(path==='/respaldo'&&!url.search){

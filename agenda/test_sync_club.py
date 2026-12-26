@@ -65,6 +65,20 @@ class SyncTests(TestCase):
         self.assertEqual(interpret(game | {"id": "otro"}, result)["status"], "teams")
         self.assertEqual(interpret(game | {"home": "JMA OINTXE"}, result)["status"], "teams")
 
+    def test_legacy_periods_and_first_jersey(self):
+        from collections import Counter
+        reader = object.__new__(DigitalSheet)
+        reader.circles = []
+        reader.words = [Word("A", 366, 368, 671), Word("7", 175, 177, 175),
+                        Word("Prueba", 43, 62, 175), Word("X", 190, 192, 175)]
+        for y in (671, 683.6):
+            for x in (392.4, 441.4, 501.5, 550.5):
+                reader.words.append(Word("2", x, x, y))
+        reader.words.extend(Word("8", x, x, 724) for x in (436.5, 550.5))
+        self.assertEqual(reader.periods(), ((2, 2),) * 4)
+        row, = reader.roster(False, Counter(), allow_unknown_starters=True)
+        self.assertEqual((row["number"], row["points"]), ("7", 0))
+
     def test_fourteen_rows_and_uncertain_starters(self):
         reader = object.__new__(DigitalSheet)
         reader.words = []
@@ -107,6 +121,8 @@ class NextSourcesTests(TestCase):
         html = ('<div class="fecha">19/12/2026</div>1º C 5/1 2º C 5/2 3º C 5/3 4º C 5/4'
                 '<h1>A</h1><table>'+head+'</table><h1>B</h1><table>'+head+row+'</table>')
         p = extract(game,html)['players'][0]
+        overtime = html.replace('5/4','3/2 Pro. 1 2/2')
+        self.assertEqual(extract(game,overtime)['periods'][-1], (2,2))
         self.assertEqual((p['box']['seconds'],p['box']['twoAttempts'],p['box']['rebounds'],p['started']),(1125,5,3,True))
         self.assertEqual(extract(game,html.replace('19/12','20/12')),{'status':'date'})
         with self.assertRaises(ValueError):

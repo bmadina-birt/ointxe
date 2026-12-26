@@ -9,9 +9,9 @@ const provision=async db=>{
     await db.unsafe((await readFile('api/'+name+'.sql','utf8')).replaceAll('public.','test_sports.'));
   }
 };
-export async function migrate(db,first=1,last=6){
-  const files=(await readdir('api/sport')).filter(f=>/^0[1-6]-.*\.sql$/.test(f)).sort();
-  if(files.length!==6)throw Error('Migración incompleta');
+export async function migrate(db,first=1,last=8){
+  const files=(await readdir('api/sport')).filter(f=>/^0[1-8]-.*\.sql$/.test(f)).sort();
+  if(files.length!==8)throw Error('Migración incompleta');
   for(const f of files.slice(first-1,last)){
     await db.unsafe((await readFile('api/sport/'+f,'utf8')).replaceAll('public.','test_sports.'));
   }

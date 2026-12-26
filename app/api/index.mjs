@@ -9,7 +9,7 @@ import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
 import {registerRun} from './operations.mjs';
 import {makeBackup} from './backup.mjs';
-import {club,season,readCalendar,publishCalendar,editReport} from './sport.mjs';
+import {club,season,readCalendar,publishCalendar,editReport,careers} from './sport.mjs';
 
 export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -49,6 +49,7 @@ export async function route(req,principal=null) {
     return reply({total});
   }
   if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
+  if (pathname==='/agenda/2025-26' && req.method==='GET') return reply(await readCalendar(sql,'2025/26'));
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
     const old=await calendar(), data=retainSuspensions(old,await req.json());
@@ -113,10 +114,12 @@ export async function route(req,principal=null) {
     return reply(result,result.status||200);
   }
   if (req.method==='GET') {
-    const seasonData=await calendar();
+    const historical=team.startsWith('gisaski-28-')||team==='smartlog-lf2-2025';
+    const seasonData=historical?await readCalendar(sql,'2025/26'):await calendar();
     const chosen=team||Object.keys(seasonData.teams).find(id=>seasonData.teams[id].pilot);
     const board=await teamBoard(sql,seasonData,chosen);
     if(!board)return reply({},404);
+    if(team&&principal?.editor)board.careers=await careers(sql,seasonData.season,team);
     return reply(team?board:board.reports);
   }
   if (req.method!=='PUT') return reply({},405);
