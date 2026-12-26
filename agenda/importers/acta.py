@@ -76,6 +76,11 @@ class DigitalSheet:
             for entry in page.extract_words()
         ]
         if len(self.words) < 180:
+            # Algunos escáneres añaden espacios o un pie a la foto del acta.
+            # Una imagen pequeña, como un escudo, no acredita un escaneo.
+            if any(img["width"] * img["height"] >= page.width * page.height * 0.45
+                   for img in page.images):
+                raise ScannedSheet("Acta escaneada con una capa de texto residual.")
             raise ActaError("El PDF no contiene una capa de texto suficiente. Requiere transcripción.")
         # Fijar los límites a partir de las 40 casillas impresas. En 2025 la
         # primera quedaba a veces por encima de la coordenada del diseño actual.
