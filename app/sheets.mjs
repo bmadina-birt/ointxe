@@ -5,14 +5,16 @@ import {reportData,sheetScore,sheetTeams,sheetKey} from './api/report.mjs';
 // La vista solo mantiene en memoria la plantilla elegida. Los recuentos del resto
 // se calculan con ids de partido y marcas de revisión, sin nombres ni dorsales.
 export function coverage(calendar,totals=[]) {
-  const saved=new Set(totals.map(r=>r.id));
+  const saved=new Map(totals.filter(r=>!r.disputed).map(r=>[r.id,r]));
   const result=new Map();
   for(const g of calendar.games) {
     if(!g.score)continue;
     for(const id of sheetTeams(g,calendar)){
-      const row=result.get(id)||{games:0,saved:0};
+      const row=result.get(id)||{games:0,saved:0,partial:0};
       row.games++;
-      if(saved.has(sheetKey(g,id)))row.saved++;
+      const report=saved.get(sheetKey(g,id));
+      if(report)row.saved++;
+      if(report?.partial)row.partial++;
       result.set(id,row);
     }
   }

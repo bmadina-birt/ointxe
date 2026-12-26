@@ -1,13 +1,17 @@
 """Lector de la cuadrícula del tanteo manuscrito. No reconoce nombres ni licencias."""
 
-from functools import lru_cache
 import hashlib
-from io import BytesIO
 import os
+from functools import lru_cache
+from io import BytesIO
+from itertools import pairwise
 from pathlib import Path
+
 import cv2
-from PIL import Image, ImageOps
 import numpy as np
+from PIL import Image, ImageOps
+
+from .tally import tally
 
 
 def ink(a):
@@ -192,7 +196,7 @@ def recognize(crop, knn):
     binary = (crop > 88).astype(np.uint8) * 255
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binary)
     for k in range(1, n):
-        x, y, w, h, area = stats[k]
+        x, _, w, h, area = stats[k]
         if area < 8 or h <= 3 or (w <= 3 and (x < 2 or x + w >= binary.shape[1] - 1)):
             binary[labels == k] = 0
     yy, xx = np.where(binary)
@@ -237,7 +241,7 @@ def samples(strip, knn, goal):
                 keep[-1] = y
         else:
             keep.append(y)
-    for top, bottom in zip(keep, keep[1:]):
+    for top, bottom in pairwise(keep):
         if not 12 <= bottom - top <= 29:
             continue
         row = cv2.resize(strip[top + 2 : bottom - 1, :64], (64, 28))
@@ -248,18 +252,24 @@ def samples(strip, knn, goal):
 
 
 def complete(marks, goal):
-    previous = 0
-    shirts = set()
-    for shirt, end in marks:
-        if (
-            not shirt.isdigit()
-            or not 1 <= len(shirt) <= 2
-            or end - previous not in (1, 2, 3)
-        ):
-            return False
-        previous = end
-        shirts.add(shirt)
-    return bool(marks) and previous == goal and len(shirts) <= 18
+    try:
+        tally(marks, goal)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
+def block_edges(positions, side):
+    # Los dos primeros bloques permiten situar también el tercero y el
+    # cuarto. Cada bloque contiene dos columnas locales, minuto y dos visitantes.
+    # La perspectiva cambia con la altura. Extrapolar cada fila por separado.
+    for block in (0, 5):
+        col = block + 3 * side
+        yield positions[:, [col, col + 2]]
+    for block in (10, 15):
+        col = block + 3 * side
+        step = (positions[:, 10] - positions[:, 0]) / 10
+        yield positions[:, 10, None] + step[:, None] * np.array([col - 10, col - 8])
 
 
 def suggested(a, side, goal, scan=False):
@@ -274,18 +284,20 @@ def suggested(a, side, goal, scan=False):
         return None
     result = {"bands": [], "marks": []}
     knn = model()
-    for block in (0, 5):
-        col = block + (3 if side else 0)
-        edges = positions[:, [col, col + 2]]
+    for block, edges in enumerate(block_edges(positions, side)):
+        if block >= 2 and (knn is None or np.max(edges) >= a.shape[1]):
+            break
         # Solo coordenadas normalizadas, nunca se guardan recortes del original.
         track = np.rint(edges * 10000 / a.shape[1]).astype(int)
         if np.min(track) < 3000 or np.max(track) > 9950:
+            if block >= 2:
+                break
             return None
-        if not scan:
+        if not scan and block < 2:
             result["bands"].append(track.tolist())
         if knn is None:
             continue
-        yy = np.arange(254, 1040, dtype=np.float32)
+        yy = np.arange(224, 1088, dtype=np.float32)
         coords = np.array([np.interp(yy, ys, c) for c in edges.T])
         xx = coords[0, :, None] + (coords[1] - coords[0])[:, None] * np.arange(64) / 64
         strip = cv2.remap(
@@ -294,8 +306,10 @@ def suggested(a, side, goal, scan=False):
             np.broadcast_to(yy[:, None], xx.shape),
             cv2.INTER_LINEAR,
         )
-        for shirt, end in samples(np.uint8(strip * 80), knn, goal):
-            result["marks"].append([shirt, end])
+        marks = list(samples(np.uint8(strip * 80), knn, goal))
+        if block >= 2 and not marks:
+            break
+        result["marks"].extend(marks)
     # No completar huecos ni elegir una subsecuencia a posteriori.
     if not complete(result["marks"], goal):
         result["marks"] = []

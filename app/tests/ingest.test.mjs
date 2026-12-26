@@ -55,12 +55,15 @@ test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislami
   assert.deepEqual(board.checks[0].guide.marks,marks);
   assert.equal(board.reports.length,1);
   assert.equal(board.reports[0].origin,'hand');
+  assert.equal(board.totals[0].partial,true);
+  assert.equal(board.totals[0].disputed,false);
   assert.equal(board.reports[0].verified,false);
   assert.equal(board.reports[0].players[0].points,goal);
   await receive(sql,season,[{...photo,guide:null,hash:'e'.repeat(64)}]);
   const conflict=await teamBoard(sql,season,game.team);
   assert.ok(!conflict.checks[0].pencil);
   assert.equal(conflict.checks[0].conflict,'1');
+  assert.equal(conflict.totals[0].disputed,true);
   await sql`DELETE FROM sport.reports WHERE game_id=${game.id}`;
   assert.equal((await receive(sql,season,[data])).saved,1);
   assert.equal((await receive(sql,season,[data])).kept,1);

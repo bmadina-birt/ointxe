@@ -8,7 +8,18 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 El selector permite volver a la campaña en curso. El archivo reúne 516 partidos de 28 equipos. Hay 477 resultados publicados y uno reconstruido a partir de la clasificación, identificado en la ficha. Los otros 38 encuentros quedan sin marcador. Cuando difieren el tanteo del acta y el resultado oficial, se conserva cada uno para su uso deportivo.
 
-El acceso del club permite consultar 338 fichas de 20 equipos de 2025/26 y seguir la trayectoria de una misma persona por equipo y temporada. Cada deportista identificado tiene un UUID interno. Si solo se conoce el dorsal, la anotación se conserva sin atribuirla a nadie. El [modelo relacional](app/api/sport/README.md) explica cómo comprobar y deshacer asociaciones.
+El acceso del club permite seguir la trayectoria de una misma persona por equipo y temporada. Cada deportista identificado tiene un UUID interno. Si solo se conoce el dorsal, la anotación se conserva sin atribuirla a nadie. El [modelo relacional](app/api/sport/README.md) explica cómo comprobar y deshacer asociaciones.
+
+### Cómo interpretar las estadísticas privadas
+
+El 26 de diciembre de 2026 hay 351 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 13 tienen una lectura parcial del acta de papel y 121 están pendientes. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+
+- **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
+- **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.
+- **Manuscritas**. El lector comprueba los saltos de uno a tres puntos y el marcador final. Al transcribir un tanteo, `reviewed_lines` comprueba también los parciales disponibles, los dorsales de esa jornada y las identidades duplicadas. Las entradas en pista legibles permiten recuperar participaciones con cero puntos. Una ficha parcial puede carecer de tiros, faltas o quinteto.
+- **Máximos**. Se excluyen los dorsales sin identificar y las actas con discrepancias pendientes. Se conservan los empates del club y del equipo. Las marcas describen lo que consta en el archivo.
+
+`python -m agenda.archive_audit` prepara el inventario de Gisaski de 2024/25. Solo consulta calendarios y devuelve recuentos. La apertura del archivo requiere contrastar primero las competiciones y los duplicados con Basketbasko y FEB. El objetivo previo es superar el 95 % de cobertura de 2025/26.
 
 ## Portal de Ointxe
 

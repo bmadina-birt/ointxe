@@ -34,7 +34,11 @@ const mockFetch=async url=>{
       Object.assign(reports[0],{origin:'fvb',verified:false,
         source:'https://basketbasko.com/es/match/?matchcalluuid=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'});
     }
-    return Response.json({team,reports,totals:rows.concat(reports).map(({id})=>({id})),checks:[{id:games.at(-1).id,status:'photo',source:'https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/test.jpg'}]});
+    const stages=[{team,label:'JMA Ointxe',category:'Cadete',season:'2026/27',games:14,points:775,total:14,included:14,partial:0,high:80,day:'2026-10-12',opponent:'A'},
+      {team:'equipo-anterior',label:'Ointxe',category:'Cadete',season:'2025/26',games:19,points:126,total:31,included:29,partial:8,
+       cup:{games:3,points:10,total:5,included:4,partial:1}}];
+    const careers=data.teams[team].pilot?[{names:['probako jokalaria'],name:'Probako jokalaria',stages}]:[];
+    return Response.json({team,reports,careers,totals:rows.concat(reports).map(({id})=>({id})),checks:[{id:games.at(-1).id,status:'photo',source:'https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/test.jpg'}]});
   }
   if(['/temporada.json','/api/agenda'].includes(url))return Response.json(data);
   throw Error('URL inesperada');
@@ -49,6 +53,11 @@ assert.equal((html.match(/class="reportRow"/g)||[]).length,14);
 await click('player','probako jokalaria');
 const detail=querySelector('#detail');
 assert.ok(detail.open&&detail.innerHTML.includes('775 PTU'));
+assert.match(detail.innerHTML,/6,6 PTU\/J/);
+assert.match(detail.innerHTML,/Aktak 29\/31 · 8 partzial/);
+assert.match(detail.innerHTML,/Liga eta kopa/);
+assert.match(detail.innerHTML,/27,3 PTU\/J/);
+assert.match(detail.innerHTML,/Bilakaera/);
 assert.equal((detail.innerHTML.match(/class="statBar"/g)||[]).length,14);
 await click('edit',rows[0].id);
 assert.ok(detail.innerHTML.includes('Akta ·')&&detail.innerHTML.includes('Gorde'));

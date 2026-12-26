@@ -20,6 +20,7 @@ import {clubRequest} from './requests.mjs';
 import {aggregate,extended,displayStat,suggestions} from './advanced.mjs';
 import {reportData,sheetScore,sheetKey} from './api/report.mjs';
 import {coverage,rowsFor} from './sheets.mjs';
+import {mean,summarize,splitStage,breakdown,topGames} from './history.mjs';
 import {leagueFixtures,leagueDetail} from './demo/players.mjs';
 import {leagueTeam,leagueRows} from './lf2.mjs';
 import {clubOrigin} from './bridge.mjs';
@@ -392,11 +393,24 @@ function sheetSelector(){
     const row=counts.get(id);
     return `<option value="${esc(id)}" ${id===sheetChoice?'selected':''}>${esc(label(id))}${board?' · '+row.saved+'/'+row.games:''}</option>`;
   }).join('');
-  const totals=[...counts.values()].reduce((acc,r)=>[acc[0]+r.saved,acc[1]+r.games],[0,0]);
+  const totals=[...counts.values()].reduce((acc,r)=>[acc[0]+r.saved,acc[1]+r.games,acc[2]+r.partial],[0,0,0]);
+  const [saved,games,partial]=totals;
   return `<section class="panel sheetPicker">
     <div class="sheetTools"><label class="picker">${I(Users,18)}<select id="sheetTeam" aria-label="${t('Equipo de las actas','Akten taldea')}">${options}</select>${I(ChevronDown,17)}</label>
     ${iconBtn('reports',RefreshCw,t('Actualizar actas','Eguneratu aktak'),'square',loadingReports?'disabled':'')}</div>
-    <div class="clubSheets">${I(LockKeyhole,15)} ${t('Club','Kluba')} · ${teams.length} ${t('equipos','talde')}${board?' · '+totals.join('/')+' '+t('actas guardadas','akta gordeta'):''}</div>
+    <div class="clubSheets">${I(LockKeyhole,15)} ${t('Club','Kluba')} · ${teams.length} ${t('equipos','talde')}${board?' · '+saved+'/'+games+' '+t('actas con datos','akta datuekin'):''}</div>
+    ${board?`<details class="clubArchive">
+      <summary>${t('Anotación','Puntuak')} · ${saved-partial} ${t('completas','oso')} · ${partial} ${t('parciales','partzial')} · ${games-saved} ${t('pendientes','falta dira')}</summary>
+      <p>${t('Se cuentan los partidos con marcador de las competiciones con estadísticas individuales. Las actas parciales pueden omitir participaciones o tener puntos sin asignar.','Banakako estatistikak dituzten lehiaketetan emaitza duten partidak zenbatu dira. Akta partzialetan jokalari batzuen parte-hartzea edo puntuen egilea falta daiteke.')}</p>
+      ${board.peaks?.length?`<h3>${t('Máxima anotación individual registrada por temporada','Denboraldi bakoitzean jokalari batek partida batean sartutako puntu gehien')}</h3>
+        ${board.peaks.map(r=>`<a class="peak" href="${sportsUrl(r.season==='2025/26','estadisticas/actas/'+esc(r.team))}">
+          <strong>${r.points} ${statTitles().points}</strong><span>${esc(r.season)} · ${esc(r.name)}<small>${esc(title(r.label))} – ${esc(title(r.opponent))} · ${esc(fmt(r.day,{year:'numeric',month:'short',day:'numeric'}))}</small></span>${I(ChevronRight,16)}</a>`).join('')}`:''}
+      <h3>${t('Actas por equipo','Talde bakoitzaren aktak')} · ${esc(data.season)}</h3>
+      <div class="archiveTeams">${teams.map(id=>{
+        const {games,saved,partial}=counts.get(id);
+        return `<a href="#estadisticas/actas/${esc(id)}"><span>${esc(label(id))}</span>${actaMeter({total:games,included:saved,partial})}</a>`;
+      }).join('')}</div>
+    </details>`:''}
     </section>`;
 }
 
@@ -517,7 +531,7 @@ function rosterTable(included,extra) {
   const score=p=>p[sort]??p.known[sort]?.sum??-Infinity;
   const roster=playerStats(included);
   const sorted=(extra?extended(roster,included):roster).sort((a,b)=>score(b)-score(a));
-  const total=(p,k)=>extra?displayStat(p,k):k==='avg'?p.avg.toFixed(1).replace('.',','):p[k]??(p.known[k]?p.known[k].sum+'*':'–');
+  const total=(p,k)=>extra?displayStat(p,k):k==='avg'?mean({points:p.points,games:p.pj}):p[k]??(p.known[k]?p.known[k].sum+'*':'–');
   return `${!included.length?`<p>${t('Todavía no hay actas con datos para esta vista.','Oraindik ez dago daturik ikuspegi honetarako.')}</p>`:!sorted.length?'':`${extra?shortcuts():''}<div class="scroll"><table class="roster${extra?' febStats':''}"><thead><tr><th>${__OINTXE_DEMO__?t('Jugadora','Jokalaria'):t('Jugador/a','Jokalaria')}</th>${Object.entries(titles).map(([k,label])=>`<th scope="col" data-key="${k}" title="${labels[k]}" aria-sort="${sort===k?'descending':'none'}"><button data-a="sort" aria-label="${labels[k]}" data-id="${k}" class="${sort===k?'accent':''}">${label}${sort===k?' ↓':''}</button></th>`).join('')}</tr></thead>
   <tbody>${sorted.map(p=>`<tr><td><button class="textlink" data-a="player" data-id="${esc(norm(p.name))}">${esc(p.name)} ${I(ChevronRight,14)}</button></td>${Object.keys(titles).map(k=>`<td class="${sort===k?'accent':''}">${total(p,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}`;
 }
@@ -534,7 +548,7 @@ function playerBoard() {
   const rows=rowsFor(data,board),view=rosterView(board,rows,false),{valid}=view;
   const feb=boxSheets(valid),available=rows.some(r=>r.report?.players.some(p=>p.box));
   const extra=showFeb&&available, included=extra?feb:valid;
-  const partial=included.some(r=>r.origin==='hand');
+  const counts=breakdown(rows),partial=counts.partial>0;
   const images=included.filter(r=>['hand','fvb'].includes(r.origin)).length;
   const heading=t('Anotación individual','Jokalarien puntuak');
   return selector+`<div class="panel tableBox sheetRoster"><div class="tableHead">
@@ -544,8 +558,9 @@ function playerBoard() {
   ${images?`<span class="imageCount">${t('De imagen','Irudietatik')} · ${images}</span>`:''}</div>
   <p><span class="sheetCategory">${esc(cat(sheetChoice))}</span><b>${included.length} / ${extra?rows.filter(r=>r.g.stage.endsWith('-feb-lf2-b')).length:rows.length} ${t('partidos incluidos','partida kontuan hartuta')}.</b>
   ${images?t('Las lecturas de imagen cuadran con el marcador.','Emaitzarekin bat datozen irakurketak barne.'):''}
-  ${partial?t('En las actas de papel solo se suman los partidos de quienes figuran en el tanteo.','Papereko aktetan, tanteoan ageri diren jokalariei soilik gehitzen zaie partida.'):''}
+  ${partial?t('En las actas parciales contamos las participaciones registradas. Si faltan partidos sin anotar, la media puede salir más alta.','Akta partzialetan jasotako parte-hartzeak zenbatu ditugu. Punturik sartu gabeko partidak falta badira, batezbestekoa handiagoa izan daiteke.'):''}
   ${extra?febHelp():t('Pulsa un nombre para ver su trayectoria. Los tiros son aciertos. El asterisco indica un total parcial y el guion un dato desconocido.','Sakatu izena ibilbidea ikusteko. Saskiratzeak soilik. Izartxoa batuketa partziala da eta marra datu ezezaguna.')}</p>
+  ${extra?'':teamHistory(rows,included,counts)}
   ${archive?'':linkControl(view,t)}
   ${rosterTable(included,extra)}</div>
   ${extra?'':numberLines(included)}
@@ -1190,15 +1205,52 @@ boot().catch(err=>{
   console.error(err);
   main.innerHTML=`<div class="empty">${t('No se pudo abrir la agenda.','Ezin izan da agenda ireki.')}<a class="btn" href="/">${t('Reintentar','Saiatu berriro')}</a></div>`;
 });
+function actaMeter(r){
+  if(!r.total)return '';
+  const n=r.included-r.partial;
+  return `<span class="actaMeter">
+    <i aria-hidden="true"><i style="width:${100*n/r.total}%"></i><i style="width:${100*r.partial/r.total}%"></i></i>
+    <span>${t('Actas','Aktak')} ${r.included}/${r.total}${r.partial?' · '+r.partial+' '+t(r.partial===1?'parcial':'parciales','partzial'):''}</span>
+  </span>`;
+}
+function teamHistory(rows,sheets,counts){
+  const best=topGames(sheets),labels=statTitles();
+  const cups=rows.filter(r=>stage(r.g)?.kind==='cup');
+  const label=t('Actas del equipo','Taldearen aktak');
+  return `<details class="teamHistory">
+    <summary>${label} · ${counts.included-counts.partial} ${t('completas','oso')} · ${counts.partial} ${t('parciales','partzial')} · ${counts.total-counts.included} ${t('pendientes','falta dira')}</summary>
+    ${cups.length&&cups.length<rows.length?`<div>${t('Liga y fases','Liga eta faseak')} ${actaMeter(breakdown(rows.filter(r=>stage(r.g)?.kind!=='cup')))}</div>
+      <div>${t('Copa','Kopa')} ${actaMeter(breakdown(cups))}</div>`:actaMeter(counts)}
+    ${best.length?`<h3>${t('Máxima anotación registrada · equipo y temporada','Taldeko puntu gehien partida batean · denboraldia')}</h3>${best.map(r=>{
+      const g=rows.find(x=>x.g.id===r.id)?.g;
+      return g?`<button class="textlink" data-a="edit" data-id="${esc(g.id)}">${esc(r.name)} · ${r.points} ${labels.points} · ${simple(g.day)} · ${esc(title(g.homeId===sheetChoice?g.away:g.home))}</button>`:'';
+    }).join('')}`:''}
+  </details>`;
+}
 function trajectory(person){
   if(!person?.stages?.length)return '';
-  const total=person.stages.reduce((s,r)=>[s[0]+r.games,s[1]+r.points],[0,0]);
+  const rows=person.stages,labels=statTitles();
+  const {total,best,years}=summarize(rows);
+  const max=Math.max(1,...years.map(y=>y.points/y.games));
+  const stats=r=>`<span class="careerStats"><span>${r.games} ${labels.pj}</span><span>${r.games?r.points:'–'} ${labels.points}</span><strong>${mean(r)} ${labels.avg}</strong></span>`;
   return `<section class="trajectory">
-    <h3>${t('Trayectoria en Ointxe','Ointxen egindako ibilbidea')}</h3>
-    <p>${total[0]} ${t('partidos con datos','partida datuekin')} · ${total[1]} ${t('puntos','puntu')} · ${(total[1]/total[0]).toFixed(1).replace('.',',')} ${t('por partido','partidako')}</p>
-    ${person.stages.map(r=>`<a href="${sportsUrl(r.season==='2025/26','estadisticas/actas/'+esc(r.team))}">
-      <b>${esc(r.season)}</b><span>${esc(title(r.label))}<small>${esc(tr(r.category))}</small></span>
-      <strong>${r.games} ${statTitles().pj} · ${r.points} ${statTitles().points}</strong></a>`).join('')}
+    <div class="historyHead"><h3>${t('Trayectoria en Ointxe','Ointxen egindako ibilbidea')}</h3>${stats(total)}</div>
+    ${total.incomplete?`<p>${t('Datos parciales. La media incluye los partidos jugados que constan en las actas, también los de cero puntos.','Datu partzialak. Aktetan jokatutako partida gisa jasotakoak erabili dira batezbestekoan, baita punturik gabekoak ere.')}</p>`:''}
+    ${rows.map(r=>{
+      const split=splitStage(r);
+      return `<div class="careerRow"><a href="${sportsUrl(r.season==='2025/26','estadisticas/actas/'+esc(r.team))}">
+        <b>${esc(r.season)}</b><span class="careerTeam">${esc(title(r.label))}<small>${esc(tr(r.category))}</small></span>
+        ${actaMeter(r)}${stats(r)}</a>
+        ${split.length?`<details><summary>${t('Liga y copa','Liga eta kopa')}</summary>${split.map((s,i)=>`<div><span>${i?t('Copa','Kopa'):t('Liga y fases','Liga eta faseak')}</span>${actaMeter(s)}${stats(s)}</div>`).join('')}</details>`:''}
+      </div>`;
+    }).join('')}
+    ${best||years.length>1?`<details class="evolution"><summary>${t('Evolución y mejor partido','Bilakaera eta partidarik onena')}</summary>
+      ${years.length>1?`<h4>${t('Puntos por partido y temporada','Puntuak partidako eta denboraldiko')}</h4>${years.map(y=>`<div><b>${esc(y.season)}</b>
+        <span aria-hidden="true"><i style="width:${100*y.points/y.games/max}%"></i></span>
+        <strong>${mean(y)} ${labels.avg}${y.incomplete?'*':''}</strong><small>${y.games} ${labels.pj}</small></div>`).join('')}
+        ${total.incomplete?`<small>* ${t('Temporada con actas pendientes o parciales','Akta batzuk falta dira edo partzialak dira')}</small>`:''}`:''}
+      ${best?`<p><b>${t('Máximo registrado','Jasotako gehienekoa')} · ${best.high} ${labels.points}</b> · ${esc(title(best.label))} – ${esc(title(best.opponent))} · ${esc(fmt(best.day,{year:'numeric',month:'short',day:'numeric'}))}</p>`:''}
+    </details>`:''}
   </section>`;
 }
 function profile(id) {
@@ -1216,7 +1268,7 @@ function profile(id) {
   modal.innerHTML=`<div class="bar"><span class="tag">${__OINTXE_DEMO__?'FEB ·':I(LockKeyhole,15)} ${esc(label(sheetChoice))}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
     <h2>${esc(person?.name||p.name)}</h2>
     ${trajectory(person)}
-    <div class="summaryLine">${p.pj} ${statTitles().pj} <em>·</em> ${p.points} ${statTitles().points} <em>·</em> ${p.avg.toFixed(1).replace('.',',')} ${statTitles().avg} <em>·</em> ${t('Máximo','Gehienez')} ${p.max}</div>
+    <div class="summaryLine">${p.pj} ${statTitles().pj} <em>·</em> ${p.points} ${statTitles().points} <em>·</em> ${mean({points:p.points,games:p.pj})} ${statTitles().avg} <em>·</em> ${t('Máximo','Gehienez')} ${p.max}</div>
     <div class="statBars">${chart}</div>
     <p>${__OINTXE_DEMO__?t('Toca una barra para ver las estadísticas del partido.','Sakatu barra bat partidako estatistikak ikusteko.'):t('Toca una barra para abrir el acta. Los dorsales pueden cambiar de un partido a otro.','Sakatu barra bat akta irekitzeko. Dortsalak aldatu egin daitezke partiden artean.')}</p>
     ${febDetail(lines)}
