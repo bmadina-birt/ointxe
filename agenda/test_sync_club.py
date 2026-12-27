@@ -187,6 +187,29 @@ class NextSourcesTests(TestCase):
                 self.assertEqual(next(collect(Mock(), [game | {"last": previous}]))["status"], "missing")
             self.assertEqual(gisaski.call_count, 3)
 
+    def test_short_cache_for_verified_pending_gisaski_only(self):
+        from datetime import timedelta
+        from .sync_club import collect, fresh
+        now = datetime.now(timezone.utc)
+        checked = (now - timedelta(hours=15)).isoformat()
+        old = (now - timedelta(hours=17)).isoformat()
+        game = dict(id="gisaski-3", stage="gis-29-618-8-1", team="a", stamp="s",
+                    day=(now.date() - timedelta(days=40)).isoformat())
+        latest = dict(version=VERSION, checked=checked, status="missing", hash="")
+        with patch("agenda.sync_club.Gisaski") as remote:
+            for status in ("missing", "invalid", "format"):
+                last = latest | {"status": status, "hash": "" if status == "missing" else "a"*64}
+                self.assertEqual(list(collect(Mock(), [game | {"last": last}])), [None])
+                self.assertFalse(fresh(game | {"last": last | {"checked": old}}))
+                self.assertFalse(fresh(game | {"last": last | {"version": VERSION-1}}))
+                self.assertFalse(fresh(game | {"last": last, "stage": "gis-29-620-7-1"}))
+            remote.assert_not_called()
+        for status in ("invalid", "format", "unavailable"):
+            self.assertFalse(fresh(game | {"last": latest | {"status": status}}))
+        self.assertIsNone(inspect(None, game | {"last": latest}, ""))
+        result = inspect(None, game | {"last": latest | {"checked": old}}, "")
+        self.assertEqual(result["status"], "missing")
+
     def test_connection_budget_is_per_host_and_resets_after_success(self):
         from .sync_club import Reader, SourcePaused
         calls = []
