@@ -110,3 +110,32 @@ class HandTests(unittest.TestCase):
                 [game | {"side": "home"}, game | {"hash": "../otro"}, game], root, out
             )
             self.assertEqual((result["errores"], result["reutilizadas"]), (2, 1))
+
+    def test_compact_includes_third_column_without_a_draft(self):
+        from .hand_batch import batch
+
+        digest = hashlib.sha256(b"example").hexdigest()
+        item = {"hash": digest, "side": "away", "score": [10, 4]}
+        page = np.full((1280, 900), 255, "u1")
+        # Tercer bloque visitante y marca ajena en el lado local.
+        page[575:600, 580:587] = 0
+        page[415:440, 520:527] = 0
+        ys = np.arange(224, 1120, 32)
+        p = np.tile(310 + np.arange(11) * 20, (len(ys), 1))
+        view = (page, np.zeros_like(page), 310, ys, p, 1)
+        with (
+            TemporaryDirectory() as work,
+            patch(
+                "agenda.hand_batch.hand.analyze", return_value=(None, view)
+            ) as analyze,
+            patch("agenda.importers.lineup_ocr.roster_grid", return_value=None),
+        ):
+            root = Path(work)
+            (root / digest).write_bytes(b"example")
+            stats = batch([item, item], root, root, "compact")
+            self.assertEqual((stats["laminas"], stats["reutilizadas"]), (1, 1))
+            analyze.assert_called_once_with(b"example", item, review="grid")
+            out = cv2.imread(str(next(root.glob("*.png"))), 0)
+            self.assertEqual(out.shape, (900, 218))
+            self.assertLess(out[380:420, 116:172].min(), 100)
+            self.assertEqual(out[233:280, 116:172].min(), 255)

@@ -1,7 +1,9 @@
 -- Salida privada para python -m agenda.lineup_batch. Ejecutar con psql -XAt.
 -- Solo se exportan los equipos con actas pendientes de identificación.
 WITH sheets AS (
-  SELECT r.club_id, r.season, r.team_id, r.game_id, r.hash, r.revision, t.at_home
+  SELECT r.club_id, r.season, r.team_id, r.game_id, r.hash, r.revision,
+         CASE WHEN q.guide->'reversedTeams' = 'true'::jsonb
+              THEN NOT t.at_home ELSE t.at_home END AS at_home
   FROM sport.reports r
   JOIN sport.team_games t USING (club_id, season, team_id, game_id)
   JOIN sport.sheet_checks q USING (club_id, season, team_id, game_id)
