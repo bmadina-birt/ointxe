@@ -12,7 +12,7 @@ El acceso del club permite seguir la trayectoria de una misma persona por equipo
 
 ### Cómo interpretar las estadísticas privadas
 
-El 26 de diciembre de 2026 hay 354 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 16 tienen una lectura parcial del acta de papel y 118 están pendientes. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+El 27 de diciembre de 2026 hay 362 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 24 tienen una lectura parcial del acta de papel y 110 están pendientes. De las pendientes, 95 tienen imagen y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
 
 - **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
 - **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.
@@ -317,13 +317,28 @@ Neon valida los datos, guarda solo las líneas de Ointxe y protege las transcrip
 
 ### Actas en papel
 
-El lector v5 localiza los bloques de tanteo y sigue la inclinación de las columnas del lado de Ointxe. Para clasificar cifras utiliza k vecinos próximos con la [muestra de dígitos de OpenCV](https://github.com/opencv/opencv/blob/4.12.0/samples/data/digits.png), descargada una vez por ejecución y comprobada por SHA-256. Si falta la muestra se mantiene la ayuda visual. Las actas nunca se utilizan para entrenar el clasificador. Las fotos y la primera página de los PDF escaneados se procesan en memoria.
+El lector v6 de Gisaski sigue la inclinación de las columnas, busca el sombreado de los minutos y separa el tanteo del lado de Ointxe en pares de casillas. Admite fotos horizontales y la primera página de un PDF escaneado. La red local de 242 kB analiza cada lote de casillas en CPU con OpenCV. Prueba las dos ordenaciones de dorsal y tanteo y trata los guiones y los tiros libres agrupados. Los acumulados de tres dígitos, los ceros iniciales y los cambios de plantilla requieren especial atención.
 
-- Solo se incorpora una secuencia completa de dorsal y tanteo acumulado. Cada incremento debe ser de uno, dos o tres puntos y el último debe coincidir con el marcador del acta. La coincidencia del total no demuestra que los dorsales sean correctos.
-- En **Jugadores y actas** se distingue **En papel** de **Sin tanteo leído**. El visor amplía las columnas de fotos compatibles directamente desde la federación al solicitarlo. Si el encuadre falla o el documento es un PDF, usa el original. Para anotar, pulsa el valor de cada canasta tras escribir el dorsal o introduce parejas como `7/2 4/5`. **Pasar a la tabla** calcula los aciertos. La secuencia de edición es temporal y se guarda únicamente la ficha al pulsar **Guardar**.
-- Las propuestas de lectura visual se conservan en la comprobación privada del documento, separadas de las fichas. Para reutilizarlas deben coincidir archivo, enlace y contexto del partido. Un cambio posterior en una ficha guardada requiere cotejo. El plan de GitHub no recibe propuestas, recortes ni nombres.
-- Las hojas de papel que solo identifican a quienes anotaron aportan los puntos y aciertos conocidos. Las ausencias del tanteo no permiten deducir participación, titularidad ni faltas. No se asignan partidos de cero puntos por defecto. Las medias individuales se calculan sobre los partidos con participación identificada.
-- La primera carga utiliza las secuencias ya leídas y contrasta la plantilla de cada partido con las grafías conocidas de ese equipo. El dorsal aislado no es una identidad. Si el lector posterior solo reconoce los números, añade la anotación por partido y dorsal. Si la foto cambia, se retira la secuencia anterior. Una corrección guardada prevalece sobre la lectura original.
+El flujo habitual procesa originales en memoria. Guarda la guía numérica en Neon y reutiliza la lectura si coinciden documento, contexto y versión. No envía las imágenes a un servicio de IA. La comprobación de la huella SHA-256 del modelo forma parte de las pruebas del lector.
+
+- **Borrador interno**. `guide.draft` contiene bloque, altura, dorsal y acumulado candidatos y dos intensidades de la red, entre 0 y 1000. Un hueco puede tener valor `null`. Las intensidades sirven para ordenar el cotejo y carecen de calibración probabilística. El servidor elimina el borrador de la respuesta al navegador. La v6 ignora cualquier `marks` recibido, aunque la suma cuadre.
+- **Ficha parcial**. Una transcripción contrastada conserva su secuencia en `pencil`. `reviewed_lines` exige incrementos de 1 a 3, total exacto, concordancia con los cierres disponibles y dorsales de esa jornada. La identidad exige evidencia independiente. Una fila `#7` solo aporta datos de ese partido y se excluye de las trayectorias personales. Las fichas existentes y las correcciones manuales tienen prioridad.
+- **Visor**. En **Jugadores y actas** se distingue **En papel** de **Sin tanteo leído**. El visor amplía las columnas de fotos compatibles directamente desde la federación al solicitarlo. La edición permite introducir parejas como `7/2 4/5`. **Pasar a la tabla** calcula los aciertos. La secuencia de edición es temporal y se guarda únicamente la ficha al pulsar **Guardar**.
+
+#### Cotejo de un archivo histórico
+
+En una carpeta privada fuera del repositorio, `originales/` contiene ficheros locales nombrados por su SHA-256 hexadecimal, sin extensión. La entrada estándar es una lista JSON de objetos con `hash`, `side` (`home` o `away`), `score` (dos enteros en orden local y visitante, usando el tanteo del acta) y la marca del partido `stamp` cuando exista. El comando solo imprime recuentos. La caché incluye también lado, tanteo, versión del lector y del modelo. Los originales corruptos se contabilizan aparte.
+
+```sh
+python -m agenda.hand_batch /ruta/privada/originales /ruta/privada/cache < /ruta/privada/lote.json
+python -m agenda.hand_batch /ruta/privada/originales /ruta/privada/cache --laminas doubts --limite 8 < /ruta/privada/lote.json
+```
+
+El límite prioriza las secuencias que llegan al total y tienen más lecturas claras. La primera generación de láminas abre solo los originales seleccionados si ya hay caché. `doubts` recorta las dudas detectadas, `all` incluye también filas que el lector pudo omitir. Hay que contrastar la secuencia completa con el acta antes de incorporarla. Los recortes pueden incluir texto contiguo si se desplaza la cuadrícula. Mantén todo el directorio en privado y elimina los temporales al acabar. Las láminas son opcionales y no se generan en GitHub Actions.
+
+**Prueba del 27 de diciembre de 2026**. Sobre 38 secuencias usadas para ajustar la lectura, se propusieron 715 parejas de las que 501 coincidieron en dorsal y tanteo con las 1.015 anotaciones de referencia. De las 130 con ambas intensidades de al menos 980, coincidieron 120. Solo una secuencia coincidió de principio a fin. En otras 20 actas con totales por dorsal, ninguna quedó íntegramente reconstruida de forma automática. Por eso las propuestas no modifican las medias. Con los 103 originales del archivo disponibles localmente, la primera pasada produjo 102 borradores en 20,2 s y la segunda reutilizó los 103 resultados en 0,5 s. Son tiempos de esta prueba, sin red.
+
+**Modelo**. Para reproducir el entrenamiento local, descarga únicamente [las imágenes de entrenamiento MNIST](https://ossci-datasets.s3.amazonaws.com/mnist/train-images-idx3-ubyte.gz), [sus etiquetas](https://ossci-datasets.s3.amazonaws.com/mnist/train-labels-idx1-ubyte.gz) y [digits.png de OpenCV 4.12](https://github.com/opencv/opencv/blob/4.12.0/samples/data/digits.png). `tools/train_digits.py` valida sus huellas, genera cuadrículas y trazos sintéticos y exporta `digits.onnx` al directorio de trabajo. Se usaron PyTorch 2.8, ONNX 1.17 y OpenCV 4.12. Las actas del club se usan exclusivamente para evaluación y cotejo. El entrenamiento es independiente del flujo del club. Tras reentrenar, vuelve a medir, actualiza la huella en `digits.py` e incrementa `HAND_VERSION` si se sustituye el modelo.
 
 ### Conexión de las actas
 

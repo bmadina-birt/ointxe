@@ -46,6 +46,17 @@ test('PostgreSQL efímero: repetición, rectificación, bloqueo manual y aislami
   const goal=game.score[game.side==='home'?0:1];
   const marks=Array.from({length:goal},(_,i)=>['9',i+1]);
   const photo={...data,status:'photo',source:sourcePhoto,version:5,guide:{marks}};
+  const draft={reverse:false,rows:[[0,240,'7',2,990,992]]};
+  const proposed={...photo,version:6,guide:{draft,marks}};
+  assert.equal((await receive(sql,season,[proposed])).pending,1);
+  assert.equal((await receive(sql,season,[{...proposed,unchanged:true}])).kept,1);
+  const queued=await teamBoard(sql,season,game.team);
+  assert.equal(queued.reports.length,0);
+  assert.equal(queued.totals.length,0);
+  assert.equal(queued.checks[0].guide.draft,undefined);
+  const [stored]=await sql`SELECT guide FROM sport.sheet_checks`;
+  assert.deepEqual(stored.guide.draft,draft);
+  assert.deepEqual(stored.guide.marks,[]);
   assert.equal((await receive(sql,season,[photo])).saved,1);
   assert.equal((await receive(sql,season,[photo])).kept,1);
   await sql`UPDATE sport.sheet_checks SET pencil=${sql.json(marks)}`;

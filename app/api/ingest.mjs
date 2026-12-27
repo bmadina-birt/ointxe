@@ -11,6 +11,31 @@ const basque=/^https:\/\/basketbasko\.com\/es\/match\/\?matchcalluuid=[a-f0-9-]{
 const statuses=['pdf','feb','fvb','ocr','photo','scan','missing','date','teams','score','format','unavailable','invalid'];
 const brief=s=>typeof s==='string' && /^[\x20-\x7e]{1,180}$/.test(s)?s:'';
 
+// Las hipótesis de la red son material de cotejo privado, incluso si suman el marcador.
+// Una fila guarda bloque, altura, dorsal, acumulado y las dos intensidades de la red.
+export function draftGuide(input,goal,photo){
+  const bands=cleanGuide({bands:input?.bands},goal,photo)?.bands||[];
+  const result=bands.length?{bands,marks:[]}:null;
+  const draft=input?.draft;
+  if(!Number.isInteger(goal)||goal<1||goal>160||typeof draft?.reverse!=='boolean'||
+    !Array.isArray(draft.rows)||!draft.rows.length||draft.rows.length>goal)return result;
+  let previous=-1,score=0;
+  const rows=[];
+  for(const row of draft.rows){
+    if(!Array.isArray(row)||row.length!==6)return result;
+    const [block,y,shirt,total,a,b]=row;
+    if(!Number.isInteger(block)||block<0||block>2||!Number.isInteger(y)||y<165||y>1130||
+      block*1280+y<=previous||!(shirt===null||typeof shirt==='string'&&/^\d{1,2}$/.test(shirt))||
+      !(total===null||Number.isInteger(total)&&total>score&&total<=Math.min(goal,99))||
+      (shirt===null&&total===null)||![a,b].every(n=>Number.isInteger(n)&&n>=0&&n<=1000))return result;
+    previous=block*1280+y;
+    if(total!==null)score=total;
+    rows.push([block,y,shirt,total,a,b]);
+  }
+  return {bands,marks:[],draft:{reverse:draft.reverse,rows}};
+}
+
+
 export function plan(calendar,checks){
   const previous=new Map(checks.map(r=>[r.id,r]));
   return calendar.games.filter(g=>g.score).flatMap(g=>sheetTeams(g,calendar).map(team=>{
@@ -19,7 +44,10 @@ export function plan(calendar,checks){
     const c=previous.get(sheetKey(g,team)), state=c?.meta, stamp=key(g);
     // El lector solo recibe el calendario, huellas y validadores, nunca las fichas privadas.
     const last=state?.stamp===stamp?{status:state.status,hash:state.hash,link:sha(state.source),
-      etag:state.etag,modified:state.modified,version:state.version,checked:c.checked}:null;
+      etag:state.etag,modified:state.modified,
+      // Una transcripción contrastada conserva su vigencia mientras coincidan foto y partido.
+      version:state.version===5&&paper(state)&&(state.pencil?.length||state.guide?.marks?.length)?6:state.version,
+      checked:c.checked}:null;
     const category=calendar.teams[team].category;
     const youth=/^mini/i.test(category)?6:/^infantil/i.test(category)?4:null;
     return {id,team,stage,day,home,away,score,youth,side:g.homeId===team?'home':'away',stamp,last};
@@ -41,6 +69,11 @@ export function inspect(item,calendar) {
   const meta={stamp:item.stamp,status,source,hash:hash||'',etag:brief(item.etag),
     modified:brief(item.modified),version};
   if(item.unchanged===true)return {meta,unchanged:true};
+  if(version===6&&hash&&paper(meta)){
+    const guide=draftGuide(item.guide,sheetScore(g)[g.homeId===team?0:1],status==='photo');
+    if(guide)meta.guide=guide;
+    return {meta};
+  }
   if(version===5&&hash&&paper(meta)){
     const guide=cleanGuide(item.guide,sheetScore(g)[g.homeId===team?0:1],status==='photo');
     if(guide)meta.guide=guide;
@@ -143,7 +176,7 @@ export async function teamBoard(sql,calendar,team){
   const y=calendar.season;
   const reports=await sql`SELECT report_key AS id,revision,data FROM sport.report_feed
     WHERE club_id=${club} AND season=${y} AND team_id=${team} AND report_key IN ${sql(ids)}`;
-  const checks=await sql`SELECT report_key AS id,source,status,conflict::text,stamp,guide,pencil,checked_at AS checked
+  const checks=await sql`SELECT report_key AS id,source,status,conflict::text,stamp,guide - 'draft' AS guide,pencil,checked_at AS checked
     FROM sport.sheet_checks JOIN sport.team_games USING(club_id,season,game_id,team_id)
     WHERE club_id=${club} AND season=${y} AND team_id=${team} AND report_key IN ${sql(ids)}`;
   const totals=await sql`SELECT t.report_key AS id,r.verified::text AS reviewed,
