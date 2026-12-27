@@ -51,7 +51,7 @@ class SyncTests(TestCase):
         with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, content=raw))) as client:
             result = inspect(client, self.game | {"last": last}, url)
         self.assertEqual(result["status"], "photo")
-        self.assertEqual(result["version"], 5)
+        self.assertEqual(result["version"], 6)
         self.assertEqual(result["hash"], hashlib.sha256(raw).hexdigest())
         self.assertNotIn("players", result)
         self.assertNotIn("guide", result)

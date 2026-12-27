@@ -18,7 +18,7 @@ from .importers import basque, boxscore
 SERVICE = "https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/sheets/"
 SOURCE = re.compile(r"https://www\.afedegi\.com/baloncesto/uploads/actas/baloncesto/[\w./%-]+\.(pdf|jpg|jpeg|png)", re.I | re.ASCII)
 VERSION = 3
-HAND_VERSION = 5
+HAND_VERSION = 6
 
 # Solo en estos encuentros cotejados con el calendario. Los nombres alternativos
 # corresponden al rival, no cambian la identidad de un equipo de Ointxe.
@@ -119,7 +119,7 @@ def interpret(game, result):
 
 
 def manuscript(doc, game, raw, status):
-    # La API comprueba las parejas de dorsal y tanteo antes de incluir la ficha.
+    # La API conserva el borrador de la v6 separado de cualquier ficha.
     result = doc | {"status": status, "version": HAND_VERSION}
     try:
         from .importers.hand import extract
@@ -159,7 +159,7 @@ def inspect(client, game, url):
         time.sleep(0.35)
         with client.stream("GET", url, headers=headers, follow_redirects=False) as response:
             if response.status_code == 304 and headers:
-                return doc | {k: last[k] for k in ("hash", "etag", "modified", "status")} | {"unchanged": True}
+                return doc | {k: last[k] for k in ("hash", "etag", "modified", "status", "version")} | {"unchanged": True}
             response.raise_for_status()
             raw = bytearray()
             for chunk in response.iter_bytes():
@@ -171,7 +171,7 @@ def inspect(client, game, url):
             return doc
         doc["hash"] = hashlib.sha256(raw).hexdigest()
         if same and last["hash"] == doc["hash"] and last["status"] != "unavailable":
-            return doc | {"status": last["status"], "unchanged": True}
+            return doc | {"status": last["status"], "version": last["version"], "unchanged": True}
         if photo:
             return manuscript(doc, game, raw, "photo")
         return doc | interpret(game, parse(bytes(raw), allow_unknown_starters=True, team_side=game['side'],

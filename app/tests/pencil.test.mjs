@@ -77,3 +77,32 @@ test('El editor añade y deshace tiros, rechaza excesos y conserva las ediciones
   nodes['#calculate'].onclick();
   assert.match(nodes['#running'].textContent,/conservar/);
 });
+
+test('Una propuesta v6, incluso exacta, nunca se convierte en una ficha ni en una secuencia aceptada',()=>{
+  const sample=plan(season,[]).find(g=>g.stage.startsWith('gis-29-618-')&&g.score.every(v=>v>4&&v<100));
+  const points=sample.score[sample.side==='home'?0:1];
+  const rows=Array.from({length:points},(_,i)=>[0,190+i*3,'00',i+1,997,1000]);
+  const draft={reverse:false,rows};
+  const v6={...item,...sample,version:6,guide:{bands,marks:rows.map(r=>r.slice(2,4)),draft:{...draft,name:'ignorar'}}};
+  const result=inspect(v6,season);
+  assert.equal(result.report,undefined);
+  assert.deepEqual(result.meta.guide,{bands,marks:[],draft});
+  const entry=rowsFor(season,{team:sample.team,checks:[{id:sample.id,...result.meta}],reports:[]}).find(x=>x.g.id===sample.id);
+  assert.equal(selectedReports([entry],false).length,0);
+  const last=plan(season,[{id:sample.id,meta:result.meta}]).find(x=>x.id===sample.id).last;
+  assert.equal(last.version,6);
+  assert.ok(!('guide' in last||'draft' in last));
+  for(const bad of [
+    [[0,250,'nombre',2,990,995]],[[0,250,'7',points+1,993,994]],[[0,250,'7',1,995,1001]],
+    [[0,250,'7',1,995,900],[0,255,'7',1,997,950]],[[2,249,'7',1,990,999],[1,300,'7',2,900,900]],
+    [[0,249,null,null,0,0]],[[1,251,'7',1,999,999,'texto']]
+  ]){
+    const invalid=inspect({...v6,guide:{bands,marks,draft:{...draft,rows:bad}}},season);
+    assert.deepEqual(invalid.meta.guide,{bands,marks:[]});
+    assert.equal(invalid.report,undefined);
+  }
+  const scan=inspect({...v6,status:'scan',source:source.replace('.jpg','.pdf'),
+    guide:{bands,draft:{reverse:true,rows:[[0,220,null,1,1,990]]}}},season);
+  assert.deepEqual(scan.meta.guide.bands,[]);
+  assert.equal(scan.meta.guide.draft.rows[0][2],null);
+});
