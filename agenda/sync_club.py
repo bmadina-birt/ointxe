@@ -135,7 +135,7 @@ def manuscript(doc, game, raw, status):
 def inspect(client, game, url):
     last = game["last"]
     if not url:
-        return None if last and last["status"] == "missing" else base(game, status="missing")
+        return None if last and last["status"] == "missing" and fresh(game) else base(game, status="missing")
     if not SOURCE.fullmatch(url) or ".." in url or re.search("%2[ef]", url, re.I):
         return base(game)
     # La v3 conserva las lecturas anteriores de las categorías de cuatro cuartos.
@@ -187,9 +187,22 @@ def inspect(client, game, url):
 def fresh(game):
     """El plan ya descarta la marca si cambia fecha, grupo, equipos o tanteo."""
     last = game.get("last")
-    if not last or last["status"] not in ("pdf", "photo", "scan", "fvb", "feb"):
+    if not last:
         return False
-    expected = 4 if game.get("stage", "").startswith("gis-29-620-") else VERSION
+    stage = game.get("stage", "")
+    # La ausencia confirmada de enlace y los rechazos con documento válido
+    # caducan pronto. Un fallo de transporte nunca acredita una comprobación.
+    pending = last["status"] in ("missing", "format", "invalid")
+    if pending:
+        if not stage.startswith("gis-") or stage.startswith("gis-29-620-") or last.get("version") != VERSION:
+            return False
+        if last["status"] != "missing" and not re.fullmatch(r"[a-f0-9]{64}", last.get("hash") or ""):
+            return False
+        if not last.get("checked"):
+            return False
+    elif last["status"] not in ("pdf", "photo", "scan", "fvb", "feb"):
+        return False
+    expected = 4 if stage.startswith("gis-29-620-") else VERSION
     if expected != 4 and last["status"] in ("photo", "scan"):
         expected = HAND_VERSION
     compatible = expected == 3 and last["version"] in (1, 2) and not game.get("youth")
@@ -198,7 +211,7 @@ def fresh(game):
     now = datetime.now(timezone.utc)
     age = (now - datetime.fromisoformat(last["checked"])).total_seconds()
     days = (now.date() - datetime.fromisoformat(game["day"]).date()).days
-    return 0 <= age < (16 * 3600 if days <= 10 else 7 * 86400)
+    return 0 <= age < (16 * 3600 if pending or days <= 10 else 7 * 86400)
 
 
 def recent(game, url, version=VERSION):
