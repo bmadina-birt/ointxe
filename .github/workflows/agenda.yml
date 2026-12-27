@@ -96,7 +96,7 @@ jobs:
           fi
           python -B -c "from agenda.importers import printed, hand"
           # Validar modelo incluido y contrato de borradores sin bajar material de entrenamiento.
-          python -B -m unittest agenda.test_hand
+          python -B -m unittest agenda.test_hand agenda.test_lineup
       - name: Comprobar actas y enviar solo al servicio privado
         run: |
           ulimit -c 0
