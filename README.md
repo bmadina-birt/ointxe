@@ -12,7 +12,7 @@ El acceso del club permite seguir la trayectoria de una misma persona por equipo
 
 ### Cómo interpretar las estadísticas privadas
 
-El 27 de diciembre de 2026 hay 362 fichas de 2025/26 con datos de anotación. De los 472 partidos con marcador que admiten estadísticas individuales, 338 tienen anotación completa, 24 tienen una lectura parcial del acta de papel y 110 están pendientes. De las pendientes, 95 tienen imagen y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+A 27 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas) incluyen 407 de los 472 partidos con marcador que admiten estadísticas individuales (86,2 %). Hay 338 fichas completas y 69 parciales. De los 65 partidos pendientes, 48 tienen foto, 2 tienen un escaneo y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
 
 - **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
 - **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.
@@ -360,6 +360,38 @@ python -m agenda.lineup_batch "$priv/originales" "$priv/propuestas" "$priv/model
 4. Contrasta las propuestas con el original antes de aceptarlas. Los cambios de dorsal y las abreviaturas dudosas requieren cotejo adicional. Una coincidencia de dorsal aislada nunca se convierte en asignación. Para decisiones ya confirmadas, `tools/confirm_lineups.sql` recibe desde la entrada estándar un CSV privado con cabecera `season,team_id,game_id,revision,hash,jersey,line,points,person,digest`. `line` es la línea de `sport.player_game_stats` y puede diferir de la fila física. `person` es el UUID existente y `digest` es el SHA-256 hexadecimal de la clave principal `name_key` en UTF-8. La transacción comprueba original, revisión, fila, plantilla y conflictos antes de completar exclusivamente identidades pendientes. Incrementa la revisión una vez por ficha y protege la edición sin marcar el acta como verificada. Si falta una coincidencia, se cancela todo el lote. Elimina los temporales al terminar.
 
 **Medición inicial del 27 de diciembre de 2026**. Se incluyeron las 62 fichas de papel de ambas temporadas para medir el lector, también las ya identificadas. Sobre 365 filas conocidas, ocultando la solución de cada partido, hubo 41 propuestas correctas desde la imagen y 119 con los dorsales cotejados, sin discrepancias entre las propuestas y la referencia. Son dos mediciones del mismo archivo de ajuste. Las demás filas quedaron sin propuesta. El primer recorrido automático tardó 63 s en CPU y la repetición con caché 1 s. De las 108 filas pendientes se confirmaron 40 mediante 12 propuestas directas, 10 adicionales con dorsal cotejado y 18 comprobaciones adicionales del original. Se atribuyeron 241 puntos que ya figuraban en los tanteos. La cobertura de partidos sigue siendo la misma.
+
+#### Incorporación de actas de papel de 2025/26
+
+Para revisar la hoja entera con menos recortes, utiliza `--laminas compact`. La lámina de 218 × 900 píxeles muestra las tres columnas de tanteo del lado elegido y la columna de dorsales con margen para la última fila. Un signo de interrogación indica que falta localizar la plantilla. La tercera columna se prolonga desde la cuadrícula de las dos primeras. Ante un desplazamiento, comprueba el original. El modo compacto funciona incluso si el lector localiza la cuadrícula pero no propone ninguna canasta.
+
+```sh
+umask 077
+priv=/ruta/privada
+python -m agenda.hand_batch "$priv/originales" "$priv/cache" --laminas compact < "$priv/lote.json"
+```
+
+El manifiesto de importación es una lista JSON privada de fichas cotejadas. Cada ficha incluye los siguientes campos.
+
+| Campo | Contenido |
+| --- | --- |
+| `game` | `id`, `team`, `season` (`2025/26`), `hash`, `side` y `score` según el calendario oficial. |
+| `marks` | Pares de dorsal en texto y acumulado entero, en el orden de anotación. |
+| `checkpoints` | Acumulados de cierre legibles, en orden. Admite una lista vacía. |
+| `roster` | Pares de dorsal leído en la plantilla del partido y UUID corroborado o `null`. Conserva `0` y `00` como dorsales distintos. |
+| `reviewed` | `true` una vez contrastada la transcripción. La ficha sigue siendo parcial. |
+| `reversedScore` | Solo si la cabecera confirma que A y B están intercambiados respecto al calendario. Incluye los dos tanteos en el orden del papel para recalcular los recortes y el lado de la plantilla. |
+
+Genera un fichero nuevo a partir de los originales y del manifiesto. Ensaya primero en una copia de Neon, con los UUID de esa base. Repite la preparación con los UUID de destino antes de importar en producción. La conexión de PostgreSQL se configura fuera del repositorio.
+
+```sh
+python -m agenda.paper_batch "$priv/originales" "$priv/listo.json" < "$priv/cotejadas.json" &&
+  psql -X -f tools/import_paper.sql < "$priv/listo.json"
+```
+
+La importación conserva la secuencia en `pencil`. PostgreSQL bloquea los partidos seleccionados y vuelve a comprobar huellas, marcador, lado, incrementos, cierres y plantilla. Obtiene las grafías de fichas digitales del equipo y comprueba los UUID resultantes. Ante una discrepancia o una ficha ya existente se cancela todo el lote. Se mantienen los resultados oficiales y se omiten los ceros sin evidencia de participación. Los puntos sin identidad quedan en la ficha del partido. Elimina las imágenes, los manifiestos y la caché privada al terminar.
+
+**Cotejo del 27 de diciembre de 2026**. Las 95 imágenes pendientes dieron 95 láminas en 26,45 s con los originales locales. La repetición con caché tardó 0,01 s. Estos tiempos solo cubren el lector numérico y la generación de láminas. Se incorporaron 45 actas parciales de 13 equipos con 1.261 anotaciones y 2.279 puntos. De ellos, 1.682 se atribuyeron a 97 perfiles existentes y 597 se conservaron por dorsal. En las 45 transcripciones seleccionadas, con el lado del acta corregido cuando procedía, el borrador acertó 630 de las 917 parejas de dorsal y tanteo que propuso. Ninguna secuencia coincidió de principio a fin. Esta muestra sirve para mejorar el lector y no mide la precisión sobre las hojas pendientes.
 
 ### Conexión de las actas
 

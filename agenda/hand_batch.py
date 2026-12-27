@@ -108,6 +108,54 @@ def proof(guide, view, *, all_rows=False):
     return cv.imencode(".png", tile)[1].tobytes()
 
 
+def compact(view):
+    """Tres columnas físicas completas, incluso donde el OCR no vio anotaciones."""
+    from .importers.lineup_ocr import LAYOUTS, roster_grid
+
+    if view is None:
+        return None
+    image, mask, x, ys, p, side = view
+    light = cv.GaussianBlur(image, (39, 39), 7).astype("f")
+    gray = np.uint8(255 - np.clip((light - image) * 2.5, 0, 255))
+    yy = np.linspace(128, 1170, 900, dtype="f")[:, None]
+    parts = []
+
+    def edge(k):
+        # La plantilla ancla dos bloques. El tercero prolonga el mismo paso.
+        pos = p[:, k] if k <= 10 else p[:, 10] + (k - 10) * (p[:, 10] - p[:, 0]) / 10
+        return digits.track(ys, pos, yy)
+
+    for offset in (0, 5, 10):
+        start = offset + 3 * side
+        left, right = edge(start), edge(start + 2)
+        xx = left - 1 + (right - left + 2) * np.linspace(0, 1, 56, dtype="f")
+        parts.append(
+            cv.remap(
+                gray, xx, np.broadcast_to(yy, xx.shape), cv.INTER_CUBIC, borderValue=255
+            )
+        )
+        parts.append(np.full((len(yy), 2), 190, "u1"))
+
+    # Mostrar la columna de dorsales sin leer nombres ni recortar por número
+    # de jugadores detectados. Algunos impresos tienen una fila extra.
+    strip = np.full((len(yy), 44), 255, "u1")
+    grid = roster_grid(mask, x, ys, p, ("home", "away")[side])
+    if grid is not None:
+        m, fit, _ = grid
+        _, layout, top, step, offset, scale, slope = fit
+        w = m.shape[1] - 16
+        l, r = (w + offset - scale * k for k in LAYOUTS[layout][1][2:])
+        xx = np.linspace(l - 2, r + 2, strip.shape[1], dtype="f")[None, :]
+        rows = np.linspace(top - step, top + 13 * step, 392, dtype="f")[:, None]
+        rows = rows + (xx + 146 - w) * slope
+        strip[: len(rows)] = 255 - cv.remap(
+            np.uint8(m * 80), np.broadcast_to(xx, rows.shape), rows, cv.INTER_LINEAR
+        )
+    else:
+        cv.putText(strip, "?", (12, 24), cv.FONT_HERSHEY_SIMPLEX, 0.7, 80)
+    return cv.imencode(".png", np.hstack([*parts, strip]))[1].tobytes()
+
+
 def batch(items, source, dest, mode="none"):
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
     stats = Counter()
@@ -120,7 +168,7 @@ def batch(items, source, dest, mode="none"):
             row = json.loads(saved.read_bytes()) if saved.is_file() else None
             if row and (
                 mode == "none"
-                or not row.get("draft")
+                or (mode != "compact" and not row.get("draft"))
                 or tile.is_file()
                 or mode in row.get("empty", [])
             ):
@@ -136,10 +184,15 @@ def batch(items, source, dest, mode="none"):
                 raw = path.read_bytes()
                 if hashlib.sha256(raw).hexdigest() != item["hash"]:
                     raise ValueError("Huella")
-                row, view = hand.analyze(raw, item, review=mode != "none")
+                review = "grid" if mode == "compact" else mode != "none"
+                row, view = hand.analyze(raw, item, review=review)
                 row = row or {}
-                if mode != "none" and row.get("draft"):
-                    image = proof(row, view, all_rows=mode == "all")
+                if mode == "compact" or (mode != "none" and row.get("draft")):
+                    image = (
+                        compact(view)
+                        if mode == "compact"
+                        else proof(row, view, all_rows=mode == "all")
+                    )
                     if image is None:
                         row["empty"] = [mode]
                     else:
@@ -200,7 +253,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("originales", type=Path)
     parser.add_argument("salida", type=Path)
-    parser.add_argument("--laminas", choices=["none", "doubts", "all"], default="none")
+    parser.add_argument(
+        "--laminas", choices=["none", "doubts", "all", "compact"], default="none"
+    )
     parser.add_argument(
         "--limite", type=int, help="Priorizar hasta N actas para las láminas"
     )

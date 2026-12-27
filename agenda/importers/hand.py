@@ -231,7 +231,7 @@ def page(raw):
 
 
 def analyze(raw, game, *, review=False):
-    """Devuelve la guía numérica y, solo para cotejo local, sus casillas en memoria."""
+    """Guía numérica y vista local opcional (True para celdas, 'grid' para geometría)."""
     side = {"home": 0, "away": 1}[game["side"]]
     goal = game["score"][side]
     if type(goal) is not int or not 0 < goal <= 160:
@@ -286,9 +286,13 @@ def read_grid(a, side, goal, review, with_bands):
     draft = digits.proposal(crops, idx, goal)
     if draft:
         result["draft"] = draft
-    return (result if result["bands"] or draft else None), (
-        (crops, idx) if review else None
-    )
+    view = None
+    if review == "grid":
+        # Conservar la orientación elegida, incluso si hemos girado la foto.
+        view = (a, mask, x, ys, positions, side)
+    elif review:
+        view = (crops, idx)
+    return (result if result["bands"] or draft else None), view
 
 
 def extract(raw, game):

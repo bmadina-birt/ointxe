@@ -305,6 +305,15 @@ def locate(raw, side):
     if abs(start - x) > 0.6 * d:
         x, d = start, step
     y, p = H.follow(mask, 640, x, d)
+    grid = roster_grid(mask, x, y, p, side)
+    if grid is None:
+        return None
+    m, fit, peaks = grid
+    return gather(np.uint8(m * 80), fit, peaks)
+
+
+def roster_grid(mask, x, y, p, side):
+    """Reutilizar la geometría del tanteo para localizar la plantilla."""
     if x < 290 or np.min(np.diff(p, axis=1)) < 5:
         return None
     # La plantilla comparte con el tanteo su borde derecho.
@@ -322,7 +331,7 @@ def locate(raw, side):
     fit = find(m, side == "home", peaks)
     if fit is None or fit[0] < 2.45:
         return None
-    return gather(np.uint8(m * 80), fit, peaks)
+    return m, fit, peaks
 
 
 def extract(raw, side, directory, checked=None):
