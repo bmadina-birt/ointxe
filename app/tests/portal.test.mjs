@@ -337,3 +337,18 @@ test('Fases y cruces en castellano y euskera, sin abrir el panel ni pedir actas'
     assert.doesNotMatch(archive.page,/oiPath|oiLegend/);
   }
 });
+
+test('Una eliminatoria sin tabla enlaza los partidos de esa fase del equipo en los dos idiomas',async()=>{
+  for(const eu of [false,true]){
+    const id='gisaski-29-618-748',stage='gis-29-618-168-5';
+    const match=data.games.find(g=>g.stage===stage&&g.awayId===id);
+    const {page}=await view('#clasificaciones/'+id+'/'+stage,{},eu);
+    assert.ok(page.includes('class="oiPhaseGames"'));
+    assert.equal(page.match(/class="match"/g)?.length,1);
+    assert.ok(page.includes('#partido/'+match.id));
+    assert.ok(page.includes('<b>64</b><b>74</b>'));
+    assert.doesNotMatch(page,/expandTable|oiLegend|oiBracket/);
+    const empty=await view('#clasificaciones/gisaski-29-618-704',{},eu);
+    assert.doesNotMatch(empty.page,/expandTable|fullTable|oiLegend/);
+  }
+});
