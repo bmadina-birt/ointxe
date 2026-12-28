@@ -1,3 +1,4 @@
+import {publishReview,readReview,withFallback} from './continuity.mjs';
 import {ics} from '../domain.mjs';
 import {demoWorker,headers} from '../demo/worker.mjs';
 import {backup,objectResponse,storageStatus} from './storage.mjs';
@@ -26,14 +27,14 @@ async function subscription(req,url,assets,env,ctx){
   if(!input||url.searchParams.size!==1||input.length>2048||!/^[a-z0-9-]{1,70}(,[a-z0-9-]{1,70}){0,31}$/.test(input))return error(400);
   const teams=new Set(input.split(','));
   try{
-    const response=await assets.fetch(new Request(url.origin+'/api/agenda'),env,ctx);
+    const response=await withFallback(()=>assets.fetch(new Request(url.origin+'/api/agenda'),env,ctx),env?.OINTXE_MEDIA);
     if(!response.ok)return error(503);
     const data=await response.json();
     if([...teams].some(id=>!Object.hasOwn(data.teams,id)))return error(404);
     const list=data.games.filter(g=>teams.has(g.homeId)||teams.has(g.awayId));
     const calendar=req.method==='HEAD'?null:ics(list,'https://ointxe.pages.dev',data.updated);
     return new Response(calendar,{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8',
-      'Cache-Control':'public, max-age=600','Content-Disposition':'inline; filename="Ointxe.ics"'}});
+      'Cache-Control':response.headers.has('X-Ointxe-Agenda')?'no-store':'public, max-age=600','Content-Disposition':'inline; filename="Ointxe.ics"'}});
   }catch{return error(503);}
 }
 
@@ -42,9 +43,15 @@ export function portalWorker(files,poster,panel){
   return {async fetch(req,env,ctx){
     const url=new URL(req.url);
     if(url.pathname==='/api/calendario.ics')return subscription(req,url,assets,env,ctx);
-    if(!url.pathname.startsWith('/api/')||['/api/agenda','/api/agenda/2025-26'].includes(url.pathname))return assets.fetch(req,env,ctx);
+    if(url.pathname==='/api/agenda'&&req.method==='GET'){
+      return withFallback(()=>assets.fetch(req,env,ctx),env?.OINTXE_MEDIA);
+    }
+    if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda/2025-26')return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const bucket=env?.OINTXE_MEDIA;
+    if(path==='/seguimiento'&&!url.search){
+      try{return await publishReview(req,bucket,privateHeaders);}catch{return error(503);}
+    }
     if(path==='/respaldo'&&!url.search){
       try{return await backup(req,bucket,privateHeaders);}catch{return error(503);}
     }
@@ -97,7 +104,8 @@ export function portalWorker(files,poster,panel){
       const type=response.headers.get('content-type')||'';
       if(response.ok&&type.startsWith('application/json')){
         if(path==='/operaciones'){
-          return Response.json({...await response.json(),...await storageStatus(bucket)},{headers:privateHeaders});
+          const [job,storage,review]=await Promise.all([response.json(),storageStatus(bucket),readReview(bucket).catch(()=>null)]);
+          return Response.json({...job,...storage,review},{headers:privateHeaders});
         }
         if(cache&&ctx?.waitUntil&&publicFeed&&response.headers.get('x-club-feed')==='published-v1'&&!response.headers.has('set-cookie')){
           const ttl=Number(response.headers.get('x-club-ttl'));

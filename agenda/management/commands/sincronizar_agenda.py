@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from agenda.importers import feb
+from agenda.importers.calendar_client import CalendarClient
 from agenda.importers.gisaski import Gisaski
 from agenda.ingestion import feb_stage, gis_stage_code, save_feb, save_gis_group
 from agenda.models import Entry, Provider, Stage, TeamIdentity
@@ -25,7 +26,7 @@ class Command(BaseCommand):
             raise CommandError("Actualiza primero los identificadores federativos de la nueva temporada.")
         observed_at = timezone.now()
         errors, total = [], 0
-        with httpx.Client(timeout=18, follow_redirects=True, headers={"User-Agent": "OintxeAgenda/0.1"}) as client:
+        with CalendarClient(timeout=18, follow_redirects=True, headers={"User-Agent": "OintxeAgenda/0.1"}) as client:
             if options["fuente"] != "feb":
                 gis = Gisaski(client)
                 total += self.sync_gis(gis, season, observed_at, options["descubrir"], errors)
@@ -34,6 +35,10 @@ class Command(BaseCommand):
                     total += self.sync_feb(client, season, observed_at, errors, options["descubrir"])
                 except (httpx.HTTPError, ValueError) as error:
                     errors.append(f"FEB: {error}")
+            if client.retries:
+                self.stdout.write(
+                    f"Consultas repetidas: {sum(client.retries.values())}. Recuperadas: {client.recovered}."
+                )
         self.stdout.write(f"{total} partidos procesados.")
         if errors:
             for message in errors:

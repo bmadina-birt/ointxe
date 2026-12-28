@@ -4,6 +4,7 @@
     "@fontsource/barlow-condensed": "5.3.1",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
+    "jose": "6.3.1",
     "lucide": "1.94.0",
     "postgres": "4.3.0"
   },

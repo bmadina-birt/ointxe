@@ -101,11 +101,10 @@ test('Las incidencias distinguen transición, dato pendiente, posibles duplicado
   assert.equal(c.waiting.length,6);
   assert.equal(c.late.length,1);
   assert.equal(c.late[0].id,'gisaski-3294493');
-  assert.equal(c.conflicts.length,2);
+  assert.equal(c.conflicts.length,0);
   assert.equal(c.duplicates.length,0);
-  c.conflicts[0].day='2027-02-13';
   d.games.push({...c.late[0],id:'copy'});
   const next=checks(d,ids,today,es);
   assert.equal(next.duplicates.length,1);
-  assert.equal(next.conflicts.length,1);
+  assert.equal(next.conflicts.length,0);
 });

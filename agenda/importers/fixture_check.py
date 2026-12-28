@@ -9,7 +9,7 @@ from .acta import comparable_name
 from .basque import Basketbasko, GROUPS
 
 
-def difference(game, rows):
+def difference(game, rows, report=None):
     """Buscar por participantes y grupo, sin exigir que coincida el día que se comprueba."""
     category, team, group = GROUPS[game["stage"]]
     home = bool(game["homeId"])
@@ -31,16 +31,25 @@ def difference(game, rows):
         return "fecha sin confirmar en Basketbasko"
     diff = []
     day, hour = stamp.strftime("%Y-%m-%d"), stamp.strftime("%H:%M")
+    if report is not None:
+        report["times"][game["id"]] = [day, hour]
     if day != game["day"] or hour != game["hour"]:
         diff.append(f"Gisaski {game['day']} {game['hour']} / Basketbasko {day} {hour}")
-    if game.get("score") and other.get("resultsVisibles") is True:
+    if game.get("score") and other.get("resultsVisibles") is not True:
+        if report is not None:
+            report.setdefault("unverified", []).append(game["id"])
+    elif game.get("score"):
         try:
             score = [int(other[key]) for key in ("localScore", "visitorScore")]
         except (ValueError, KeyError, TypeError):
             diff.append("marcador sin confirmar en Basketbasko")
+            if report is not None:
+                report.setdefault("unverified", []).append(game["id"])
         else:
             if game["score"] != score:
                 diff.append("diferencia de marcador")
+                if report is not None:
+                    report["scores"].append(game["id"])
     return " · ".join(diff)
 
 
@@ -49,14 +58,16 @@ def audit(games, log, factory=Basketbasko):
     for g in games:
         if g["stage"].startswith("gis-29-620-") and g["status"] not in ("suspended", "cancelled", "postponed"):
             groups.setdefault(g["stage"], []).append(g)
-    if not groups:
-        return
     total = sum(len(matches) for matches in groups.values())
+    report = {"total": total, "times": {}, "scores": [], "unmapped": []}
+    if not groups:
+        return report
     checked = warnings = 0
     with httpx.Client(timeout=8, follow_redirects=False) as client:
         widget = factory(client)
         for stage, matches in groups.items():
             if stage not in GROUPS:
+                report["unmapped"].append(stage)
                 log("::warning::Nueva fase autonómica sin equivalencia en Basketbasko.")
                 continue
             try:
@@ -67,7 +78,10 @@ def audit(games, log, factory=Basketbasko):
                     break
                 continue
             for game in matches:
-                message = difference(game, rows)
+                try:
+                    message = difference(game, rows, report)
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    message = "dato federativo no interpretable"
                 checked += 1
                 if message:
                     warnings += 1
@@ -76,3 +90,4 @@ def audit(games, log, factory=Basketbasko):
                     msg = message.replace("%", "%25").replace("\n", " ").replace("\r", " ")
                     log(f"::warning::Gisaski / Basketbasko · {code} · {msg}")
     log(f"Contraste de calendario autonómico. {checked} de {total} revisados, {warnings} avisos.")
+    return report

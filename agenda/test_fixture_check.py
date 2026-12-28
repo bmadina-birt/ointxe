@@ -25,6 +25,10 @@ class FixtureChecks(TestCase):
         self.assertFalse(difference(game, [self.row]))
         self.assertIn("marcador", difference(game, [dict(self.row, localScore="35")]))
         self.assertFalse(difference(game, [dict(self.row, resultsVisibles=False, localScore="35")]))
+        for change in (dict(resultsVisibles=False), dict(localScore=None)):
+            report = {"times": {}}
+            difference(game, [dict(self.row, **change)], report)
+            self.assertEqual(report["unverified"], [game["id"]])
         logs, factory = [], Mock()
         factory.return_value.group.side_effect = [OSError("private"), [self.row]]
         audit([dict(game, stage="gis-29-620-24-2"), game, dict(game, status="postponed")],
@@ -32,3 +36,11 @@ class FixtureChecks(TestCase):
         self.assertEqual(factory.return_value.group.call_count, 2)
         self.assertIn("1 de 2", logs[-1])
         self.assertNotIn("private", str(logs))
+
+    def test_report_contains_only_schedules_and_public_identifiers(self):
+        factory = Mock()
+        factory.return_value.group.return_value = [dict(self.row, remark="private")]
+        new = dict(self.game, stage="gis-29-620-555-1", id="gisaski-2")
+        report = audit([dict(self.game, score=[1, 0]), new], lambda _: None, factory)
+        self.assertEqual(report, {"total": 2, "times": {"gisaski-1": ["2027-02-13", "18:00"]},
+                                  "scores": ["gisaski-1"], "unmapped": ["gis-29-620-555-1"]})

@@ -1,6 +1,5 @@
 import {activeEntry,ruleSource,situation} from './competition.mjs';
 import {legend,outlook,zoneMarker} from './competition-view.mjs';
-import {agendaHealth} from './agenda-health.mjs';
 import {coming,confirmed,interrupted,matchday,personalSchedule,summaryText,trackSchedule} from './matchday.mjs';
 import {calendarOptions,dayView,directions,exceptions,personalView} from './matchday-view.mjs';
 import {paper} from './pencil.mjs';
@@ -951,7 +950,7 @@ function render(navigate=false) {
     posterState?.custom?.close();
     posterState=null;
     if(__OINTXE_PORTAL__&&session.admin&&(!id||['pagina','permisos','equipo'].includes(id)||!publisher)){
-      main.innerHTML=(session.manage&&!id?agendaHealth(frontTools()):'')+`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
+      main.innerHTML=`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
       const root=$('#clubPanel'),source='/api/panel.js';
       import(source).then(({createPanel})=>{
         if(!root.isConnected)return;
@@ -1211,6 +1210,7 @@ async function refresh(explicit=false) {
   try {
     const response=await clubRequest('/api/agenda',undefined,explicit);
     if(!response.ok)throw Error();
+    const reserve=response.headers.get('X-Ointxe-Agenda')==='reserva';
     const snapshot=await response.json();
     if(snapshot.version!==1||!snapshot.games?.length||!Number.isFinite(Date.parse(snapshot.updated)))throw Error();
     if(Date.parse(snapshot.updated)>Date.parse(data.updated)){
@@ -1218,9 +1218,13 @@ async function refresh(explicit=false) {
       save('public',snapshot);
       if(!modal.open||selectedGame){
         apply(snapshot);render();
-        notify(t('Agenda actualizada','Agenda eguneratuta'));
+        if(!reserve)notify(t('Agenda actualizada','Agenda eguneratuta'));
       }
-    } else if(explicit)notify(t('Estás viendo la última actualización','Azken bertsioa ikusten ari zara'));
+    } else if(explicit&&!reserve)notify(t('Estás viendo la última actualización','Azken bertsioa ikusten ari zara'));
+    if(reserve){
+      notify(t('Sin conexión con la agenda. Mostramos la última copia disponible.','Ezin da agenda eguneratu. Eskuragarri dagoen azken kopia erakusten dugu.'));
+      return;
+    }
     if(!schedule)remember(data);
     save('checked',{version:snapshot.updated,at:Date.now()});
   }catch{if(explicit)notify(t('Usando la última copia de la agenda','Agendaren azken kopia erabiltzen'));}
