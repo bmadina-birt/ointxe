@@ -99,3 +99,24 @@ class PaperBatchTests(unittest.TestCase):
             reader.extract.return_value = None
             with self.assertRaises(ValueError):
                 batch([self.item | {"reversedScore": [6, 9]}], self.root)
+
+    def test_aligned_sheet_keeps_side_and_checks_original(self):
+        from unittest.mock import Mock
+
+        bands = [[[3200, 3650]] * 28, [[5100, 5600]] * 28]
+        reader = Mock()
+        reader.reviewed_bands.return_value = bands
+        with patch.dict("sys.modules", {"agenda.importers.hand": reader}):
+            item = self.item | {"columns": [0, 8]}
+            (row,) = batch([item], self.root)
+            reader.reviewed_bands.assert_called_once_with(b"example", self.game, [0, 8])
+            self.assertEqual(row["aligned_bands"], bands)
+            self.assertNotIn("swapped_bands", row)
+            self.assertFalse(row["at_home"])
+            self.assertEqual(row["pencil"], self.item["marks"])
+            with self.assertRaises(ValueError):
+                batch([item | {"reversedScore": [6, 9]}], self.root)
+            self.file.write_bytes(b"other")
+            with self.assertRaises(ValueError):
+                batch([item], self.root)
+            reader.reviewed_bands.assert_called_once()

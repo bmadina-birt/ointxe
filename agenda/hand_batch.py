@@ -108,8 +108,8 @@ def proof(guide, view, *, all_rows=False):
     return cv.imencode(".png", tile)[1].tobytes()
 
 
-def compact(view):
-    """Tres columnas físicas completas, incluso donde el OCR no vio anotaciones."""
+def compact(view, blocks=3):
+    """Tres o cinco columnas físicas completas, incluso donde el OCR no vio anotaciones."""
     from .importers.lineup_ocr import LAYOUTS, roster_grid
 
     if view is None:
@@ -121,11 +121,9 @@ def compact(view):
     parts = []
 
     def edge(k):
-        # La plantilla ancla dos bloques. El tercero prolonga el mismo paso.
-        pos = p[:, k] if k <= 10 else p[:, 10] + (k - 10) * (p[:, 10] - p[:, 0]) / 10
-        return digits.track(ys, pos, yy)
+        return digits.track(ys, hand.grid_edge(p, k), yy)
 
-    for offset in (0, 5, 10):
+    for offset in range(0, 5 * blocks, 5):
         start = offset + 3 * side
         left, right = edge(start), edge(start + 2)
         xx = left - 1 + (right - left + 2) * np.linspace(0, 1, 56, dtype="f")
@@ -159,6 +157,7 @@ def compact(view):
 def batch(items, source, dest, mode="none"):
     dest.mkdir(mode=0o700, parents=True, exist_ok=True)
     stats = Counter()
+    grid = mode in ("compact", "extended")
     for item in items:
         stats["total"] += 1
         try:
@@ -168,7 +167,7 @@ def batch(items, source, dest, mode="none"):
             row = json.loads(saved.read_bytes()) if saved.is_file() else None
             if row and (
                 mode == "none"
-                or (mode != "compact" and not row.get("draft"))
+                or (not grid and not row.get("draft"))
                 or tile.is_file()
                 or mode in row.get("empty", [])
             ):
@@ -184,13 +183,13 @@ def batch(items, source, dest, mode="none"):
                 raw = path.read_bytes()
                 if hashlib.sha256(raw).hexdigest() != item["hash"]:
                     raise ValueError("Huella")
-                review = "grid" if mode == "compact" else mode != "none"
+                review = "grid" if grid else mode != "none"
                 row, view = hand.analyze(raw, item, review=review)
                 row = row or {}
-                if mode == "compact" or (mode != "none" and row.get("draft")):
+                if grid or (mode != "none" and row.get("draft")):
                     image = (
-                        compact(view)
-                        if mode == "compact"
+                        compact(view, 5 if mode == "extended" else 3)
+                        if grid
                         else proof(row, view, all_rows=mode == "all")
                     )
                     if image is None:
@@ -254,7 +253,9 @@ def main():
     parser.add_argument("originales", type=Path)
     parser.add_argument("salida", type=Path)
     parser.add_argument(
-        "--laminas", choices=["none", "doubts", "all", "compact"], default="none"
+        "--laminas",
+        choices=["none", "doubts", "all", "compact", "extended"],
+        default="none",
     )
     parser.add_argument(
         "--limite", type=int, help="Priorizar hasta N actas para las láminas"

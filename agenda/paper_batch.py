@@ -105,6 +105,12 @@ def prepare(item, source):
         if not guide or not guide["bands"]:
             raise ValueError("No se ha podido situar la columna correcta")
         result["swapped_bands"] = guide["bands"]
+    if "columns" in item:
+        if "reversedScore" in item:
+            raise ValueError("Dos correcciones para la misma guía")
+        from .importers.hand import reviewed_bands
+
+        result["aligned_bands"] = reviewed_bands(raw, game, item["columns"])
     return result
 
 

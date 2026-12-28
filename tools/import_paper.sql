@@ -8,7 +8,8 @@ CREATE TEMP TABLE sheets_input (payload jsonb NOT NULL) ON COMMIT DROP;
 CREATE TEMP TABLE paper (
   game_id text, team_id text, hash text NOT NULL, at_home boolean NOT NULL,
   hs int NOT NULL, vs int NOT NULL, pencil jsonb NOT NULL, shirts jsonb NOT NULL,
-  stops jsonb NOT NULL, players jsonb NOT NULL, swapped_bands jsonb,
+  stops jsonb NOT NULL, players jsonb NOT NULL, swapped_bands jsonb, aligned_bands jsonb,
+  CHECK (num_nonnulls(swapped_bands,aligned_bands)<=1),
   PRIMARY KEY (game_id, team_id)
 ) ON COMMIT DROP;
 INSERT INTO pg_temp.paper
@@ -32,6 +33,7 @@ DECLARE
   item record;
   target int;
   names jsonb;
+  bands jsonb;
   people int := (SELECT count(*) FROM sport.players WHERE club_id=c);
   added int := 0;
 BEGIN
@@ -58,11 +60,13 @@ BEGIN
           WHERE n ~ '^(0|00|[1-9][0-9]{0,2})$') <> jsonb_array_length(item.shirts)
       THEN RAISE EXCEPTION 'Plantilla o tanteo incorrecto'; END IF;
 
-    IF item.swapped_bands IS NOT NULL AND (
-      item.status <> 'photo' OR item.hs=item.vs OR jsonb_array_length(item.swapped_bands)<>2
-      OR EXISTS (SELECT FROM jsonb_array_elements(item.swapped_bands) b(track)
+    bands := coalesce(item.swapped_bands,item.aligned_bands);
+    IF bands IS NOT NULL AND (
+      item.status <> 'photo' OR (item.swapped_bands IS NOT NULL AND item.hs=item.vs)
+      OR jsonb_array_length(bands)<>2
+      OR EXISTS (SELECT FROM jsonb_array_elements(bands) b(track)
                  WHERE jsonb_array_length(track)<>28)
-      OR EXISTS (SELECT FROM jsonb_array_elements(item.swapped_bands) b(track)
+      OR EXISTS (SELECT FROM jsonb_array_elements(bands) b(track)
                  CROSS JOIN LATERAL jsonb_array_elements(track) a(pair)
                  WHERE pair::text !~ '^\[[0-9]{4}, [0-9]{4}\]$'
                     OR (pair->>0)::int < 3000 OR (pair->>1)::int > 9950
@@ -102,7 +106,9 @@ BEGIN
           'source',item.source,'hash',item.hash,'players',names,'periods','[]'::jsonb),0)
        IS DISTINCT FROM 1 THEN RAISE EXCEPTION 'La ficha ya existe'; END IF;
     UPDATE sport.sheet_checks SET pencil=item.pencil,
-      guide=CASE WHEN item.swapped_bands IS NULL THEN guide ELSE
+      guide=CASE WHEN item.aligned_bands IS NOT NULL THEN
+        jsonb_build_object('bands',item.aligned_bands,'marks','[]'::jsonb)
+        WHEN item.swapped_bands IS NULL THEN guide ELSE
         jsonb_build_object('reversedTeams',true,'bands',item.swapped_bands,'marks','[]'::jsonb) END
       WHERE (club_id,season,game_id,team_id)=(c,y,item.game_id,item.team_id);
     added := added+1;
