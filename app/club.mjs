@@ -1,3 +1,6 @@
+import {activeEntry,ruleSource,situation} from './competition.mjs';
+import {legend,outlook,zoneMarker} from './competition-view.mjs';
+import {agendaHealth} from './agenda-health.mjs';
 import {coming,confirmed,interrupted,matchday,personalSchedule,summaryText,trackSchedule} from './matchday.mjs';
 import {calendarOptions,dayView,directions,exceptions,personalView} from './matchday-view.mjs';
 import {paper} from './pencil.mjs';
@@ -293,41 +296,46 @@ function teams(saved) {
     ${gamesFav.length?grouped(gamesFav):empt(t('Sin partidos programados','Ez dago partidarik programatuta'))}`:''}`);
 }
 function getEntry(id) {
-  return team(id).entries.find(e=>e.stage===stageChoice)||team(id).entries.find(e=>stage(e).table.length)||team(id).entries[0];
+  return team(id).entries.find(e=>e.stage===stageChoice)||activeEntry(data,id,now);
 }
-function ranking(s,id,compact=false) {
+function ranking(s,id,compact=false,zones=[]) {
   if(!s.table.length) return empt(t('La federación no publica una tabla para esta fase.','Federazioak ez du fase honetarako sailkapenik argitaratu.'),link(s.url,t('Ver fase','Ikusi fasea')));
   const pos=s.table.findIndex(r=>r.club===id);
   const showPoints=s.table.some(r=>r.points!=null);
   const rows=compact?s.table.slice(Math.max(0,pos-2),Math.max(0,pos-2)+5):s.table;
   return `<div class="scroll"><table class="ranking ${compact?'compact':'fullTable'}"><thead><tr><th>#</th><th>${t('Equipo','Taldea')}</th><th>${t('PJ','J')}</th><th>${t('G','I')}</th><th>${t('P','G')}</th>${compact?'':`<th>${t('PF','AP')}</th><th>${t('PC','KP')}</th><th>+/-</th>`}${showPoints?`<th>${t('PTS','PTU')}</th>`:''}</tr></thead>
-  <tbody>${rows.map(r=>`<tr class="${r.club===id?'highlight':''}"><td>${r.position}</td><td><span class="rankName">${badge(r.name,r.club,24,team(id).entries.find(e=>stage(e)===s)?.stage)}${r.club?`<a href="#equipo/${r.club}">${esc(title(r.name))}</a>`:esc(title(r.name))}</span></td><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td>${compact?'':`<td>${r.for??'–'}</td><td>${r.against??'–'}</td><td>${r.for==null||r.against==null?'–':r.for-r.against}</td>`}${showPoints?`<td><b>${r.points??'–'}</b></td>`:''}</tr>`).join('')}</tbody></table></div>`;
+  <tbody>${rows.map(r=>`<tr class="${r.club===id?'highlight':''}"><td>${zoneMarker(zones,r,esc)}</td><td><span class="rankName">${badge(r.name,r.club,24,team(id).entries.find(e=>stage(e)===s)?.stage)}${r.club?`<a href="#equipo/${r.club}">${esc(title(r.name))}</a>`:esc(title(r.name))}</span></td><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td>${compact?'':`<td>${r.for??'–'}</td><td>${r.against??'–'}</td><td>${r.for==null||r.against==null?'–':r.for-r.against}</td>`}${showPoints?`<td><b>${r.points??'–'}</b></td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function miniTable(id) {
-  const entry=team(id).entries.find(e=>stage(e).table.length);
-  if(!entry) return '';
+  const active=activeEntry(data,id,now);
+  const entry=stage(active).table.length?active:team(id).entries.find(e=>stage(e).table.length);
+  if(!entry||!stage(entry).table.some(r=>r.played>0)) return '';
   return `<article class="panel"><div class="panelTitle"><div class="marker"></div><h2>${t('Clasificación','Sailkapena')}</h2></div>
   <small class="under">${esc(cat(id))}</small>${ranking(stage(entry),id,true)}
   <a href="#clasificaciones/${esc(id)}" class="more">${t('Tabla completa','Sailkapen osoa')} ${I(ArrowRight,16)}</a></article>`;
 }
 function rules(id,entry) {
   const c=comp(entry);
-  const outlook=entry.outlook||team(id).entries.find(e=>e.outlook&&comp(e)===c)?.outlook;
+  const outlook=situation(data,id,now,t)?.projection?'':entry.outlook;
   return `<section class="panel regulations"><div class="panelTitle"><div class="marker"></div><h2>${t('Cómo se juega','Lehiaketa sistema')}</h2></div>
   <h4>${esc(tr(c.name))}</h4><small>${esc(c.organizer)} · ${c.cup==='included'?t('Con copa','Koparekin'):c.cup==='none'?t('Sin copa en estas bases','Koparik gabe arau hauetan'):t('Copa sin confirmar','Kopa baieztatzeke')}</small>
   ${outlook?`<p class="note">${I(Trophy,18)} ${esc(tr(outlook))}</p>`:''}
   ${c.rules.length?c.rules.map(([k,v])=>`<details><summary>${esc(tr(k))}${I(ChevronDown,16)}</summary><p>${esc(tr(v))}</p></details>`).join(''):`<p>${t('Pendiente de confirmar las bases de esta categoría.','Kategoria honetako araudia baieztatzeke.')}</p>`}
-  ${link(c.url,t('Bases oficiales','Araudi ofiziala'))}
+  ${link(ruleSource(data,entry.stage),t('Bases oficiales','Araudi ofiziala'))}
   ${c.organizer==='Basketbasko'?link('https://basketbasko.com/es/competicion-esf/','Basketbasko'):''}</section>`;
 }
 function tablePanel(id,entry) {
   const entries=team(id).entries;
   const s=stage(entry);
-  return `<section class="panel tableBox"><div class="tableHead"><h2>${esc(title(team(id).name))}</h2>${favBtn(id)}</div>
+  const current=situation(data,id,now,t);
+  const model=current?.key===entry.stage?current:null;
+  const zones=model?.zones||[];
+  return outlook(id,model,frontTools())+`<section class="panel tableBox"><div class="tableHead"><h2>${esc(title(team(id).name))}</h2>${favBtn(id)}</div>
     <p>${esc(cat(id))}</p>
     ${entries.length>1?`<label class="picker wide">${I(Trophy,17)}<select id="stageChoice" aria-label="${t('Fase','Fasea')}">${entries.map(e=>`<option value="${e.stage}" ${entry.stage===e.stage?'selected':''}>${esc(tr(stage(e).name))} · ${esc(tr(comp(e).name))}</option>`).join('')}</select>${I(ChevronDown,16)}</label>`:`<div class="stageName">${esc(tr(s.name))}</div>`}
     ${s.table.length?`<button class="textlink expandTable" data-a="expand" aria-expanded="false">${t('Más columnas','Zutabe gehiago')} ${I(ChevronDown,14)}</button>`:''}
-    ${ranking(s,id)}
+    ${legend(zones,esc)}
+    ${model?.valid&&model.row.played===0?'':ranking(s,id,false,zones)}
     <div class="byline"><span>${s.updated?esc(simple(s.updated))+' · ':''}${esc(comp(entry).organizer)}</span>${link(s.url,t('Ver fuente','Ikusi iturria'))}</div></section>`;
 }
 function standings() {
@@ -353,7 +361,7 @@ function teamView(id) {
     `<div class="summaryLine">${stat}${__OINTXE_DEMO__||(__OINTXE_PORTAL__&&!editor)?individualLink(id):''}</div>
     ${tabs([['calendario',t('Partidos','Partidak')],['tabla',t('Clasificación','Sailkapena')],['formato',t('Competición','Lehiaketa')],...(eligible.has(id)&&editor?[['actas',t('Actas','Aktak')]]:[])],teamTab,'teamTab')}
     <div class="columns"><div class="primary">
-    ${teamTab==='tabla'?tablePanel(id,e):teamTab==='formato'?rules(id,e):`${exceptions(future,matchTools())}${future.games.length?grouped(future.games):''}<div class="bar"><h2>${t('Partidos anteriores','Aurreko partidak')}</h2></div>${grouped(all.filter(g=>g.score||g.day<now),true)}`}</div>
+    ${teamTab==='tabla'?tablePanel(id,e):teamTab==='formato'?rules(id,e):`${outlook(id,situation(data,id,now,t),frontTools(),true)}${exceptions(future,matchTools())}${future.games.length?grouped(future.games):''}<div class="bar"><h2>${t('Partidos anteriores','Aurreko partidak')}</h2></div>${grouped(all.filter(g=>g.score||g.day<now),true)}`}</div>
     <aside>${teamTab==='tabla'?rules(id,e):miniTable(id)}${teamTab==='calendario'?rules(id,e):featured(shown[0]||all.at(-1))}</aside></div>`;
 }
 function clubStats() {
@@ -940,7 +948,7 @@ function render(navigate=false) {
     posterState?.custom?.close();
     posterState=null;
     if(__OINTXE_PORTAL__&&session.admin&&(!id||['pagina','permisos','equipo'].includes(id)||!publisher)){
-      main.innerHTML=`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
+      main.innerHTML=(session.manage&&!id?agendaHealth(frontTools()):'')+`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
       const root=$('#clubPanel'),source='/api/panel.js';
       import(source).then(({createPanel})=>{
         if(!root.isConnected)return;
@@ -1031,7 +1039,12 @@ document.addEventListener('change',e=>{
   const {id,value,checked}=e.target;
   switch(id) {
     case 'leader': leader=value;stageChoice='';history.replaceState(null,'','#clasificaciones/'+leader);break;
-    case 'stageChoice':stageChoice=value;break;
+    case 'stageChoice':stageChoice=value;
+      if(lastPage==='clasificaciones'){
+        history.replaceState(null,'','#clasificaciones/'+leader+'/'+value);
+        activeRoute=location.hash;
+      }
+      break;
     case 'place':place=value;break;
     case 'group':group=value;break;
     case 'resultWeek':resultWeek=value;break;

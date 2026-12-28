@@ -1,3 +1,4 @@
+import {personalOutlook} from './competition-view.mjs';
 import {ArrowRight,CalendarDays,CalendarPlus,Check,ChevronRight,Clock3,Download,MapPin,Navigation,Settings2,Share2,Star,Trophy} from 'lucide';
 import {ours,title} from './domain.mjs';
 import {levels,teamLevel} from './team-order.mjs';
@@ -6,16 +7,16 @@ import {byArena,interrupted,matchday} from './matchday.mjs';
 
 export const directions=g=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([g.venue,g.town,'España'].filter(Boolean).join(', '));
 
-function notices(list,{t,esc,I,status,shortDay,placeName,cat,changes}){
-  const changed=list.filter(g=>changes[g.id]);
+function notices(list,{t,esc,I,status,shortDay,placeName,cat,changes,data,tr}){
+  const changed=list.filter(g=>changes[g.id]).sort((a,b)=>Number(!!changes[b.id].phase)-Number(!!changes[a.id].phase));
   if(!changed.length)return '';
   const description=g=>interrupted(g)?status(g):[shortDay(g.day),status(g),g.venue&&placeName(g)].filter(Boolean).join(' · ');
   const item=g=>{
-    const before=changes[g.id].before;
+    const {before,phase}=changes[g.id];
     return `<a href="#partido/${esc(g.id)}">
       <b>${esc(cat(ours(g)))} · ${esc(title(g.homeId?g.away:g.home))}</b>
       ${before?`<del>${esc(description(before))}</del>`:''}
-      <strong>${!before?t('Nuevo','Berria')+' · ':''}${esc(description(g))}</strong></a>`;
+      <strong>${phase?t('Nueva fase','Fase berria')+' · '+esc(tr(data.stages[phase]?.name||''))+' · ':!before?t('Nuevo','Berria')+' · ':''}${esc(description(g))}</strong></a>`;
   };
   return `<section class="oiChanges">
     <h3>${I(Clock3,18)} ${t('Cambios recientes','Azken aldaketak')} <span>${changed.length}</span></h3>
@@ -75,7 +76,8 @@ function nextGames(first,{t,esc,I,full,matchRow,placeName}){
   }).join('');
 }
 
-function teamSummary({id,row,next,phase},{t,esc,I,data,cat,shortDay,badge,tr}){
+function teamSummary({id,row,next,phase},ctx){
+  const {t,esc,I,data,cat,shortDay,badge,tr}=ctx;
   const name=title(data.teams[id].name),stage=data.stages[phase];
   const rank=row?.position?`<b>${esc(row.position)}${t('.º','.')}</b> ${esc(tr(stage.name))}`:t('Clasificación y fases','Sailkapena eta faseak');
   return `<section class="oiTeam">
@@ -83,6 +85,7 @@ function teamSummary({id,row,next,phase},{t,esc,I,data,cat,shortDay,badge,tr}){
     <div>${next?`<a href="#partido/${esc(next.id)}">${I(CalendarDays,15)} ${esc(shortDay(next.day))} · ${esc(next.hour)}</a>`:
       `<span>${I(Clock3,15)} ${t('Sin próxima cita confirmada','Hurrengo partida zehazteke')}</span>`}
     <a href="#clasificaciones/${esc(id)}${phase?'/'+esc(phase):''}">${I(Trophy,15)} <span>${rank}</span></a></div>
+    ${personalOutlook(id,ctx)}
   </section>`;
 }
 
