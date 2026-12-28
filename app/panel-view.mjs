@@ -1,3 +1,4 @@
+import {agendaHealth} from './agenda-health.mjs';
 import {ArrowLeft,ArrowUp,ArrowDown,ArrowUpRight,CalendarClock,Check,ChevronDown,ChevronRight,Clock3,
   Eye,FileText,History,Images,LayoutDashboard,Newspaper,PenLine,Plus,RotateCcw,Save,ShieldCheck,
   Trash2,Upload,UserRoundPlus,Users,LockKeyhole,ChartNoAxesColumn,Send,ClipboardList,X} from 'lucide';
@@ -80,6 +81,7 @@ export function dashboard(s,ctx){
     ${p.publisher?`<a class="cpPrimary" href="#admin/nueva">${I(Plus)} ${t('Nueva noticia','Albiste berria')}</a>`:''}
   </div>
   <div class="cpLaunch">${links.map(([href,icon,name])=>`<a href="${href}">${I(icon,21)}<span>${name}</span>${I(ChevronRight,17)}</a>`).join('')}</div>
+  ${p.manage?agendaHealth(ctx,s.operations):''}
   ${p.teams.length?`<h2>${t('Estadísticas de mis equipos','Nire taldeen estatistikak')}</h2>
     <div class="cpLaunch">${ctx.ids.filter(k=>p.teams.includes(k)).map(k=>`<a href="#admin/equipo/${esc(k)}">${I(ChartNoAxesColumn)}<span>${esc(ctx.label(k))}</span>${I(ChevronRight)}</a>`).join('')}</div>`:''}
   ${keys.length?`<div class="cpOverview"><section><div class="cpLine"><h2>${t('Páginas del club','Klubaren orrialdeak')}</h2><span class="cpCounter">${keys.length}</span></div>

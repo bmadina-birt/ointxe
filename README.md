@@ -54,11 +54,29 @@ Los criterios de `app/competition.mjs` se revisan por temporada y código de fas
 
 ### Seguimiento de la agenda
 
-Dirección dispone de un resumen en [Administración](https://ointxe.pages.dev/#admin). Separa las fases que esperan calendario de las posibles incidencias, incluidas las agendas con más de 60 horas sin actualizar. Los encuentros de escuelas y Mini sin tanteo quedan fuera del aviso de resultado pendiente.
+**Para dirección.** Una jornada normal no requiere abrir el panel, introducir resultados, aprobar cada acta ni redactar una noticia. La web actualiza agenda, clasificaciones, resultados, estadísticas a partir de las fichas que puede validar y el resumen deportivo de portada. Las cinco revisiones semanales siguen el horario de Madrid. La publicación puede llegar con retraso respecto a la federación. Un acta pendiente queda fuera de las medias.
 
-En el trabajo `calendario` de [GitHub Actions](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml), revisa las anotaciones del contraste entre Gisaski y Basketbasko. Se hace una consulta por grupo autonómico, sin descargar actas. Las discrepancias de fecha, hora o tanteo generan avisos. Un fallo de este contraste deja intacta la importación principal. Las dos discrepancias que figuran en el panel corresponden a la comprobación del 28/12/2026 y se retiran si cambia la cita original o llega la fecha. Los nuevos avisos entre fuentes se consultan en Actions.
+En [Administración](https://ointxe.pages.dev/#admin), con el rol de Dirección, enséñale al club estas tres cosas.
 
-Las pruebas específicas se ejecutan con `python -m unittest agenda.test_fixture_check` desde la raíz y `node --test tests/competition.test.mjs` desde `app`.
+1. **Sin tareas para el club** muestra las últimas fechas de agenda, revisión de actas y respaldo, junto a la próxima revisión prevista. Es el estado de los controles automáticos. No certifica que se hayan publicado todos los horarios y actas.
+2. **Qué sigue comprobando la web** agrupa las esperas normales, como una fase sin calendario o dos fechas diferentes a semanas vista. La web vuelve a consultarlas. Sin obligación de marcarlas como leídas.
+3. **Revisar** enlaza el partido si detecta un posible duplicado, marcadores contradictorios entre fuentes o un problema de horario o pista a tres días vista. Si basta con esperar a la corrección federativa, el aviso se retira al actualizarse. Un fallo de fuente no se interpreta como una confirmación. Si se interrumpe el lector, o pasan más de 60 horas sin una actualización, revisión o copia válida, consulta **Ver ejecuciones**. Las alertas del panel se consultan al abrirlo. No se envían correos desde el sitio.
+
+| Quién | Cuándo hace falta intervenir |
+| --- | --- |
+| Responsable deportivo | Si persiste una discrepancia relevante, confirmar con el delegado o la federación. La web mantiene la fuente de origen y no inventa marcadores. |
+| Comunicación y secretaría | Cuando hay novedades propias, como un campus, una cuota, publicaciones o fotos autorizadas. Se pueden programar y retirar anuncios. |
+| Dirección | Conceder y retirar permisos, nombrar un segundo responsable y custodiar la clave de recuperación fuera de la base de datos. |
+| Soporte técnico | Comprobar un fallo persistente, cambios de formato o grupos sin equivalencia. Al cambiar de temporada, revisar inscripciones, reglas, fuentes y accesos. |
+
+**Si se para la actualización.** En [Renovar calendario y clasificaciones](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml), comprueba la última ejecución. Si está desactivado, habilita el flujo y lánzalo en `main`. Si solo falló un trabajo, reintenta los fallidos. Confirma la fecha en el panel y el mensaje de reserva en el trabajo de publicación. [GitHub puede desactivar los flujos programados de repositorios públicos tras 60 días sin actividad](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). Conviene comprobarlo a la vuelta de un parón largo. La reserva permite seguir consultando la agenda, pero no la actualiza por sí misma.
+
+**Funcionamiento.** En la lectura del calendario, se reintentan los errores de transporte y algunos códigos transitorios una vez por consulta y hasta cuatro por servidor. Se respeta un 401, 403 o 429. El contraste con Basketbasko se hace por grupo autonómico y separado de las actas. El artefacto colectivo de un día incluye un parte con horas e identificadores públicos. Se separa antes de publicar en Neon. Después, el flujo de `main` con identidad temporal para `ointxe-continuity` envía el parte a `/api/seguimiento`. El Worker obtiene de Neon la agenda colectiva aceptada, valida la versión y guarda solo dos objetos rotativos en el contenedor privado `OINTXE_MEDIA`.
+
+- `continuity/v1/calendar.json` permite servir la última agenda validada en la web y la suscripción al calendario si falla la lectura principal. Conserva su fecha real. No contiene actas, permisos ni estadísticas individuales y no sustituye la [copia cifrada](#copias-y-recuperación).
+- `continuity/v1/review.json` conserva el contraste para Dirección. Solo se recuperan discrepancias anteriores si siguen coincidiendo los participantes, la fase, fecha, hora y resultado de la agenda original. Un error de este control no bloquea la publicación principal.
+
+Pruebas específicas con `python -m unittest agenda.test_calendar_client agenda.test_fixture_check agenda.test_sync_club` desde la raíz y `node --test tests/competition.test.mjs tests/continuity.test.mjs tests/sync.test.mjs` desde `app`.
 
 ### Agenda de jornada
 

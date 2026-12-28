@@ -100,12 +100,13 @@ class Command(BaseCommand):
         data = public_season()
         target = options["salida"]
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        self.stdout.write(f"{len(data['games'])} partidos y {len(data['teams'])} equipos exportados.")
         # Una caída del servicio auxiliar no debe interrumpir la publicación de la agenda.
         if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("GITHUB_JOB") == "calendario":
             try:
                 from agenda.importers.fixture_check import audit
-                audit(data["games"], self.stdout.write)
+                data["_review"] = audit(data["games"], self.stdout.write)
             except Exception:
+                data["_review"] = None
                 self.stdout.write("::warning::Contraste de Basketbasko incompleto. Se conserva la agenda de origen.")
+        target.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        self.stdout.write(f"{len(data['games'])} partidos y {len(data['teams'])} equipos exportados.")
