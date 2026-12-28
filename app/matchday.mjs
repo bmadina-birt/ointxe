@@ -1,3 +1,4 @@
+import {activeEntry} from './competition.mjs';
 import {add,involves,monday,norm,ours,title} from './domain.mjs';
 
 export const interrupted=g=>!!g.archived||['postponed','suspended','cancelled'].includes(g.status);
@@ -45,8 +46,7 @@ export function personalSchedule(data,ids,today){
     const mine=scope.filter(g=>involves(g,id));
     const last=mine.findLast(g=>g.score&&g.day<=today&&!interrupted(g));
     const next=games.find(g=>involves(g,id));
-    const entry=data.teams[id].entries[0];
-    const phase=next?.stage||entry?.stage||last?.stage;
+    const phase=activeEntry(data,id,today)?.stage||next?.stage||last?.stage;
     const table=data.stages[phase]?.table||[];
     const row=table.find(r=>r.club===id);
     return {id,last,next,phase,row:row?.played>0?row:null};
@@ -64,19 +64,34 @@ export function trackSchedule(previous,data,today){
   const prior=previous?.season===data.season&&previous.slots?previous:null;
   if(prior&&Date.parse(prior.updated)>Date.parse(data.updated))return prior;
   const slots=Object.create(null),changes=Object.create(null);
-  for(const game of data.games){
+  const stages=Object.create(null),announced=new Set();
+  for(const g of data.games){
+    if(!g.stage||interrupted(g))continue;
+    for(const id of [g.homeId,g.awayId].filter(Boolean)){
+      const keys=stages[id]??=[];
+      if(!keys.includes(g.stage))keys.push(g.stage);
+    }
+  }
+  for(const game of [...data.games].sort((a,b)=>a.day.localeCompare(b.day))){
     if(game.score||game.day<today)continue;
     const id=game.id,current=slots[id]=slot(game);
     if(!prior)continue;
     const old=prior.slots[id],change=prior.changes?.[id];
     if(!old&&interrupted(game))continue;
+    const added=[game.homeId,game.awayId].filter(id=>id&&prior.stages?.[id]?.length&&!prior.stages[id].includes(game.stage));
+    if(added.length&&!interrupted(game)&&game.stage&&!/amistoso|lagunarteko/i.test(data.stages?.[game.stage]?.name||'')){
+      const first=added.some(id=>!announced.has(id+'/'+game.stage));
+      added.forEach(id=>announced.add(id+'/'+game.stage));
+      if(first)changes[id]={before:null,at:today,phase:game.stage};
+      if(first||!old)continue;
+    }
     if(!old||!same(old,current)){
       changes[id]={before:old||null,at:today};
     }else if(change&&change.at>add(today,-7)){
       changes[id]=change;
     }
   }
-  return {season:data.season,updated:data.updated,slots,changes};
+  return {season:data.season,updated:data.updated,slots,stages,changes};
 }
 
 export function summaryText(list,{t,full,placeName,status,cat,range}){

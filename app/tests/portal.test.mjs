@@ -319,3 +319,21 @@ test('Nire Ointxe conserva las estrellas locales y abre sin sesión ni peticione
     assert.match(agenda.page,/data-a="digest"/);
   }
 });
+
+test('Fases y cruces en castellano y euskera, sin abrir el panel ni pedir actas',async()=>{
+  for(const eu of [false,true]){
+    const id='gisaski-29-618-748';
+    const team=await view('#equipo/'+id,{},eu);
+    assert.match(team.page,/64–74/);
+    assert.ok(team.page.includes(eu?'Zilarrezko Errendimendua':'Rendimiento Plata'));
+    assert.ok(!team.requests.some(x=>x.startsWith('/api/actas')));
+    assert.ok(!team.page.includes('oiAudit'));
+    const mine=await view('#favoritos',{},eu,false,[id]);
+    assert.match(mine.page,/class="oiForecast"/);
+    const league=await view('#clasificaciones/'+id,{},eu);
+    assert.match(league.page,/class="oiLegend"/);
+    assert.ok(league.page.includes(eu?'Araudiaren arabera':'Según las bases'));
+    const archive=await view('#clasificaciones/'+id,{},eu,true);
+    assert.doesNotMatch(archive.page,/oiPath|oiLegend/);
+  }
+});

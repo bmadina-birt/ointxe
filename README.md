@@ -37,6 +37,29 @@ En **Calendario** puedes descargar los próximos partidos una vez o suscribirte 
 
 El enlace `/api/calendario.ics?equipos=…` incluye los identificadores públicos de los equipos elegidos. El Worker filtra la misma agenda colectiva validada y almacenada en caché, sin enviar la selección ni las credenciales al origen. Cada partido conserva su UID en las rectificaciones. Las suspensiones, los aplazamientos y las cancelaciones se comunican con `STATUS:CANCELLED`. Las fechas se convierten de la hora peninsular a UTC.
 
+### Qué se juega cada equipo
+
+Para probarlo en cinco minutos con dirección o con una familia, abre la web desde el móvil y sigue estos pasos.
+
+1. En [Nire Ointxe](https://ointxe.pages.dev/#favoritos/elegir), marca los tres cadetes femeninos. Comprueba que se distinguen Oro, Participación del grupo 1 y Participación del grupo 4. Cambia de idioma y vuelve a entrar.
+2. En [Oro](https://ointxe.pages.dev/#clasificaciones/jma-ointxe-oro-2026), compara la tabla con los cruces previstos. Comprueba que el rival hipotético nunca aparece como una cita en el calendario.
+3. En [Participación G1](https://ointxe.pages.dev/#clasificaciones/gisaski-29-618-748), abre el resultado del cruce. En [Participación G4](https://ointxe.pages.dev/#clasificaciones/gisaski-29-618-747), comprueba qué puestos llevan a A-2. Son los ejemplos del 28 de diciembre de 2026. La web avanzará cuando se publiquen las siguientes fases.
+4. Abre [la jornada](https://ointxe.pages.dev/#agenda), localiza un partido, comprueba la pista y comparte su enlace. Verifica desde una ventana privada que la agenda sea accesible y las actas y los carteles sigan protegidos.
+
+La prueba funciona si la familia identifica a su equipo, explica qué está confirmado y encuentra su próximo partido o entiende por qué falta. Anota cualquier confusión por idioma y equipo, sin recoger nombres de menores ni capturas del área privada.
+
+La web identifica como publicados los datos de la agenda y el marcador federativo. «Si acabara hoy» utiliza el orden de la tabla provisional. «Según las bases» aplica el reglamento a un grupo con todos los partidos disputados. Los cruces dependen de la elegibilidad y del calendario oficial. El resultado de un cruce prevalece sobre la situación al terminar el grupo. Un amistoso no sustituye la fase de liga. El aviso de nueva fase aparece con el primer partido nuevo al actualizar la web en el mismo navegador y caduca a los siete días.
+
+Los criterios de `app/competition.mjs` se revisan por temporada y código de fase. Para extenderlos, comprueba la página de las [bases guipuzcoanas](https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-5.pdf) o de la [FEB](https://www.feb.es/Documentos/Enlaces/%5B6548%5DBBCC%20Liga%20Femenina%202%2026-27%20-%20Versi%C3%B3n%20Web.pdf#page=15), el tamaño real del grupo, los descansos, posibles excepciones y el tipo de cruce. Añade pruebas de clasificación incompleta y de calendario posterior. Si faltan bases verificadas o hay una fase desconocida se muestran los datos disponibles sin inferir un ascenso. En las jornadas de escuela se priorizan las citas.
+
+### Seguimiento de la agenda
+
+Dirección dispone de un resumen en [Administración](https://ointxe.pages.dev/#admin). Separa las fases que esperan calendario de las posibles incidencias, incluidas las agendas con más de 60 horas sin actualizar. Los encuentros de escuelas y Mini sin tanteo quedan fuera del aviso de resultado pendiente.
+
+En el trabajo `calendario` de [GitHub Actions](https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml), revisa las anotaciones del contraste entre Gisaski y Basketbasko. Se hace una consulta por grupo autonómico, sin descargar actas. Las discrepancias de fecha, hora o tanteo generan avisos. Un fallo de este contraste deja intacta la importación principal. Las dos discrepancias que figuran en el panel corresponden a la comprobación del 28/12/2026 y se retiran si cambia la cita original o llega la fecha. Los nuevos avisos entre fuentes se consultan en Actions.
+
+Las pruebas específicas se ejecutan con `python -m unittest agenda.test_fixture_check` desde la raíz y `node --test tests/competition.test.mjs` desde `app`.
+
 ### Agenda de jornada
 
 El recuento responde a los filtros de equipo, localía, día y favoritos. La vista por pabellón reúne las distintas denominaciones de Ibarra y Musakola y conserva la pista concreta en cada partido. Los aplazamientos y las citas pendientes de confirmación se muestran por separado. **Compartir resumen** prepara el texto de la selección y un enlace a la agenda pública. La creación de carteles sigue requiriendo permisos.
