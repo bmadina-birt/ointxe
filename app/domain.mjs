@@ -47,28 +47,41 @@ export function playerStats(reports) {
   }
   return [...rows.values()].sort((a,b)=>b.points-a.points||b.avg-a.avg);
 }
+const madridHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'});
 function toUTC(g) {
   const input=g.day+'T'+g.hour+':00Z';
   const d=new Date(input);
-  const localHour=+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'}).format(d);
+  const localHour=+madridHour.format(d);
   return new Date(+d-((localHour-d.getUTCHours()+24)%24)*3600000);
 }
-export function ics(games, site) {
-  const clean=s=>String(s).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1');
+export function ics(games,site,updated='') {
+  const clean=s=>String(s).replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').replace(/([,;])/g,'\\$1');
   const stamp=d=>d.toISOString().replaceAll(/[-:]/g,'').slice(0,15)+'Z';
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ointxe//Saskibaloia//ES','CALSCALE:GREGORIAN'];
+  const at=updated?new Date(updated):new Date();
+  const version=stamp(at);
+  if(updated)lines.push('X-WR-CALNAME:Ointxe','REFRESH-INTERVAL;VALUE=DURATION:PT6H','X-PUBLISHED-TTL:PT6H');
   for(const g of games) {
-    if(!g.hour||['postponed','cancelled','suspended'].includes(g.status)) continue;
-    const start=toUTC(g);
-    lines.push('BEGIN:VEVENT','UID:'+g.id+'@ointxe-arrasate','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(start),
-      'DTEND:'+stamp(new Date(+start+7200000)),'SUMMARY:'+clean(g.home+' – '+g.away),
+    if(!/^[a-zA-Z0-9-]+$/.test(g.id)||!/^\d{4}-\d\d-\d\d$/.test(g.day))continue;
+    const off=g.archived||['postponed','cancelled','suspended'].includes(g.status);
+    const timed=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(g.hour)&&g.status!=='pending';
+    if(off?!updated:!timed||!g.venue?.trim())continue;
+    const start=timed?toUTC(g):null;
+    lines.push('BEGIN:VEVENT','UID:'+g.id+'@ointxe-arrasate','DTSTAMP:'+version);
+    if(updated){
+      lines.push('LAST-MODIFIED:'+version,'SEQUENCE:'+Math.floor(+at/1000),'STATUS:'+(off?'CANCELLED':'CONFIRMED'));
+    }
+    // Si la federación retira la hora, cancelar con el mismo UID sin inventar una hora.
+    if(start)lines.push('DTSTART:'+stamp(start),'DTEND:'+stamp(new Date(+start+7200000)));
+    else lines.push('DTSTART;VALUE=DATE:'+g.day.replaceAll('-',''));
+    lines.push('SUMMARY:'+clean(g.home+' – '+g.away),
       'LOCATION:'+clean([g.venue,g.town].filter(Boolean).join(', ')),'URL:'+site+'/#partido/'+g.id,'END:VEVENT');
   }
-  const encoder=new TextEncoder();
   return lines.concat('END:VCALENDAR','').map(line=>{
     let length=0, out='';
     for(const c of line) {
-      const n=encoder.encode(c).length;
+      const code=c.codePointAt(0);
+      const n=code<128?1:code<2048?2:code<65536?3:4;
       if(length+n>75) {out+='\r\n ';length=1;}
       out+=c;length+=n;
     }

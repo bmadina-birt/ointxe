@@ -683,3 +683,110 @@ button.pair:hover{background:var(--wash)}
 .clubArchive .peak strong{color:#184d65;background:#e2f2f8;padding:6px;border-radius:7px;text-align:center}
 .archiveTeams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,415px),1fr));column-gap:28px}
 .archiveTeams a{grid-template-columns:1fr minmax(110px,35%);overflow-wrap:anywhere}
+
+/* Nire Ointxe y agenda de jornada */
+.oiCover .heroIm{--photo-width:740px;background:url('/img/home/harrobia.webp') center 34%/cover}
+.oiCover .heroMeta svg,.my.chosen svg{fill:var(--turquoise)}
+.oiCover{min-height:184px}
+.oiCover .heroContent{padding-block:26px}
+.oiCover h1{margin-block:9px 14px}
+.oiHeading,.oiTools,.oiTools>div,.oiTools button,.oiVenue h2,.oiChanges h3,.oiExceptions h3,.oiExceptions a,.oiChoices button,.oiTeam a,.oiTeam div>span,.oiWeek,.oiNext>div,.oiNext>div>*,.oiDownload{display:flex;align-items:center;gap:8px}
+.oiHeading,.oiTools{justify-content:space-between;flex-wrap:wrap}
+.oiHeading h2,.oiStories h2{display:flex;align-items:center;gap:10px}
+.oiHeading h2:before,.oiStories h2:before{content:'';width:5px;height:.8em;border-radius:2px;transform:skewX(-11deg);background:var(--purple)}
+.oiChooser .oiHeading{position:sticky;top:0;background:var(--bg);z-index:2;padding:12px 0}
+.oiChooser h3{margin:25px 0 12px}
+.oiChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+.oiChoices button{padding:16px;gap:14px;text-align:left;background:white;border-radius:13px;border:1px solid var(--line);line-height:1.45}
+.oiChoices svg{color:#78738a}
+.oiChoices button:hover{border-color:var(--turquoise)}
+.oiChoices button[aria-pressed=true]{background:#edf8fc;border-color:#76adc4}
+.oiChoices button[aria-pressed=true] svg{fill:var(--turquoise);color:var(--turquoise-dark)}
+.oiChoices small,.oiTeam small,.oiStories small,.oiExceptions small{display:block;color:#615b71;line-height:1.4;margin-top:3px}
+.oiHeading .outline{padding:10px 14px;background:white}
+.oiWeek{font-weight:650;font-size:13px;color:var(--purple);margin:7px 0 20px}
+.oiMine .primary>h3{margin:21px 0 12px}
+.oiMine .primary>h2{margin:28px 0 14px}
+.oiMine .primary>.oiNext{margin-bottom:13px}
+.oiNext>div{border-top:1px solid var(--line);margin-inline:20px;gap:0;justify-content:space-evenly}
+.oiNext .match{border:0}
+.oiNext>div>*{justify-content:center;flex:1;padding:13px 3px;color:var(--violet);font-size:13px;font-weight:650}
+.oiNext>div>*:hover,.oiTeam a:hover,.oiStories a:hover,.oiWeek:hover{text-decoration:underline;text-underline-offset:3px}
+.oiNext>div>*+*{border-left:1px solid var(--line)}
+.oiWaiting,.oiLater{margin-top:16px}
+.oiLater summary{font-weight:670;color:var(--violet);padding-block:10px;font-size:14px}
+.oiLater b,.oiChanges h3 span,.oiVenue small{margin-left:5px;font:700 12px/1 Inter;padding:4px 7px;border-radius:6px;color:var(--violet);background:var(--wash)}
+.oiTeams .oiHeading,.oiStories h2{padding:20px}
+.oiTeams h2,.oiStories h2{font-size:23px}
+.oiTeam,.oiStories a{display:block;border-top:1px solid var(--line);padding:16px 20px;line-height:1.4;overflow-wrap:anywhere}
+.oiTeam>a{gap:12px}
+.oiTeam>a>svg{margin-left:auto;color:var(--muted)}
+.oiTeam>div{padding-left:46px;color:var(--muted);font-size:12px}
+.oiTeam>div>*{margin-top:9px}
+.oiTeam>div a,.oiStories small{color:var(--violet);font-weight:620}
+.oiStories small{margin:0 0 5px}
+.oiCalendar>.square{float:right}
+.oiCalendar .bar{margin:0 45px 16px 0;min-height:38px}
+.oiCalendar .actions{flex-wrap:wrap}
+.oiDownload{margin-top:18px;text-align:left}
+.oiChanges,.oiExceptions{border-radius:14px;overflow:hidden;padding:15px 19px;margin:17px 0;border:1px solid #d5e5ee;background:#eff8fc;color:#213b50}
+.oiChanges h3,.oiExceptions h3{font-size:15px}
+.oiChanges a,.oiExceptions a{font-size:13px;line-height:1.45;padding:11px 0 0;margin-top:10px;border-top:1px solid #243b5618;overflow-wrap:anywhere}
+.oiChanges a,.oiChanges del,.oiChanges strong{display:block}
+.oiChanges del{color:#546373}
+.oiChanges button,.oiChanges summary{margin-top:12px;color:#245b79}
+.oiExceptions{background:#fffaef;border-color:#eedeaf;color:#714d19}
+.oiExceptions strong{margin-left:auto;flex:none;font-size:12px;text-align:right;max-width:36%;overflow-wrap:normal}
+.oiChanges a:hover b,.oiExceptions a:hover b{text-decoration:underline}
+.oiTools{margin:16px 0 0;gap:12px}
+.oiTools>div{padding:3px;border-radius:10px;border:1px solid var(--line);gap:3px;background:white}
+.oiTools button{font-size:12px;font-weight:670}
+.oiTools>div button{border-radius:7px;padding:9px 12px;color:#605b70}
+.oiTools>div button[aria-pressed=true]{background:var(--wash);color:var(--violet)}
+.oiVenue{margin:24px 0 34px}
+.oiVenue h2{font-size:25px;color:var(--deep)}
+.oiVenue h2 svg{color:var(--purple)}
+.oiVenue .dateGroup{margin:13px 0 18px}
+.oiVenue h3{font-size:14px}
+.hubActions{flex-wrap:wrap}
+@media(max-width:940px){
+  .oiTeam>div{padding-left:0}
+  .oiTeams .oiHeading,.oiStories h2,.oiStories a,.oiTeam{padding:16px}
+}
+@media(max-width:580px){
+  .hero.oiCover{min-height:143px}
+  .oiCover .heroContent{padding-block:18px}
+  .hero.oiCover .heroIm{width:77%;background-position:center 42%}
+  .oiNext>div{margin-inline:8px}
+  .oiNext>div>*{font-size:11.5px;line-height:1.25;gap:5px;min-height:44px}
+  .oiNext>div>*+*{flex:1.22}
+  .oiHeading h2{font-size:23px}
+  .oiHeading .outline,.oiHeading .btn{font-size:12px;padding:10px}
+  .oiChooser .oiHeading h2{font-size:21px}
+  .oiTeam>div{padding-left:46px}
+  .oiWeek{font-size:12px}
+  .oiTools{gap:8px}
+  .oiTools>div button{padding:9px 8px;gap:4px}
+  .oiExceptions,.oiChanges{padding:14px}
+  .oiExceptions a{font-size:12px}
+  .oiExceptions small{font-size:11px}
+  .oiExceptions strong{max-width:34%;font-size:11px}
+}
+@media(max-width:390px){
+  .oiTools button{font-size:11px;gap:4px}
+  .oiTools>div button{padding-inline:7px}
+  .oiTools>div svg{display:none}
+  .oiTeam>div{padding-left:0}
+}
+
+.oiCover .heroMeta a{color:white;border-bottom:1px solid #fff9}
+.oiCover .heroMeta a:hover{border-color:white}
+.oiChanges del,.oiChanges strong{font-variant-numeric:tabular-nums}
+.oiChoices button:focus-visible{scroll-margin-block:110px}
+@media(max-width:364px){
+  #head .tools .my{font-size:0;gap:0}
+  #head .tools .my b{margin-left:3px}
+}
+@media(min-width:390px) and (max-width:500px){
+  #head .tools:has(.adminEntry) .my{font-size:11px;gap:5px}
+}

@@ -23,9 +23,23 @@ A 28 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointx
 
 ## Portal de Ointxe
 
-[Portada](https://ointxe.pages.dev/) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso) · [Administración](https://ointxe.pages.dev/#admin)
+[Portada](https://ointxe.pages.dev/) · [Nire Ointxe](https://ointxe.pages.dev/#favoritos) · [Agenda](https://ointxe.pages.dev/#agenda) · [Acceso del club](https://ointxe.pages.dev/#acceso) · [Administración](https://ointxe.pages.dev/#admin)
 
 La portada, los equipos, los partidos, las clasificaciones y los datos colectivos se consultan directamente. Para consultar las fichas individuales de todos los equipos con actas, entra en **Estadísticas → Jugadores y actas**. Usa el correo autorizado por el club y el código de seis cifras. Los enlaces antiguos a jugadoras abren esta misma vista. Se mantienen los datos reales y las imágenes del club.
+
+### Nire Ointxe · Mi Ointxe
+
+Pulsa la estrella de la cabecera y elige uno o varios equipos. Las estrellas que ya habías marcado en Equipos siguen disponibles. En [Mi Ointxe](https://ointxe.pages.dev/#favoritos) verás tu próxima jornada con indicaciones para llegar, el último resultado de cada equipo, sus fases y las noticias relacionadas. Si aún falta el calendario de un equipo, su ficha sigue accesible. Puedes cambiar la selección en **Editar equipos**.
+
+La selección se guarda en cada navegador (`oi-stars`) y el archivo de la temporada anterior conserva su lista independiente. La web compara cada actualización de la agenda con la anterior de ese navegador. Los cambios de fecha, hora, pista y estado y las nuevas citas se ven al volver a la página durante siete días, hasta que se marquen como vistos o pase el partido. La primera visita sin una copia previa inicia la comparación. Los avisos se consultan dentro de la web.
+
+En **Calendario** puedes descargar los próximos partidos una vez o suscribirte a los equipos que hayas seleccionado. La suscripción sigue el calendario publicado durante la temporada. Si cambias de equipos, sustituye la suscripción. Cada aplicación de calendario decide cuándo vuelve a consultar el enlace.
+
+El enlace `/api/calendario.ics?equipos=…` incluye los identificadores públicos de los equipos elegidos. El Worker filtra la misma agenda colectiva validada y almacenada en caché, sin enviar la selección ni las credenciales al origen. Cada partido conserva su UID en las rectificaciones. Las suspensiones, los aplazamientos y las cancelaciones se comunican con `STATUS:CANCELLED`. Las fechas se convierten de la hora peninsular a UTC.
+
+### Agenda de jornada
+
+El recuento responde a los filtros de equipo, localía, día y favoritos. La vista por pabellón reúne las distintas denominaciones de Ibarra y Musakola y conserva la pista concreta en cada partido. Los aplazamientos y las citas pendientes de confirmación se muestran por separado. **Compartir resumen** prepara el texto de la selección y un enlace a la agenda pública. La creación de carteles sigue requiriendo permisos.
 
 ## Administración del club
 
