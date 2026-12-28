@@ -283,6 +283,21 @@ test('Las tarjetas, los filtros, el balance y las actas comparten el orden del d
   }
 });
 
+test('Nire Ointxe muestra la temporada actual como texto al elegir equipos y consultar la jornada',async()=>{
+  for(const eu of [false,true]){
+    const stars=['smartlog-lf2-2026'];
+    for(const [path,selected] of [['#favoritos',[]],['#favoritos/elegir',stars],['#favoritos',stars]]){
+      const {page}=await view(path,{},eu,false,selected);
+      assert.ok(page.includes((eu?'Denboraldia':'Temporada')+' '+data.season));
+      assert.doesNotMatch(page,/seasonSwitch|temporada=2025-26/);
+    }
+    const teams=await view('#equipos',{},eu);
+    assert.match(teams.page,/temporada=2025-26#equipos/);
+    const archive=await view('#favoritos',{},eu,true);
+    assert.match(archive.page,/href="\/#favoritos"/);
+  }
+});
+
 test('Nire Ointxe conserva las estrellas locales y abre sin sesión ni peticiones de actas',async()=>{
   for(const eu of [false,true]){
     const empty=await view('#favoritos',{},eu);

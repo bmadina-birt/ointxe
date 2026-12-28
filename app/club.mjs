@@ -62,7 +62,7 @@ if(archive)stars=new Set(read('stars-2025',[]));
 const sportsUrl=(past,path)=>'/'+(past?'?temporada=2025-26':'')+'#'+path;
 function seasonPicker(){
   const [page]=routes();
-  if(!__OINTXE_PORTAL__||!seasons.includes(page))return esc(data.season);
+  if(!__OINTXE_PORTAL__||!seasons.includes(page)||(page==='favoritos'&&!archive))return esc(data.season);
   const next=page==='equipo'?'equipos':page==='partido'?'resultados':page==='estadisticas'&&statsTab==='actas'?'estadisticas/actas':page;
   return `<div class="seasonSwitch" role="group" aria-label="${t('Temporada','Denboraldia')}">${
     [false,true].map(past=>`<a href="${past===archive?esc(location.hash):sportsUrl(past,next)}" ${past===archive?'aria-current="true"':''}>${past?'2025/26':'2026/27'}</a>`).join('')
