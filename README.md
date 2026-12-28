@@ -12,7 +12,7 @@ El acceso del club permite seguir la trayectoria de una misma persona por equipo
 
 ### Cómo interpretar las estadísticas privadas
 
-A 27 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas) incluyen 407 de los 472 partidos con marcador que admiten estadísticas individuales (86,2 %). Hay 338 fichas completas y 69 parciales. De los 65 partidos pendientes, 48 tienen foto, 2 tienen un escaneo y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+A 28 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas) incluyen 425 de los 472 partidos con marcador que admiten estadísticas individuales (90,0 %). Hay 338 fichas completas y 87 parciales. De los 47 partidos pendientes, 32 tienen foto y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
 
 - **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
 - **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.
@@ -371,6 +371,8 @@ priv=/ruta/privada
 python -m agenda.hand_batch "$priv/originales" "$priv/cache" --laminas compact < "$priv/lote.json"
 ```
 
+Si el tanteo continúa, usa `--laminas extended` en el subconjunto afectado. Incluye hasta cinco columnas y los dorsales en 334 × 900 píxeles. La proyección de las columnas más alejadas puede desviarse en fotos oblicuas. Se guarda una lámina distinta por modo para no repetir el trabajo.
+
 El manifiesto de importación es una lista JSON privada de fichas cotejadas. Cada ficha incluye los siguientes campos.
 
 | Campo | Contenido |
@@ -381,6 +383,7 @@ El manifiesto de importación es una lista JSON privada de fichas cotejadas. Cad
 | `roster` | Pares de dorsal leído en la plantilla del partido y UUID corroborado o `null`. Conserva `0` y `00` como dorsales distintos. |
 | `reviewed` | `true` una vez contrastada la transcripción. La ficha sigue siendo parcial. |
 | `reversedScore` | Solo si la cabecera confirma que A y B están intercambiados respecto al calendario. Incluye los dos tanteos en el orden del papel para recalcular los recortes y el lado de la plantilla. |
+| `columns` | Opcional para fotos con el tanteo desplazado o con distinto orden de A y B entre bloques. Indica el inicio de las dos primeras tiras en la cuadrícula detectada. Los pares de posiciones posibles por bloque son 0 y 3, 5 y 8, 10 y 13. Por ejemplo, `[0,8]` selecciona la izquierda del primero y la derecha del segundo. Solo corrige el recorte del visor. Es incompatible con `reversedScore`. |
 
 Genera un fichero nuevo a partir de los originales y del manifiesto. Ensaya primero en una copia de Neon, con los UUID de esa base. Repite la preparación con los UUID de destino antes de importar en producción. La conexión de PostgreSQL se configura fuera del repositorio.
 
@@ -392,6 +395,8 @@ python -m agenda.paper_batch "$priv/originales" "$priv/listo.json" < "$priv/cote
 La importación conserva la secuencia en `pencil`. PostgreSQL bloquea los partidos seleccionados y vuelve a comprobar huellas, marcador, lado, incrementos, cierres y plantilla. Obtiene las grafías de fichas digitales del equipo y comprueba los UUID resultantes. Ante una discrepancia o una ficha ya existente se cancela todo el lote. Se mantienen los resultados oficiales y se omiten los ceros sin evidencia de participación. Los puntos sin identidad quedan en la ficha del partido. Elimina las imágenes, los manifiestos y la caché privada al terminar.
 
 **Cotejo del 27 de diciembre de 2026**. Las 95 imágenes pendientes dieron 95 láminas en 26,45 s con los originales locales. La repetición con caché tardó 0,01 s. Estos tiempos solo cubren el lector numérico y la generación de láminas. Se incorporaron 45 actas parciales de 13 equipos con 1.261 anotaciones y 2.279 puntos. De ellos, 1.682 se atribuyeron a 97 perfiles existentes y 597 se conservaron por dorsal. En las 45 transcripciones seleccionadas, con el lado del acta corregido cuando procedía, el borrador acertó 630 de las 917 parejas de dorsal y tanteo que propuso. Ninguna secuencia coincidió de principio a fin. Esta muestra sirve para mejorar el lector y no mide la precisión sobre las hojas pendientes.
+
+**Cotejo del 28 de diciembre de 2026**. De las 48 fotos y los dos escaneos pendientes se incorporaron 16 fotos y los dos escaneos. Las 18 fichas parciales de 11 equipos suman 629 anotaciones y 1.170 puntos. Tras contrastar las plantillas, 141 de 148 filas aportan 1.138 puntos a 87 perfiles existentes. Las siete filas restantes conservan 32 puntos por dorsal. Las 32 fotos pendientes incluyen dorsales ausentes de la plantilla del día, cifras ambiguas y saltos del tanteo. Para revisar una de estas hojas hay que resolver la discrepancia antes de cargarla. La cobertura incluye fichas parciales y no mide la precisión de las medias individuales.
 
 ### Conexión de las actas
 

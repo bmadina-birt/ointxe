@@ -139,3 +139,51 @@ class HandTests(unittest.TestCase):
             self.assertEqual(out.shape, (900, 218))
             self.assertLess(out[380:420, 116:172].min(), 100)
             self.assertEqual(out[233:280, 116:172].min(), 255)
+            # Solo el modo ampliado muestra lo que sigue en los bloques 4 y 5.
+            page[575:600, 680:687] = 0
+            page[575:600, 780:787] = 0
+            page[415:440, 720:727] = 0
+            stats = batch([item, item], root, root, "extended")
+            self.assertEqual((stats["laminas"], stats["reutilizadas"]), (1, 1))
+            self.assertEqual(analyze.call_count, 2)
+            out = cv2.imread(str(next(root.glob("*-extended.png"))), 0)
+            self.assertEqual(out.shape, (900, 334))
+            for start in (174, 232):
+                self.assertLess(out[380:420, start : start + 56].min(), 100)
+                self.assertEqual(out[233:280, start : start + 56].min(), 255)
+            self.assertEqual(batch([item], root, root, "compact")["reutilizadas"], 1)
+
+    def test_alternate_columns_require_real_photo_geometry(self):
+        from .importers.hand import reviewed_bands
+
+        page = np.zeros((1280, 1000), "u1")
+        positions = np.tile(340 + np.arange(11) * 20, (28, 1))
+        view = (page, None, None, None, positions, 1)
+        with patch("agenda.importers.hand.analyze") as reader:
+            reader.return_value = ({"bands": [1, 2]}, view)
+            self.assertEqual(
+                reviewed_bands(b"image", {}, [0, 8]),
+                [[[3400, 3800]] * 28, [[5000, 5400]] * 28],
+            )
+            self.assertEqual(
+                reviewed_bands(b"image", {}, [5, 10]),
+                [[[4400, 4800]] * 28, [[5400, 5800]] * 28],
+            )
+            for cols in (
+                [0],
+                [3, 0],
+                [0, 3],
+                [8, 5],
+                [2, 8],
+                [-1, 8],
+                [False, 5],
+                [0, 18],
+            ):
+                with self.subTest(columns=cols), self.assertRaises(ValueError):
+                    reviewed_bands(b"image", {}, cols)
+            positions += 420
+            with self.assertRaises(ValueError):
+                reviewed_bands(b"image", {}, [5, 10])
+            reader.return_value = ({"bands": []}, view)
+            with self.assertRaises(ValueError):
+                reviewed_bands(b"image", {}, [0, 5])

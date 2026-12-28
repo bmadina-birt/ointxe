@@ -258,6 +258,43 @@ def analyze(raw, game, *, review=False):
     return guide, view
 
 
+def grid_edge(positions, column):
+    """Prolonga el paso a partir de los dos bloques observados."""
+    if column <= 10:
+        return positions[:, column]
+    return positions[:, 10] + (column - 10) * (positions[:, 10] - positions[:, 0]) / 10
+
+
+def reviewed_bands(raw, game, columns):
+    """Ubicar dos tiras cotejadas cuando cambia el impreso. No modifica la plantilla."""
+    if (
+        not isinstance(columns, list)
+        or len(columns) != 2
+        or any(type(c) is not int or c not in (0, 3, 5, 8, 10, 13) for c in columns)
+        or columns[0] // 5 >= columns[1] // 5
+    ):
+        raise ValueError("Columnas de tanteo")
+    guide, view = analyze(raw, game, review="grid")
+    if not guide or not guide["bands"] or view is None:
+        raise ValueError("No hay coordenadas para el visor")
+    page, _, _, _, positions, _ = view
+    result = []
+    for c in columns:
+        edges = np.column_stack([grid_edge(positions, k) for k in (c, c + 2)])
+        band = np.rint(edges * 10000 / page.shape[1]).astype(int)
+        width = band[:, 1] - band[:, 0]
+        if (
+            band.shape != (28, 2)
+            or band.min() < 3000
+            or band.max() > 9950
+            or width.min() < 100
+            or width.max() > 950
+        ):
+            raise ValueError("Columna fuera de la hoja")
+        result.append(band.tolist())
+    return result
+
+
 def read_grid(a, side, goal, review, with_bands):
     mask = ink(a)
     x, step, quality = anchor(a, mask, 640)
