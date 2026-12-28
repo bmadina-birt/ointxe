@@ -75,7 +75,8 @@ function schedules(schedule,saved,{t,esc,cat,I,shortDay,status,matchName,stars,c
     <div class="frontTitle">
       <h2 id="hubTitle">${t('La jornada','Jardunaldia')}</h2>
       <div class="hubActions">
-        ${stars.size?`<button class="homeAction" data-a="homeFav" aria-pressed="${saved}">${I(Star,17)}${saved?t('Ver todos','Ikusi guztiak'):t('Mis equipos','Nire taldeak')}</button>`:''}
+        <a class="homeAction" href="#favoritos">${I(Star,17)}${t('Mi Ointxe','Nire Ointxe')}</a>
+        ${stars.size?`<button class="homeAction" data-a="homeFav" aria-pressed="${saved}">${saved?t('Ver todos','Ikusi guztiak'):t('Solo favoritos','Gogokoak soilik')}</button>`:''}
         ${canPosters?`<a class="homeAction" href="${week?'#carteles/agenda/'+week:previous?'#carteles/resultados/'+previous:'#carteles'}">${I(Images,18)}${t('Carteles','Kartelak')}</a>`:''}
       </div>
     </div>

@@ -162,7 +162,7 @@ test('La sesión del portal viaja en una cookie HttpOnly y el editor de carteles
   }
 });
 
-async function view(hash,profile={},eu=false,old=false){
+async function view(hash,profile={},eu=false,old=false,stars=[]){
   const events={},nodes=new Map(),requests=[];
   const fake=()=>({addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},
     querySelector:()=>null,querySelectorAll:()=>[]});
@@ -170,7 +170,7 @@ async function view(hash,profile={},eu=false,old=false){
   const ctx={
     document:{querySelector:node,documentElement:{},addEventListener(k,fn){events[k]=fn;}},
     window:fake(),location:{hash,search:old?'?temporada=2025-26':'',origin:site,protocol:'https:'},navigator:{},
-    localStorage:{getItem:k=>k==='oi-eu'?String(eu):null,setItem(){}},
+    localStorage:{getItem:k=>k==='oi-eu'?String(eu):k==='oi-stars'?JSON.stringify(stars):null,setItem(){}},
     fetch:async path=>{
       requests.push(path);
       if(path==='/api/agenda/2025-26')return Response.json({...data,season:'2025/26'});
@@ -280,5 +280,27 @@ test('Las tarjetas, los filtros, el balance y las actas comparten el orden del d
       const options=[...html.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);
       assert.deepEqual(options,select==='sheetTeam'?ids.filter(k=>sheets.has(k)):ids,route);
     }
+  }
+});
+
+test('Nire Ointxe conserva las estrellas locales y abre sin sesión ni peticiones de actas',async()=>{
+  for(const eu of [false,true]){
+    const empty=await view('#favoritos',{},eu);
+    assert.ok(empty.page.includes(eu?'Aukeratu zure taldeak':'Elige tus equipos'));
+    assert.equal(empty.page.match(/data-a="star"/g).length,Object.keys(data.teams).length);
+    const v=await view('#favoritos',{},eu,false,['gisaski-29-618-776','smartlog-lf2-2026']);
+    assert.ok(v.head.includes(eu?'Nire Ointxe':'Mi Ointxe'));
+    assert.equal(v.page.match(/class="oiTeam"/g).length,2);
+    assert.match(v.page,/href="#favoritos\/elegir"/);
+    assert.match(v.page,/data-a="calendarOptions"/);
+    assert.ok(v.page.indexOf('#equipo/smartlog-lf2-2026')<v.page.indexOf('#equipo/gisaski-29-618-776'));
+    assert.doesNotMatch(v.page,/#carteles|actas|crear cartel/i);
+    assert.ok(!v.requests.some(path=>path.startsWith('/api/actas')));
+    const old=await view('#favoritos',{},eu,true,['smartlog-lf2-2026']);
+    assert.doesNotMatch(old.page,/class="oiTeam"|data-a="calendarOptions"/);
+    const agenda=await view('#agenda/2027-01-04',{},eu);
+    assert.ok(agenda.page.includes(eu?'Atzeratutako partidak':'Partidos aplazados'));
+    assert.match(agenda.page,/data-a="order" data-id="venue"/);
+    assert.match(agenda.page,/data-a="digest"/);
   }
 });
