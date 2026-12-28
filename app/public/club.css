@@ -877,3 +877,10 @@ button.pair:hover{background:var(--wash)}
  .oiPair:after{display:block;width:11px}
  .oiFinal:before{display:none}
 }
+.oiPhaseGames{padding:0 20px}
+.oiPhaseGames .dateGroup{margin:18px 0}
+.oiPhaseGames .dateGroup h3{font-size:15px;margin-bottom:9px}
+@media(max-width:580px){
+ .oiPhaseGames{padding-inline:10px}
+ #clubPanel :is(.cpHero,.cpTitle) h1{max-width:100%;text-wrap:balance}
+}

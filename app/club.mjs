@@ -330,12 +330,15 @@ function tablePanel(id,entry) {
   const current=situation(data,id,now,t);
   const model=current?.key===entry.stage?current:null;
   const zones=model?.zones||[];
+  const phaseGames=s.table.length?[]:teamGames(id).filter(g=>g.stage===entry.stage);
+  const showTable=s.table.length&&!(model?.valid&&model.row.played===0);
   return outlook(id,model,frontTools())+`<section class="panel tableBox"><div class="tableHead"><h2>${esc(title(team(id).name))}</h2>${favBtn(id)}</div>
     <p>${esc(cat(id))}</p>
     ${entries.length>1?`<label class="picker wide">${I(Trophy,17)}<select id="stageChoice" aria-label="${t('Fase','Fasea')}">${entries.map(e=>`<option value="${e.stage}" ${entry.stage===e.stage?'selected':''}>${esc(tr(stage(e).name))} · ${esc(tr(comp(e).name))}</option>`).join('')}</select>${I(ChevronDown,16)}</label>`:`<div class="stageName">${esc(tr(s.name))}</div>`}
-    ${s.table.length?`<button class="textlink expandTable" data-a="expand" aria-expanded="false">${t('Más columnas','Zutabe gehiago')} ${I(ChevronDown,14)}</button>`:''}
+    ${showTable?`<button class="textlink expandTable" data-a="expand" aria-expanded="false">${t('Más columnas','Zutabe gehiago')} ${I(ChevronDown,14)}</button>`:''}
     ${legend(zones,esc)}
-    ${model?.valid&&model.row.played===0?'':ranking(s,id,false,zones)}
+    ${phaseGames.length?`<div class="oiPhaseGames">${grouped(phaseGames)}</div>`:
+      showTable||!s.table.length?ranking(s,id,false,zones):''}
     <div class="byline"><span>${s.updated?esc(simple(s.updated))+' · ':''}${esc(comp(entry).organizer)}</span>${link(s.url,t('Ver fuente','Ikusi iturria'))}</div></section>`;
 }
 function standings() {
