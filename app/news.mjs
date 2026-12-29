@@ -14,6 +14,11 @@ export const picture=typeof __OINTXE_DEMO__!=='undefined'&&__OINTXE_DEMO__
 export const langText=()=>({title:'',intro:'',body:'',url:'',action:''});
 export const newArticle=id=>({id,es:langText(),eu:langText(),category:'club',team:'',game:'',photo:'eskola',
   gallery:[],credit:'',slot:0,start:'',end:''});
+// La edición anterior sirve de consulta en el editor. Su formulario, fotos y textos
+// no se heredan, tampoco en la traducción que el editor no esté viendo.
+export const newCampusEdition=id=>({...newArticle(id),category:'campus',photo:'campus'});
+export const latestCampus=items=>items?.filter(p=>p.category==='campus')
+  .sort((a,b)=>b.start.localeCompare(a.start)||(b.rank||0)-(a.rank||0))[0];
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',hourCycle:'h23',
   year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 export const madridTime=(now=new Date())=>clock.format(now).replace(' ','T');
@@ -127,7 +132,7 @@ export function asStory(p,data,eu){
   const game=data.games.find(g=>g.id===p.game);
   const team=Object.hasOwn(data.teams,p.team)?p.team:'';
   const lines=[copy.title];
-  return {key:p.id,day:(p.start||madridTime()).slice(0,10),stamp:p.start,slot:p.slot,rank:p.rank||0,
+  return {key:p.id,category:p.category,day:(p.start||madridTime()).slice(0,10),stamp:p.start,slot:p.slot,rank:p.rank||0,
     headline:copy.title,lines,photo:p.photo,label:categories[p.category][eu?1:0],
     intro:copy.intro,details:[],body:copy.body,gallery:p.gallery,credit:p.credit,
     lang:copy===p.eu?'eu':'es',manual:true,url:copy.url,action:copy.action||(eu?'Informazio gehiago':'Más información'),

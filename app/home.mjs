@@ -1,6 +1,6 @@
 import {add,involves,monday,norm,ours,points,record,title} from './domain.mjs';
 import {formatDate,localize} from './language.mjs';
-import {asStory,newArticle} from './news.mjs';
+import {asStory,newArticle,latestCampus} from './news.mjs';
 import {teamLevel,byTime} from './team-order.mjs';
 
 export const clubPages={club:'club',archive:'archivo',partners:'patrocinadores',docs:'documentos',school:'saskieskola',campus:'campus',members:'socios',shop:'tienda'};
@@ -164,7 +164,7 @@ function editorial(today,eu,archive=false) {
   const t=(es,eus)=>eu?eus:es;
   const items=[];
   if(today>='2026-12-01'&&(archive||today<='2026-12-30'))items.push({
-    key:'kanpusa-2026',day:'2026-12-21',label:t('Saskieskola','Saskieskola'),photo:'campus',
+    key:'kanpusa-2026',category:'campus',day:'2026-12-21',label:t('Saskieskola','Saskieskola'),photo:'campus',
     headline:t('El Campus de Navidad vuelve a Musakola','Gabonetako kanpusa Musakolan'),
     lines:t(['Navidad en','Musakola'],['Gabonak','Musakolan']),
     intro:t('Seis jornadas de tecnificación en Arrasate del 21 al 30 de diciembre.','Sei teknifikazio jardunaldi Arrasaten, abenduaren 21etik 30era.'),
@@ -243,13 +243,15 @@ export function homeEdition(data,today,eu=false) {
     intro:`${title(next.home)} – ${title(next.away)} · ${dayText(next.day,eu)}`,target:'#partido/'+next.id
   }:null;
   const primary=preview||main;
-  const slots=[1,2,3].map(n=>stories.filter(s=>s.slot===n).sort((a,b)=>b.rank-a.rank)[0]);
-  const choices=[primary,...stories.filter(s=>s!==primary)].filter(Boolean);
+  const currentCampus=latestCampus(data.news?.items)?.id||'kanpusa-2026';
+  const frontStories=stories.filter(s=>s.category!=='campus'||s.key===currentCampus);
+  const slots=[1,2,3].map(n=>frontStories.filter(s=>s.slot===n).sort((a,b)=>b.rank-a.rank)[0]);
+  const choices=[primary,...frontStories.filter(s=>s!==primary)].filter(Boolean);
   for(let i=0;i<slots.length;i++){
     if(!slots[i])slots[i]=choices.find(s=>!slots.includes(s)&&!slots.some(x=>x?.photo===s.photo))||choices.find(s=>!slots.includes(s));
   }
   const slides=slots.filter(Boolean);
-  const others=stories.filter(s=>s!==slides[0]);
+  const others=frontStories.filter(s=>s!==slides[0]);
   if(!slides.length)slides.push({
     key:'club',photo:'eskola',label:'Arrasate',headline:'Ointxe Saskibaloia',lines:['Ointxe','Saskibaloia'],
     intro:eu?'Ezagutu gure taldeak eta haien egutegia.':'Conoce a nuestros equipos y consulta su calendario.',

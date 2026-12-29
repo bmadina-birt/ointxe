@@ -33,6 +33,12 @@ En **Estadísticas → Jugadores y actas**, una cuenta de Dirección con permiso
 
 La portada, los equipos, los partidos, las clasificaciones y los datos colectivos se consultan directamente. Para consultar las fichas individuales de todos los equipos con actas, entra en **Estadísticas → Jugadores y actas**. Usa el correo autorizado por el club y el código de seis cifras. Los enlaces antiguos a jugadoras abren esta misma vista. Se mantienen los datos reales y las imágenes del club.
 
+### Consultar el acta de un resultado
+
+Abre un marcador y pulsa **Consultar acta** con una cuenta que tenga permiso de actas. Se abre la ficha de lectura de ese partido sin cambiar el equipo elegido en Estadísticas. En un derbi puedes elegir el equipo. Si hay un original enlazado, el botón lleva a Gisaski, Basketbasko o FEB. La ficha pública FEB también se puede consultar sin cuenta.
+
+La base de datos conserva las lecturas, comprobaciones y referencias disponibles. La importación puede descargar un documento para leerlo, pero no garantiza una copia permanente. Si falta, la ficha indica la situación y conserva los datos ya extraídos. La agenda, las notificaciones y el enlace que se comparte excluyen los documentos privados. El acceso desde un marcador utiliza los mismos permisos que Estadísticas.
+
 ### Nire Ointxe · Mi Ointxe
 
 Pulsa la estrella de la cabecera y elige uno o varios equipos. Las estrellas que ya habías marcado en Equipos siguen disponibles. En [Mi Ointxe](https://ointxe.pages.dev/#favoritos) verás tu próxima jornada con indicaciones para llegar, el último resultado de cada equipo, sus fases y las noticias relacionadas. Si aún falta el calendario de un equipo, su ficha sigue accesible. Puedes cambiar la selección en **Editar equipos**.
@@ -219,6 +225,13 @@ Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de 
 6. **Portada.** Elige una de las tres posiciones y confirma la publicación. Si hay varias noticias vigentes para un mismo puesto tiene prioridad la última que se publicó. Los huecos se completan automáticamente. **Sin fijar** permite que la selección dependa de la actualidad.
 7. **Crónicas.** Busca un partido terminado por equipo o rival. **Crear crónica** genera un borrador bilingüe con el marcador federativo. Puede destacar un duelo anterior, una victoria por la mínima o una racha contrastada en la misma fase. Los puntos acumulados quedan fuera de las crónicas. Ante un 20–0 se reproduce el resultado oficial sin atribuir causas. Es un texto editable que refleja los datos del momento. La ficha vinculada sí se actualiza al cambiar el resultado oficial. Revisa el texto si se rectifica un marcador.
 
+### Preparar el próximo campus
+
+1. En [Noticias y portada](https://ointxe.pages.dev/#admin/noticias), busca el campus anterior y pulsa **Nueva edición**. Puedes consultar el texto anterior mientras redactas. El borrador recibe su propio identificador y parte sin formularios, fechas, fotos subidas ni traducciones antiguas. Guarda el borrador con un título.
+2. Prepara ambos idiomas, la foto autorizada y el enlace de inscripción. En **Fechas y horarios** fija el inicio y la retirada. Elige la posición en portada si procede. Revisa la vista previa y pulsa **Programar**. **Editar** sirve para corregir una misma convocatoria.
+3. [Campus](https://ointxe.pages.dev/#club/campus) destaca la convocatoria publicada más reciente. Si basta la noticia, el programa anterior se conserva plegado con su formulario inactivo. Si también cambian las tarifas, horarios, cartel o álbum, programa la ficha **Páginas del club → Campus** con el mismo título en los dos idiomas. Su historial permite recuperar la versión previa. La ficha admite una fecha de cierre de inscripciones propia.
+4. Al llegar la retirada, la noticia se conserva en administración y deja de estar disponible al público. Para conservar una crónica pública, publica el resumen sin el formulario de inscripción. Los borradores y las noticias programadas quedan fuera de la web hasta su publicación.
+
 ### Acceso y almacenamiento
 
 - La web es pública y el panel es privado. La variable opcional `CLUB_NEWS_EDITORS` admite correos separados por comas para personas de Comunicación. Esta opción no concede acceso a las actas ni invita a usuarios. La comprobación se realiza en el servidor.
@@ -232,6 +245,10 @@ El catálogo inicial se sirve desde `app/public/img/home` en WebP. Las fotos de 
 - [Smartlog Ointxe](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_preparaci%C3%B3n-innovaci%C3%B3n-actitud-activity-7529072255243472896-yO0b) (portada y noticia), [Ondoan](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_hay-derrotas-que-no-restan-ense%C3%B1an-fortalecen-activity-7518945346710859777-_eo-) y [Ointxapeldunak](https://es.linkedin.com/posts/ointxe-arrasate-saskibaloi-taldea_smartlog-group-ointxapeldunak-berriro-activity-7518559647386042369-IcSA), de las publicaciones de Ointxe.
 - [Campus](https://ointxe.eus/wp-content/uploads/2026/11/ointxe-kanpusa-2025-01-tiroa.jpg), [cantera](https://ointxe.eus/wp-content/uploads/2026/09/ANG_9195f.jpg) y [escuela](https://ointxe.eus/wp-content/uploads/2026/09/ANG_1516f.jpg), del sitio del club. [Programa del campus](https://ointxe.eus/gabonetako-kanpusa/).
 - [Escudo del Basket Almeda](https://imagenes.feb.es/Imagen.aspx?i=1008887&ti=1), de la FEB.
+
+Los escudos de los rivales proceden de las fichas y calendarios de Gisaski, Basketbasko y FEB. La web consulta la propia fase, el resto de la temporada cuando hay una coincidencia inequívoca y el catálogo de nombres comprobados. Se omiten escudos genéricos del organizador. Si falta la copia de Pages, se intenta la imagen original antes de mostrar las iniciales. Los originales verificados tienen URL y huella en `app/portal/escudos.json`. Al preparar la publicación, `app/portal/club-media.mjs` verifica cada copia en `archivo/escudos/`.
+
+Para identificar nuevas ausencias, ejecuta `node app/scripts/check-crests.mjs` con una o varias agendas públicas guardadas como archivos JSON. Por defecto lee la agenda incluida. Una ausencia no bloquea la importación deportiva. Añade solo equivalencias verificadas a `app/crests.mjs`. La revisión del 29 de diciembre cubre 347 de 347 partidos contra otros clubes en 2026/27, 513 de 516 en 2025/26 y 538 de 540 en 2024/25. Los dos derbis de la campaña actual usan el escudo local en ambos lados.
 
 ### Cabeceras de las secciones
 

@@ -1,0 +1,522 @@
+{
+  "adba": {
+    "file": "adba.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952564&ti=1",
+    "sha256": "7b75a04bb5b612826b3de9c44571b5d4ea6c6ce9600532cf7329327f4438ea77"
+  },
+  "agurain": {
+    "file": "agurain.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/5qJnOXGZfYkoibtc.png",
+    "sha256": "976722e0d091e79bd6cb0afc17877c519d687a20e2a4cd9ef08054d0eab7f61e"
+  },
+  "aldapeta": {
+    "file": "aldapeta.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/521710_Aldapeta_logo.png",
+    "sha256": "8e4fce4e5c9acb6afc2d59814a60e3d433c419111628c88dc418fdc83b902fde"
+  },
+  "alona-mendi": {
+    "file": "alona-mendi.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/59111_ONATE.jpg",
+    "sha256": "19d9aa47343238cd83d474587cee3f943f4576f6aee8e3ebea9413c928e677b7"
+  },
+  "amurrio": {
+    "file": "amurrio.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/hTqxcszRQKlOBPm8.jpeg",
+    "sha256": "596591831f58836102006f5e2355a23824d33fddcd406db2f5223a261ceacc44"
+  },
+  "andraitz": {
+    "file": "andraitz.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/1111_ANDRAITZ.jpg",
+    "sha256": "5bcde2c6285f2cb73c44908c735d9ea8578525eca9701bee67a79eea6b5df566"
+  },
+  "andratx": {
+    "file": "andratx.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=951777&ti=1",
+    "sha256": "96551f1eeefb43c8822d5423eb28eeefe2344b2566ad9f29f7d6537a7b8ddff3"
+  },
+  "anorga": {
+    "file": "anorga.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/30211_anorga.png",
+    "sha256": "420c687c3f360c32582e393090c46645b2fadcc2dac316af577f26b8010a1b96"
+  },
+  "araba": {
+    "file": "araba.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/ILuEkQVml2Soxcqj.png",
+    "sha256": "f93ee5ff56ec4ff8e181aeb36c8a8201d30601187ad6b4c7cc12d8e775146384"
+  },
+  "araberri": {
+    "file": "araberri.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=565074&ti=1",
+    "sha256": "4727465506f7b5dda8e0cda18e8a02ee50aac780ca928a1f01602501bd385122"
+  },
+  "araski": {
+    "file": "araski.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/mTfu5qUeY4hDTFkv.png",
+    "sha256": "a6e08a06070565dd8ad940d2bd928fe3a65496119cd415189ed062e42ab80d87"
+  },
+  "ardoi": {
+    "file": "ardoi.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/AbUxvIEzQl0dJBJL.jpg",
+    "sha256": "2f71aae6dac401d8775e01b3ae3d10cf97b8d7235faf2d28649eeb5346858fa0"
+  },
+  "aresko": {
+    "file": "aresko.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/41111_ESKO.jpg",
+    "sha256": "bc31e14097ff569f61138517c6677fcb9a2cd15e717a50f1ecff609c46562992"
+  },
+  "arxil": {
+    "file": "arxil.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=981283&ti=1",
+    "sha256": "8281afacf12307637ba5e33c11bb4d5daa3e17cf9ac3c2535f4047b354afba31"
+  },
+  "askartza": {
+    "file": "askartza.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/6YXBYQumLwjxuZwW.jpg",
+    "sha256": "4a31705a3b2565fa4e52a558273b5de55f4073f4fbb94d7b68527ac39d0db4e3"
+  },
+  "askatuak": {
+    "file": "askatuak.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/47111_ASKATUAK.png",
+    "sha256": "333557deca8e27d4d078370f796713d3c51a53371d48863b2a423612877bc6f2"
+  },
+  "atss": {
+    "file": "atss.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/35111_ATTCOSS.jpg",
+    "sha256": "85df583cf2a748afc90063d80878ee5cf737b0cf5f10f38e01abed313217c533"
+  },
+  "axular": {
+    "file": "axular.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/46211_axular.jpg",
+    "sha256": "8e59cffa4bfc8ba6e52512c6a15783e78e9cf1aeff9ebd43e69c0a5d343d2e7f"
+  },
+  "barakaldo": {
+    "file": "barakaldo.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008415&ti=1",
+    "sha256": "315e8ca2820aa7e0c23e24de10d0868d167b6e8430b8e5e67c5cbfd079ff8bac"
+  },
+  "baskonia": {
+    "file": "baskonia.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/Uwhc1bOEi2MD87jw.jpg",
+    "sha256": "7af9b9e75c5b2557e0307a4b60cb4d370f3d23d0f47787e212d12ea8cfc84ae8"
+  },
+  "bera-bera": {
+    "file": "bera-bera.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/45111_BERABERA.jpg",
+    "sha256": "5841d65c1e24ec020ad17af0c3b81e0ef6bc519e53e4e75585d442e69a9c32c5"
+  },
+  "bergara": {
+    "file": "bergara.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/2379_bergara.jpg",
+    "sha256": "a018b7e5e2b9e316eb36362d53c7e34f76b768165439de5e97bdff165f0ad4cb"
+  },
+  "bf-leon": {
+    "file": "bf-leon.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=979312&ti=1",
+    "sha256": "5889e24d68bde41729a9d566da1bcef933e763ef057244a36ea14513180d7adf"
+  },
+  "bilbao-basket": {
+    "file": "bilbao-basket.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/441DaE4KwH8NtwjC.jpg",
+    "sha256": "922b3ae50c3e54e7c732d4d04bd017d0ecd3e99055fb348d434e00f87cc1a7ae"
+  },
+  "bkl": {
+    "file": "bkl.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/43111_BKL.jpg",
+    "sha256": "2f7e3105cc582f8fc04e9299d7e8682e03f5418939fe12459c515984a27b682e"
+  },
+  "blendio": {
+    "file": "blendio.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952551&ti=1",
+    "sha256": "0ba63075b96c4a00f70a2e407f6b13c2b2fa7140dc1ba7827ed20a1f6e8e43e5"
+  },
+  "boet-mataro": {
+    "file": "boet-mataro.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=981357&ti=1",
+    "sha256": "b1e8925286ac837a398505e38ca2976b94824ec5707d7ac34b7c76166ba69ced"
+  },
+  "burgos": {
+    "file": "burgos.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=951499&ti=1",
+    "sha256": "74f886f9e695e04f956f92cc0d2adbebc0f00e0e87ddc31c3a246df3e204baf3"
+  },
+  "cantbasket": {
+    "file": "cantbasket.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=950927&ti=1",
+    "sha256": "53936f0464f1849db1b0fe1d3676f534adc3f704177c6bd6508e250658ff77ff"
+  },
+  "casa-rioja": {
+    "file": "casa-rioja.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/19711_alde.jpg",
+    "sha256": "4d3df59ef088f1fff1724cc32b85605be523f7535abf17d8cd6d51cf987ae7e7"
+  },
+  "claret-benimaclet": {
+    "file": "claret-benimaclet.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008939&ti=1",
+    "sha256": "0cc10b479e63e55cd40f966cba7183ce34faa4015898da3ae62cd14c55128c08"
+  },
+  "clavijo": {
+    "file": "clavijo.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=986932&ti=1",
+    "sha256": "1f6b61bbaaa50e41145ec58c66463d4a101185246e47a54b64f3bff9ca42ac55"
+  },
+  "cortegada": {
+    "file": "cortegada.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=980025&ti=1",
+    "sha256": "8450234f4332900f54d4ab6fe512a4535a411414e898423410b66a7f14d4bab1"
+  },
+  "debasket": {
+    "file": "debasket.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/2211_debasket.jpg",
+    "sha256": "199e41eddba002c7ec198b86df7d80474d0b1bf46054218f6055243402ea1c61"
+  },
+  "dolphins": {
+    "file": "dolphins.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/25111_DOLPHINS.png",
+    "sha256": "017fde824cf4918742e2178eeddc8d23c06521a63b68ad6aa966ba885e597b58"
+  },
+  "easo": {
+    "file": "easo.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/25269_LOGOTIPO-EASO-BASKET.png",
+    "sha256": "e2021f59b40f15cd4a64b2714436ebec903d696ef1904716d725ae1ae9365f5b"
+  },
+  "eibar": {
+    "file": "eibar.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/55211_katukale.jpg",
+    "sha256": "8115a0e3122d88c5b9ca7c8399387e48f9022709f28917b9b91ff75099233e8d"
+  },
+  "elgoibar": {
+    "file": "elgoibar.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/54289_Elgoibar.jpg",
+    "sha256": "2f14d7e8654906a263a6899547195985609bcdab4e6e16efd5e2c5ac9547876b"
+  },
+  "erroibide": {
+    "file": "erroibide.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/53111_CLUB%20BALONCESTO%20ERROIBIDE%2007.jpg",
+    "sha256": "195b8442af71b044061d9755986775107eaf53288c3875773b2cb19baf92e3d0"
+  },
+  "escolapios": {
+    "file": "escolapios.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/MEHWeb8atGOjBpP4.png",
+    "sha256": "3cd2af98e5537b8725111c8e3fe25e37643af67795a1bc4be35926aed0553ed3"
+  },
+  "ganbara": {
+    "file": "ganbara.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/136_ganbaraSaskibaloia.png",
+    "sha256": "c14dbcb4725d4f538bbbe7de5c1a423b0ed6143984d2b1a522574f0822d3da63"
+  },
+  "gbc": {
+    "file": "gbc.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/412711_image002.png",
+    "sha256": "e7e15b390b2d157b79a07be0403038d02af625e44ff7f53de23b28bec420b350"
+  },
+  "geieg": {
+    "file": "geieg.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008849&ti=1",
+    "sha256": "0240d5713afe731088e33f1a86bf9eb14232338a3e9fb2f8a7c71139c5bbbae4"
+  },
+  "gernika": {
+    "file": "gernika.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/XAHrXg02Sb62j4pO.png",
+    "sha256": "ecdfcd1a1fd6a600629241f5b7477eb89f50bbb98adbb22a02c2e60eac86248d"
+  },
+  "getxo": {
+    "file": "getxo.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/0uybHu1l62WDd8OD.png",
+    "sha256": "6fa986517b53c4583a4bb8a6c0c4ae21b37bc724e7a043955a06866cec60476b"
+  },
+  "gijon": {
+    "file": "gijon.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=982046&ti=1",
+    "sha256": "5fa66045c6c95dad50ac9669853a7167874790947cd3872ba9f4d00c96430beb"
+  },
+  "goierri": {
+    "file": "goierri.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/38111_GOIERRI.jpg",
+    "sha256": "5925b90aef890a5830ef69a8d34e57e046fe1fcf82caa96e5213665bec4fabe0"
+  },
+  "hernani": {
+    "file": "hernani.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/11211_hernani.jpg",
+    "sha256": "8d74d6dde92c760a681606087caceb14155067ccafb3f0366d94324accdaece8"
+  },
+  "hondarribia": {
+    "file": "hondarribia.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/679_marca%20ikasbasket23%20color.png",
+    "sha256": "ed3b7710540dc86b8845f6a0ba3599b0ac89bcc8f03bd8247dfc630e29cd2ae8"
+  },
+  "hoops": {
+    "file": "hoops.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/26227_logos_HOOPS_ESCUDO_verde.png",
+    "sha256": "aa065591e42150a00e6ef6f7b0e4bd5affd2f35648a8eecb1c3775026e5a3868"
+  },
+  "ibaeta": {
+    "file": "ibaeta.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/381510_IBAETABASKET_OFICIAL_2026.png",
+    "sha256": "3be8bff9926ae2adefd20609c6d31be44da4fe5d8f1408e59a93e428d26c9e15"
+  },
+  "ibaizabal": {
+    "file": "ibaizabal.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008861&ti=1",
+    "sha256": "1e8c7af9fe94968d5ba8ebaca6efa898824a257b8619c85ad5771b73af365666"
+  },
+  "inter": {
+    "file": "inter.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/42139_LOGO%20INTER%20NUEVO%20(1).jpg",
+    "sha256": "6a3eab4d489fc33a9ce8af4cdb2e6d2a1a50367347c6d38d1620b738af64fc46"
+  },
+  "irauli": {
+    "file": "irauli.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/14211_bosteko.jpg",
+    "sha256": "9898a61dc2df2bc077a3497938e52a7453c0df6d317d9d3c9add0b6f402e7806"
+  },
+  "iraurgi": {
+    "file": "iraurgi.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/15247_Iraurgi2.png",
+    "sha256": "8a77ec474f0569e27fbc5e018e631c4bea04f3666fe162f3c40d2d01aa799109"
+  },
+  "jotake": {
+    "file": "jotake.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/PPRL1CeqvDUvkq3W.jpg",
+    "sha256": "bddf992ca280a32198229c4924c8fc94bac85c2aed4a187b850d3e8308c17ba8"
+  },
+  "la-flecha": {
+    "file": "la-flecha.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008627&ti=1",
+    "sha256": "d5974b55cedd9f182550ee4f4992dee7478701be85cd8713a049614e55a420c6"
+  },
+  "la-salle-bilbao": {
+    "file": "la-salle-bilbao.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/sWjWObF0ZSKAqUTM.png",
+    "sha256": "98e173be0a95c1254ecefc10e282be7bf10bd4d0532b123d09bd2d1877faffd4"
+  },
+  "lagunak": {
+    "file": "lagunak.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/RSpukgScRJEOfmLf.jpeg",
+    "sha256": "548f085329e41dae008bf73306b89b5410c916ec6bb34d4ccd7481186b8f7309"
+  },
+  "larraona": {
+    "file": "larraona.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/UFYlvTCipHr5VgVj.jpg",
+    "sha256": "c251c4e3d208ef871534439e0593c7b8e9f3c3d7df3a6af590e9d009f8c74476"
+  },
+  "leioa": {
+    "file": "leioa.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/Mit8qZITsQ3XD548.png",
+    "sha256": "80aa443f06fea32f5bce8c75a70514ecfe5e3176e7289a52a0c546dad58e896f"
+  },
+  "liceo-monjardin": {
+    "file": "liceo-monjardin.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/jeHxNVpotud55us8.png",
+    "sha256": "a67d41f3fcb7b0cde3e0f4c6806ecb4fdf001d6019cdaf6fea7608a7e6ea8365"
+  },
+  "lleida": {
+    "file": "lleida.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=979955&ti=1",
+    "sha256": "ba9c944cea40484dacce0ce3bc046673d68ebc0b6ed387e7e03110c4a806c25d"
+  },
+  "logrobasket": {
+    "file": "logrobasket.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952231&ti=1",
+    "sha256": "cdcd3de3f998cfaed4193367cac068962f6ad22ed6f1fcd2aee96bbe6f02443d"
+  },
+  "loiola-indautxu": {
+    "file": "loiola-indautxu.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/2zspxPEQHogRcrcZ.png",
+    "sha256": "18427ff45165609a9f1f217d0c8ae7bdacd97a7e07e96c0fe9944fba195b66ce"
+  },
+  "luberri": {
+    "file": "luberri.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/2177_Captura%20de%20pantalla%202025-05-23%20155241.png",
+    "sha256": "0553e40c1048164f632c5890becc9a89b88bcea01716051de27c9bd4c1c4279f"
+  },
+  "manresa": {
+    "file": "manresa.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008862&ti=1",
+    "sha256": "cf10ea51111df5bd40d6a396bdee4bdbefd3c0f4b9c6602114385d7e24284b6d"
+  },
+  "marianistas": {
+    "file": "marianistas.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/yo53K1GqgojmDT0w.png",
+    "sha256": "50539f7e09b641161725773aa8e87e1471732538abc9ce6a062347aa1e3d2c5d"
+  },
+  "maristas-coruna": {
+    "file": "maristas-coruna.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=981340&ti=1",
+    "sha256": "4453594e5560ce68674a5a504655a2459dfc66fbe943749cb226bfff111aff22"
+  },
+  "miribilla": {
+    "file": "miribilla.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/kMwMt1gbrdQjClgH.jpg",
+    "sha256": "fa3ce0e5702e9132eea8032899b1eaeb0a750b0f49c8f775630a59de8423fd52"
+  },
+  "mundarro": {
+    "file": "mundarro.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/14111_ASTIGARRAGAKO%20image003.jpg",
+    "sha256": "9bcb77db1c2b07faa67c036b845171df428f3972bd2db489ea9e904b5defa097"
+  },
+  "mutilbasket": {
+    "file": "mutilbasket.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=950767&ti=1",
+    "sha256": "f43988f82fca4d89567dd72bb1b5df8e5c32bc41cc44b5248611fc8f7a9d9106"
+  },
+  "navasket": {
+    "file": "navasket.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/77MY4b0imMBtTMyd.jpeg",
+    "sha256": "b8c91812903f2d3618135faac546c8277b34219e86f6686218d55511bf155702"
+  },
+  "oiarso": {
+    "file": "oiarso.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/2111_OIARSO.jpg",
+    "sha256": "4194e188519d332115aac27258a54d1e9597d1deac90126a7b04cb98b70c0193"
+  },
+  "ordizia": {
+    "file": "ordizia.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/51111_ORDIZIA.jpg",
+    "sha256": "cf51c8e704b3bacd75f7728feeb9b72f11e11b341a1f53aeefa7771d58e8d8e6"
+  },
+  "ostadar": {
+    "file": "ostadar.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/7111_Ostadar_logo.jpg",
+    "sha256": "328350182d05efa6695b360d2ea717778d6f00a19bf362fd52a0e95d4e046df3"
+  },
+  "padura": {
+    "file": "padura.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/wnGUYQvqaNgjYvj8.png",
+    "sha256": "b9e6139ffea8a4224b5f2fc6b12bb6e220b151066eddefe066646af8a8477e88"
+  },
+  "pielagos": {
+    "file": "pielagos.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=950727&ti=1",
+    "sha256": "4260f9574433a6b63e4ce8ce1090e730f689c06d5b819bcf6ac8773b4d3011c4"
+  },
+  "ponce": {
+    "file": "ponce.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952230&ti=1",
+    "sha256": "f1a2b1cbb49406604fca19fb3e8d1ca16c105a1a526329f89e4f7e77030de051"
+  },
+  "real-valladolid": {
+    "file": "real-valladolid.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952037&ti=1",
+    "sha256": "6ad7046dbdf25bf2287d51e1daa60800d50630e749e85e34680f1f0e01400934"
+  },
+  "reino-leon": {
+    "file": "reino-leon.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1010490&ti=1",
+    "sha256": "0937869e7ec3d044e200b9f4f5402d40231d67b52d5e7c9a0eb9ed2c08ef888e"
+  },
+  "salesianos": {
+    "file": "salesianos.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/XMgRsO07K79swKVV.jpeg",
+    "sha256": "14226453c48cfa11c76d1f27bc289070317b3756c0b9d96805b1de55bdbce105"
+  },
+  "santurtzi": {
+    "file": "santurtzi.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=922304&ti=1",
+    "sha256": "0679a94c3955f7e5e1cc3ea76f10380e1c98897150d2a0cab52f91aaa6dc822c"
+  },
+  "santutxu": {
+    "file": "santutxu.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/GyUM2Zs4f3JR1umB.jpg",
+    "sha256": "2f2ab3f5fdef327c8c37206a26c6ad07a947e4d65c009666e4947e344c60e49d"
+  },
+  "segle-xxi": {
+    "file": "segle-xxi.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008892&ti=1",
+    "sha256": "e292aefb6c4a40b96fbc9e4a5cd281acc830e34f6245a2b05f455f62fba93ae8"
+  },
+  "solares": {
+    "file": "solares.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=950667&ti=1",
+    "sha256": "e5841a729a7371f7c7f2e91266ef990d1e6c1369ce4326aa31517f8ab3d88fa0"
+  },
+  "stadium-casablanca": {
+    "file": "stadium-casablanca.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1009096&ti=1",
+    "sha256": "2dc7b0a7a18448171b50e014224f0ae8b1d2e6182e05a76bc94919c3d654ea1b"
+  },
+  "summa-alda": {
+    "file": "summa-alda.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/19111_SUMMA.jpg",
+    "sha256": "32bb9e114e5387be8cc43d5f73bd35b777cb93fdfbbafdaac4630bd99ae5d6d2"
+  },
+  "tabirako": {
+    "file": "tabirako.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/qMvvP4Hd6OqhUFPZ.png",
+    "sha256": "0af62f6dde320b36fa73e7861ec685404990b896a2d7baa0bee0c24f00e4c57a"
+  },
+  "take": {
+    "file": "take.png",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/31309_TAKE%20txuria.png",
+    "sha256": "18e685fb584ac74e1bafb677248174101e866e29c3891dbf7f104b40a0962926"
+  },
+  "tecnun": {
+    "file": "tecnun.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/56211_tecnun.jpg",
+    "sha256": "f11e5292ee4c5db4cd5a9cf9df8fce7fbec8b710cf9beb58208690cfc82201b1"
+  },
+  "tgn": {
+    "file": "tgn.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008923&ti=1",
+    "sha256": "def46779807094d8db6d06b13d748b3a86cd475cee85f397a13aa100d1405900"
+  },
+  "toju": {
+    "file": "toju.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/6LJ0HzdvQWzVGPjB.png",
+    "sha256": "d3c9ba2add712f1cef6650c1f3748031927a6140e851ebec9305397f28a6d2c9"
+  },
+  "tordera": {
+    "file": "tordera.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=952562&ti=1",
+    "sha256": "6c46f2a36c1c61c9d9f2d815781adc151df627d40aefba56570e1ae88ab91fe2"
+  },
+  "ue-mataro": {
+    "file": "ue-mataro.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008949&ti=1",
+    "sha256": "283847ee7b0ae76313487eba04d228d8f836472aecfd3564816b0ca8871af136"
+  },
+  "unamuno": {
+    "file": "unamuno.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/6mq5DFTH38lOMlk4.png",
+    "sha256": "2a2a24255b3dd711cec4e555b4587a4947984a54e50ff8230238852dc995b75a"
+  },
+  "unibasket": {
+    "file": "unibasket.jpg",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=951843&ti=1",
+    "sha256": "51a919d1a10afc98a1aa473300c8fd14cd77e127060291fff9f113c0f6984423"
+  },
+  "urgatzi": {
+    "file": "urgatzi.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/fBjZTGaoWBNNw6Ba.jpg",
+    "sha256": "bd626b85b056d07a71ffe4e3a8053220f2c549b938d1cf5416e2ecf772eb2de2"
+  },
+  "valle-egues": {
+    "file": "valle-egues.png",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/1zVk6tG66698Xyys.png",
+    "sha256": "b36b7d9434bad24a31122804a62d0c014fdaacf60929dc515a5afc14096a4428"
+  },
+  "viladecans": {
+    "file": "viladecans.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1008938&ti=1",
+    "sha256": "50ad594fed863a1bbe085255d6e1c58c695a89442e52a4dda1f1d9f0ba4e941c"
+  },
+  "xerez": {
+    "file": "xerez.png",
+    "source": "https://imagenes.feb.es/Imagen.aspx?i=1009104&ti=1",
+    "sha256": "b710a681b2cec390dfa43c89ac20c9bbf1411674b027d36a1996b4b7c295e7f8"
+  },
+  "zast": {
+    "file": "zast.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/35111_ZAST.jpg",
+    "sha256": "7cd0fea1a7d1f9697a04ba03f448f74409d306c7ca6142d09c190b7c72702cc1"
+  },
+  "zornotza": {
+    "file": "zornotza.jpg",
+    "source": "https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/rb4eVYbn0BF0QczJ.jpg",
+    "sha256": "894331d145ef59da659745cc5ea05a2fca99b5d3a23c0138737d82bf8c744a78"
+  },
+  "zurrut": {
+    "file": "zurrut.jpg",
+    "source": "https://www.afedegi.com/baloncesto/GDA/images/Fotosclubes/baloncesto/251311_EquipoZurrut.jpg",
+    "sha256": "355c28ecb2a8f19c3eb8b4094fd3966817bfe9e040ffe3a19df50ebc976eca40"
+  }
+}

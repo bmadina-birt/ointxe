@@ -9,7 +9,7 @@ export const join=seed.school.registration,campusForm=seed.campus.registration;
 const maps='https://www.google.com/maps/search/?api=1&query=';
 export const mail=(email,subject,body='')=>'mailto:'+email+'?subject='+encodeURIComponent(subject)+(body?'&body='+encodeURIComponent(body):'');
 const external='target="_blank" rel="noopener noreferrer"';
-const open=({page,now})=>page.open&&(!page.until||page.until>=now+'T'+madridTime().slice(11));
+export const registrationOpen=({page,now})=>page.open&&(!page.until||page.until>=now+'T'+madridTime().slice(11));
 
 export function campus(ctx){
   const {t,I,esc,local,page:p}=ctx;
@@ -24,10 +24,10 @@ export function campus(ctx){
     <dl class="clubRates"><div><dt>${t('Campus completo','Kanpus osoa')}</dt><dd>${esc(p.full)} €</dd></div><div><dt>${t('Días sueltos','Egun solteak')}</dt><dd>${esc(p.daily)} € <small>${t('por día','eguneko')}</small></dd></div></dl>
     <p>${local(p.terms)}</p>
     <div class="clubActions">
-    ${open(ctx)?`<a class="btn" href="${esc(p.registration)}" ${external}>${t('Formulario de inscripción','Izena emateko inprimakia')} ${I(ArrowUpRight,17)}</a>`:''}
+    ${registrationOpen(ctx)?`<a class="btn" href="${esc(p.registration)}" ${external}>${t('Formulario de inscripción','Izena emateko inprimakia')} ${I(ArrowUpRight,17)}</a>`:''}
     <a class="outline" href="tel:${p.phone.startsWith('+')?'':'+34'}${p.phone.replace(/[^+\d]/g,'')}">${I(Phone,17)} ${esc(p.phone)}</a>
     <a class="outline" href="${esc(mail(p.email,t(...p.title)))}">${I(Mail,17)}${esc(p.email)}</a></div>
-    ${open(ctx)?'':`<p>${t('Inscripción cerrada. Contacta con el club para otras convocatorias.','Izen-ematea itxita dago. Hurrengo deialdien berri izateko, jarri harremanetan klubarekin.')}</p>`}
+    ${registrationOpen(ctx)?'':`<p>${t('Inscripción cerrada. Contacta con el club para otras convocatorias.','Izen-ematea itxita dago. Hurrengo deialdien berri izateko, jarri harremanetan klubarekin.')}</p>`}
     <h3>${t('Del ejercicio al partido','Ariketatik partidara')}</h3>
     <p>${local(p.program)}</p><p class="clubFormats">${esc(p.formats)}</p>
     ${themes(ctx,p.activities.map(a=>[local(a.title),local(a.body)]))}
@@ -49,7 +49,7 @@ export function members(ctx){
   return `<h3>${t('Abonos de temporada','Denboraldiko abonuak')} · ${esc(p.season)}</h3>
     <dl class="clubPrices">${p.rates.map(r=>`<div><dt>${local(r.title)}</dt><dd>${local(r.value)}</dd></div>`).join('')}</dl>
     <div class="clubActions">
-      ${open(ctx)?`<a class="btn" href="${esc(contact)}" ${p.registration?external:''}>${I(p.registration?ArrowUpRight:Mail,17)}${t('Solicitar abono','Eskatu abonua')}</a>`:t('Solicitudes cerradas','Eskaerak itxita')}
+      ${registrationOpen(ctx)?`<a class="btn" href="${esc(contact)}" ${p.registration?external:''}>${I(p.registration?ArrowUpRight:Mail,17)}${t('Solicitar abono','Eskatu abonua')}</a>`:t('Solicitudes cerradas','Eskaerak itxita')}
       <a class="outline" href="mailto:${esc(p.email)}">${esc(p.email)}</a>
     </div>
     <h3>${t('Cómo conseguir tu abono','Nola lortu abonua')}</h3>

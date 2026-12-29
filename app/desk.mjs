@@ -1,6 +1,6 @@
 import {RefreshCw,LockKeyhole} from 'lucide';
 import {initialNews,matchArticle} from './home.mjs';
-import {newArticle,checkArticle,currentText,madridTime,publishedFeed,showDate,statusOf} from './news.mjs';
+import {newArticle,newCampusEdition,checkArticle,currentText,madridTime,publishedFeed,showDate,statusOf} from './news.mjs';
 import {dashboard,editorView,errorText,photoFields,previewView,publishName,rowsView,writingView} from './desk-view.mjs';
 import {attachComposer,uploadPhoto} from './desk-tools.mjs';
 import {clubRequest} from './requests.mjs';
@@ -51,14 +51,21 @@ export function createDesk(onFeed){
   function begin(){
     const [,id,game,slot]=s.hash.split('/');
     const row=s.rows.find(r=>r.id===id);
-    if(id==='nueva'){
+    if(id==='edicion'){
+      const source=s.rows.find(r=>r.id===game);
+      const previous=source?.draft||source?.live;
+      if(previous?.category==='campus'){
+        s.reference=previous;
+        s.article=newCampusEdition('n-'+crypto.randomUUID());
+      }
+    }else if(id==='nueva'){
       const key='n-'+crypto.randomUUID();
       s.article=game&&game!=='pos'?matchArticle(key,ctx.data,ctx.now,game):newArticle(key);
     }else if(row&&!row.archived){
       s.row=row;
       s.article=structuredClone(row.draft||row.live);
     }
-    if(s.article&&slot&&['1','2','3'].includes(slot))s.article.slot=Number(slot);
+    if(s.article&&!s.reference&&slot&&['1','2','3'].includes(slot))s.article.slot=Number(slot);
     if(!s.article&&!['','cronicas','portada'].includes(s.tab)){
       location.replace('#admin');
       return;
@@ -98,6 +105,7 @@ export function createDesk(onFeed){
     if(action==='publish'){
       lines.push(scheduled?t('Disponible desde ','Noiztik ikusgai ')+showDate(a.start):t('Será visible al confirmar.','Berretsitakoan ikusgai egongo da.'));
       if(scheduled&&row?.live)lines.push(t('La versión anterior se retirará al programar esta.','Aurreko bertsioa kenduko da hau programatzean.'));
+      if(a.category==='campus'&&!a.end)lines.push(t('Este campus quedará visible sin fecha de retirada.','Kanpus hau ikusgai geratuko da, amaiera-datarik gabe.'));
       if(a.end)lines.push(t('Retirada ','Amaiera ')+showDate(a.end));
       if(!a.eu.title.trim()||!a.es.title.trim())lines.push(t('Hay un solo idioma. Se mostrará ese texto en ambas versiones.','Hizkuntza bakarra dago. Bi bertsioetan testu hori agertuko da.'));
       if(a.slot)lines.push(t('Posición en portada ','Azaleko kokapena ')+a.slot+'. '+t('Sustituirá al destacado de esa posición mientras esté fijada.','Leku horretako albistea ordezkatuko du finkatuta dagoen bitartean.'));

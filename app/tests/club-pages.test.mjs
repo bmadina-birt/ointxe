@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {clubPages,official} from '../home.mjs';
-import {clubPage} from '../club-pages.mjs';
+import {clubPage,content} from '../club-pages.mjs';
 import {campusForm,join} from '../club-activities.mjs';
 import manifest from '../portal/club-media.json' with {type:'json'};
 import {checkAsset} from '../portal/club-media.mjs';
@@ -84,5 +84,24 @@ test('Los abonos muestran el vídeo, modalidades y solo los partidos de casa de 
     assert.ok(!page.match(/mailto:[^"]+body=[^"]+/)?.[0].includes('IBAN'));
     const matches=season.games.filter(g=>g.id.startsWith('feb-')&&g.homeId&&!g.archived&&g.status!=='cancelled');
     assert.deepEqual([...page.matchAll(/href="#partido\/([^"]+)"/g)].map(m=>m[1]),matches.map(g=>g.id));
+  }
+});
+
+test('El enlace estable del campus presenta la nueva edición y conserva el programa anterior sin su formulario',()=>{
+  const story={id:'n-'+crypto.randomUUID(),category:'campus',start:'2027-03-01T10:00',photo:'campus',
+    es:{title:'Campus de primavera',intro:'En Arrasate'},eu:{title:'Udaberriko kanpusa',intro:'Arrasaten'}};
+  for(const eu of [false,true]){
+    const ctx={t:(es,eus)=>eu?eus:es,eu,esc:String,tr:String,I:()=>'',now:'2027-03-05',data:{...season,news:{items:[story]}}};
+    const page=clubPage('campus',ctx);
+    assert.ok(page.includes('#noticia/'+story.id));
+    assert.ok(page.includes(eu?story.eu.title:story.es.title));
+    assert.ok(!page.includes(campusForm));
+    assert.match(page,/pastCampus.*2026-kartela\.webp/s);
+    assert.equal((page.match(/data-photo=/g)||[]).length,7);
+    const updated={...content(season,'campus'),title:[story.es.title,story.eu.title],until:'2027-03-20T17:00',registration:'https://example.org/campus'};
+    ctx.data.news.pages={campus:updated};
+    const program=clubPage('campus',ctx);
+    assert.ok(program.includes(updated.registration));
+    assert.doesNotMatch(program,/pastCampus/);
   }
 });

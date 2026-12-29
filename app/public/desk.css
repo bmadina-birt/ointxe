@@ -68,7 +68,12 @@
 .statePill.scheduled{color:#245bae;background:#edf4ff}
 .statePill.draft{color:#93560c;background:#fff3d4}
 .deskStatus small{font-weight:650;letter-spacing:0;text-transform:none;gap:4px}
-.deskTools{gap:6px}
+.deskTools{gap:6px;flex-wrap:wrap}
+.deskTools .editionLink{background:var(--wash);color:var(--violet)}
+.deskExplainer.editionHint{display:block}
+.editionHint details{margin-top:8px}
+.editionHint summary{font-weight:700;cursor:pointer}
+.editionHint p{white-space:pre-line;overflow-wrap:anywhere;margin-top:8px}
 .deskTools .outline{padding:9px 13px}
 .deskEmpty{padding:45px 22px;text-align:center}
 .gameNote time{font-weight:650;color:var(--quiet);padding:9px 11px;text-align:center;min-width:119px;border-radius:10px;font-size:14px;background:#f6f5f9}

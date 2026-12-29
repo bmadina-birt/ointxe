@@ -1,12 +1,15 @@
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
-import manifest from './club-media.json' with {type:'json'};
+import club from './club-media.json' with {type:'json'};
+import crests from './escudos.json' with {type:'json'};
+
+const manifest={...club,...Object.fromEntries(Object.values(crests).map(item=>['escudos/'+item.file,item]))};
 
 // El historial de Git guarda la procedencia y la huella, sin duplicar fotos ni documentos.
 // La copia de Pages sirve para preparar la siguiente publicación desde un checkout vacío.
 export function checkAsset(name,bytes){
-  if(!/^[a-z0-9-]+\/[a-z0-9-]+\.(webp|pdf|mp4)$/.test(name)||
+  if(!/^[a-z0-9-]+\/[a-z0-9-]+\.(webp|pdf|mp4|png|jpg)$/.test(name)||
     createHash('sha256').update(bytes).digest('hex')!==manifest[name]?.sha256)
     throw Error('Revisar el archivo del club '+name);
   return bytes;

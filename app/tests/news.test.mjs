@@ -154,3 +154,29 @@ test('Las imágenes requieren permiso. Solo se sirven al lector si una noticia p
   assert.equal((await photo(reader)).status,200);
   assert.equal((await photo({})).status,403);
 });
+
+test('Preparar y programar otro campus conserva la edición previa y solo destaca una',async()=>{
+  const {newCampusEdition}=await import('../news.mjs');
+  const winter=initialNews()[0],before=structuredClone(winter);
+  const a=newCampusEdition('n-'+crypto.randomUUID());
+  assert.equal(a.category,'campus');
+  assert.equal(a.photo,'campus');
+  assert.notEqual(a.id,winter.id);
+  for(const k of ['start','end','team','game','credit'])assert.equal(a[k],'');
+  assert.deepEqual(a.gallery,[]);
+  for(const k of ['eu','es'])assert.ok(Object.values(a[k]).every(v=>v===''));
+  a.es.title='Campus de primavera';a.eu.title='Udaberriko kanpusa';
+  a.es.intro='Consulta la convocatoria';a.eu.intro='Kontsultatu deialdia';
+  a.start='2026-12-27T09:00';a.end='2027-03-31T23:59';a.slot=2;
+  const draft=edit(null,'draft',a),scheduled=edit(draft,'publish',a);
+  const data={...calendar,news:publishedFeed([scheduled],now)};
+  assert.equal(data.news.items.length,0);
+  assert.equal(data.news.next,a.start);
+  data.news=publishedFeed([scheduled],a.start);
+  const issue=homeEdition(data,'2026-12-27',true);
+  assert.equal(issue.slides[1].key,a.id);
+  assert.ok(!issue.slides.concat(issue.front).some(s=>s.key===winter.id));
+  assert.equal(readStory(data,'2026-12-27',false,winter.id).key,winter.id);
+  assert.deepEqual(winter,before);
+  assert.deepEqual(publishedFeed([scheduled],a.end).items,[]);
+});
