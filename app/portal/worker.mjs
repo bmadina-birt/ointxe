@@ -87,7 +87,7 @@ export function portalWorker(files,poster,panel){
     const studio=path==='/carteles.js'||path==='/panel.js';
     try{
       if(path==='/avisos'){
-        const check=await fetch(origin+'/perfil',{headers:{Authorization:'Bearer '+token},redirect:'error'});
+        const check=await fetch(origin+'/perfil',{headers:{Authorization:'Bearer '+token},redirect:'manual'});
         if(!check.ok||(await check.json()).manage!==true)return error(403);
         if(!bucket)return error(503);
         const raw=await req.text();

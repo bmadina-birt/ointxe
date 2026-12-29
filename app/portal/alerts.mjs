@@ -66,14 +66,15 @@ export async function overview(bucket){
   if(!bucket)return null;
   const [stamp,season,list,preview]=await Promise.all([stampKey,seasonKey,devices,ROOT+'preview.json'].map(k=>read(bucket,k)));
   const next=season.value?.candidate;
-  return {watch:stamp.value,season:season.value,devices:(list.value||[]).filter(d=>d.until>Date.now()).length,
+  const {snapshot,...watch}=stamp.value||{};
+  return {watch:stamp.value?watch:null,season:season.value,devices:(list.value||[]).filter(d=>d.until>Date.now()).length,
     preview:next&&preview.value?.season===next.season&&preview.value.id===next.id?preview.value:null};
 }
 async function deliver(device,vapid){
   const sub=await validDevice(device.subscription);
   if(!sub)return 410;
   const payload=await buildPushPayload({data:{lang:device.lang},options:{ttl:3600,topic:'ointxe-admin'}},sub,vapid);
-  const response=await fetch(sub.endpoint,{...payload,redirect:'error',signal:AbortSignal.timeout(6000)});
+  const response=await fetch(sub.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(6000)});
   await response.body?.cancel();
   return response.status;
 }
@@ -83,7 +84,7 @@ async function deliver(device,vapid){
 export async function distribute(bucket,current,previous,hour,now,send=deliver){
   const {value,etag}=await read(bucket,devices);
   if(!value?.length)return {sent:0,failed:0};
-  const list=[],due=current.filter(id=>previous.includes(id));
+  const list=[],retry=[],due=current.filter(id=>previous.includes(id));
   let sent=0,failed=0,dirty=false,attempts=0,vapid;
   for(const item of value){
     if(item.until<=now){dirty=true;continue;}
@@ -95,12 +96,18 @@ export async function distribute(bucket,current,previous,hour,now,send=deliver){
         vapid??=await credentials(bucket);
         const code=await send(item,vapid);
         if(code===404||code===410){dirty=true;continue;}
-        if(code>=200&&code<300){item.sent=due;item.last=now;sent++;dirty=true;}
-        else failed++;
-      }catch{failed++;}
+        if(code>=200&&code<300){
+          item.sent=due;item.last=now;sent++;dirty=true;
+          list.push(item);
+          continue;
+        }
+      }catch{}
+      // Dos dispositivos en fallo no deben bloquear al resto de Dirección.
+      failed++;dirty=true;retry.push(item);
+      continue;
     }
     list.push(item);
   }
-  if(dirty)await save(bucket,devices,list,etag);
+  if(dirty)await save(bucket,devices,list.concat(retry),etag);
   return {sent,failed};
 }

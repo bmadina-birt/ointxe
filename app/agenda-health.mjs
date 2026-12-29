@@ -17,7 +17,7 @@ export function nextReview(stamp){
 
 export function checks(data,ids,now,t,review){
   const waiting=[],gaps=[],pending=[],duplicates=[],late=[],conflicts=[],watch=[],soon=[];
-  const slots=new Set(),horizon=add(now,3);
+  const slots=new Set(),horizon=add(now,3),yesterday=add(now,-1),limit=add(now,10);
   const items=review?.season===data.season?review.conflicts||[]:[];
   const crossed=new Map(items.map(row=>[row.id,row]));
   for(const id of ids){
@@ -40,8 +40,8 @@ export function checks(data,ids,now,t,review){
       continue;
     }
     if(g.score)continue;
-    if(g.day<add(now,-1)&&!/^gis-29-618-24[56]-/.test(g.stage))late.push(g);
-    if(g.day>=now&&g.day<=add(now,10)&&!confirmed(g))(g.day<=horizon?pending:soon).push(g);
+    if(g.day<yesterday&&!/^gis-29-618-24[56]-/.test(g.stage))late.push(g);
+    if(g.day>=now&&g.day<=limit&&!confirmed(g))(g.day<=horizon?pending:soon).push(g);
   }
   return {waiting,gaps,pending,duplicates,late,conflicts,watch,soon};
 }
