@@ -10,10 +10,10 @@ const reviewKey='continuity/v1/review.json';
 const privateJSON={contentType:'application/json',cacheControl:'private, no-store'};
 
 // Permiso exclusivo de publicación de controles, separado de las actas y la copia cifrada.
-export async function allowed(token,jwks=keys){
+export async function allowed(token,jwks=keys,audience='ointxe-continuity'){
   try{
     const {payload:p}=await jwtVerify(token,jwks,{
-      algorithms:['RS256'],issuer,audience:'ointxe-continuity',maxTokenAge:'6m',clockTolerance:5,
+      algorithms:['RS256'],issuer,audience,maxTokenAge:'6m',clockTolerance:5,
       requiredClaims:['exp','iat','nbf']
     });
     return p.repository===repository&&String(p.repository_id)==='1476898409'&&String(p.repository_owner_id)==='67912572'&&

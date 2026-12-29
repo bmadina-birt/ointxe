@@ -864,6 +864,16 @@ button.pair:hover{background:var(--wash)}
 .oiAudit section,.oiAudit strong,.oiAudit>a{margin-top:13px;display:block}
 .oiAudit section a{display:block;font-weight:550;margin-top:5px}
 .oiAudit p{font-size:12px;margin:7px 0 0;color:#625970}
+.oiWatch{margin-top:14px;border-top:1px solid var(--line);display:grid;gap:12px;padding-top:14px}
+.oiWatch details{min-width:0}
+.oiWatch p{line-height:1.55}
+.oiPush{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.oiPush>div{flex:1 1 270px;min-width:0}
+.oiPush button{flex:none}
+.oiWatch button[hidden]{display:none}
+.oiPush button[aria-pressed=true]{color:#145c63;border-color:#94cacc;background:#eef9f8}
+.oiWatch ul{display:flex;gap:6px 16px;list-style:none;padding:0;flex-wrap:wrap}
+.oiWatch .textlink{margin:8px 0 0;padding:0}
 @media(max-width:620px){
  #clubPanel .oiAudit{padding:15px}
  .oiChecks{display:grid;grid-template-columns:1fr;padding:12px}

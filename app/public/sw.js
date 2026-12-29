@@ -12,3 +12,16 @@ self.addEventListener('fetch',event=>{
     return response;
   }).catch(()=>caches.match(u.pathname)));
 });
+
+self.addEventListener('push',event=>{
+  let eu=false;
+  try{eu=event.data?.json()?.lang==='eu';}catch{}
+  event.waitUntil(self.registration.showNotification('Ointxe Saskibaloia',{
+    body:eu?'Zuzendaritzak zerbait berrikusi behar du. Ireki panela.':'Hay algo que Dirección debe revisar. Abre el panel.',
+    icon:'/img/icon-192.png',tag:'ointxe-admin',renotify:false
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(new URL('/#admin',self.location.origin).href));
+});
