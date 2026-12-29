@@ -39,7 +39,7 @@ export function references(html,year){
   return {id:selected.id,season:seasonName(year),refs,complete};
 }
 async function page(id){
-  const r=await fetch(catalog+(id?'?temporada='+id:''),{redirect:'error',signal:AbortSignal.timeout(9000)});
+  const r=await fetch(catalog+(id?'?temporada='+id:''),{redirect:'manual',signal:AbortSignal.timeout(9000)});
   if(!r.ok||!r.headers.get('content-type')?.includes('text/html'))throw Error('source');
   const html=await r.text();
   if(html.length>600000)throw Error('size');

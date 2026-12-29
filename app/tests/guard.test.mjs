@@ -122,7 +122,7 @@ test('El envío real se prepara cifrado sin red. Sin aviso nocturno, duplicado o
   t.mock.method(globalThis,'fetch',async(url,r)=>{
     count++;
     assert.equal(url,sub.endpoint);
-    assert.equal(r.redirect,'error');
+    assert.equal(r.redirect,'manual');
     assert.equal(r.headers['content-encoding'],'aes128gcm');
     assert.match(r.headers.authorization,/^vapid /);
     assert.equal(r.body.byteLength,4096);
@@ -183,4 +183,57 @@ test('Solo la identidad de pretemporada puede proponer un inventario y los datos
   }
   assert.deepEqual((await overview(b)).preview.entries,[entry]);
   assert.ok(!b.files.has('continuity/v1/calendar.json'));
+});
+
+test('Una consulta parcial o redirigida preserva el control de fechas sin acusar un parón ni relanzar',async t=>{
+  const b=bucket(),old={...data,updated:iso(-45)};
+  await save(b,'continuity/v1/calendar.json',old);
+  await save(b,'continuity/v1/review.json',review);
+  const env={OINTXE_MEDIA:b,AGENDA_ACTIONS_TOKEN:'test-only'};
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    calls++;
+    assert.equal(init.redirect,'manual');
+    assert.equal(init.headers.Authorization,undefined);
+    return new Response(null,{status:302,headers:{Location:'https://example.invalid/'}});
+  });
+  const a=await guard(env,now,{page:get});
+  assert.equal(calls,1);
+  assert.deepEqual(a.workflow,{state:'unknown',reason:'github-302'});
+  assert.equal(a.unconfirmedSince,updated);
+  assert.deepEqual(a.problems,['delay']);
+  assert.equal(a.attempt,null);
+  const partial=async path=>{
+    if(path)throw Error('detalle que no se debe guardar');
+    return wait('');
+  };
+  const v=await guard(env,now+1800000,{page:get,github:partial});
+  assert.deepEqual(v.workflow,{state:'active',reason:'unavailable'});
+  assert.equal(v.unconfirmedSince,updated);
+  assert.equal(v.attempt,null);
+  assert.equal(await recover('token',v.workflow,async()=>assert.fail()),false);
+  const ok=await guard({OINTXE_MEDIA:b},now+3600000,{page:get,github:wait});
+  assert.equal(ok.unconfirmedSince,null);
+  assert.equal(ok.workflow.id,53);
+  const panel=agendaHealth({data,t:v=>v,now:today,ids:[],label:v=>v,shortDay:v=>v,esc:v=>v},
+    {review,control:{watch:a},status:{calendar:updated},last:{phase:'done',finished:updated},backup:updated},now);
+  assert.match(panel,/Sin confirmar/);
+  assert.doesNotMatch(panel,/Detenida|github-302/);
+});
+
+test('Dos dispositivos que no responden ceden el turno de envío a los demás',async()=>{
+  const b=bucket(),problems=['schedule'],seen=[];
+  for(const id of [1,2,3]){
+    const device=await subscription();
+    device.endpoint+=id;
+    await register(b,{action:'enable',subscription:device},now);
+  }
+  const send=async item=>{
+    const id=item.subscription.endpoint.slice(-1);
+    seen.push(id);
+    return id==='3'?201:503;
+  };
+  assert.deepEqual(await distribute(b,problems,problems,11,now,send),{sent:0,failed:2});
+  assert.deepEqual(await distribute(b,problems,problems,12,now+1800000,send),{sent:1,failed:1});
+  assert.deepEqual(seen,['1','2','3','1']);
 });

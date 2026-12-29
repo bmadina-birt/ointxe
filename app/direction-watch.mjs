@@ -17,7 +17,8 @@ export function watchView(control,t,esc,time){
     <details><summary>${t('Supervisión y dispositivos','Gainbegiratzea eta gailuak')}</summary>
       <p>${t('Control independiente en Cloudflare','Cloudflareko kontrol independentea')} · ${time(w?.checked)}</p>
       <p>${t('El segundo turno comprueba la última publicación 90 minutos después de la hora prevista.','Bigarren txandak aurreikusitako ordutik 90 minutura egiaztatzen du azken argitalpena.')}</p>
-      <p>${t('Programación de GitHub','GitHubeko programazioa')} · ${!w?.workflow?t('Sin confirmar','Baieztatu gabe'):w.workflow.state==='active'?t('Activa','Aktibo'):t('Detenida','Geldituta')}</p>
+      <p>${t('Programación de GitHub','GitHubeko programazioa')} · ${!w?.workflow||w.workflow.state==='unknown'?t('Sin confirmar','Baieztatu gabe'):w.workflow.state==='active'?t('Activa','Aktibo'):t('Detenida','Geldituta')}</p>
+      ${w?.unconfirmedSince?`<p>${t('No se han podido comprobar todas las ejecuciones desde','Ezin izan dira exekuzio guztiak egiaztatu data honetatik aurrera')} · ${time(w.unconfirmedSince)}. ${t('Se sigue comprobando la fecha de la agenda.','Agendaren data egiaztatzen jarraitzen dugu.')}</p>`:''}
       ${['disabled','inactive'].includes(w?.workflow?.state)&&!w.automatic?`<p>${t('Una persona con permisos de GitHub debe reactivar el flujo y ejecutarlo en main.','GitHubeko baimenak dituen norbaitek fluxua berraktibatu eta main adarrean exekutatu behar du.')}</p>`:''}
       <p>${t('Se comprueba cada media hora. Se avisa tras dos controles seguidos con la misma incidencia, entre las 8 y las 21 h. Solo se muestra un aviso genérico. Las suscripciones siguen activas al cerrar sesión y caducan a los 180 días.',
         'Ordu erdiro egiaztatzen da. Bi kontroletan jarraian arazo bera badago, abisu orokor bat bidaltzen da 08:00etatik 21:00etara. Harpidetzek aktibo jarraitzen dute saioa itxitakoan eta 180 egunera iraungitzen dira.')}</p>

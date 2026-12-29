@@ -11,16 +11,25 @@ const api='https://api.github.com/repos/bmadina-birt/ointxe/actions/workflows/ag
 const HOUR=3600000;
 const githubHeaders={'User-Agent':'Ointxe-Club-Continuity','Accept':'application/vnd.github+json'};
 async function github(suffix='',init={}){
-  const res=await fetch(api+suffix,{redirect:'error',signal:AbortSignal.timeout(7000),...init,
+  const res=await fetch(api+suffix,{redirect:'manual',signal:AbortSignal.timeout(7000),...init,
     headers:{...githubHeaders,...init.headers}});
-  if(!res.ok)throw Error('github');
+  if(!res.ok)throw Error('github-'+res.status);
   return init.method?true:res.json();
+}
+// Los códigos de diagnóstico son cerrados. No se conservan cuerpos ni cabeceras.
+function reason(error){
+  if(/^(github-\d{3}|workflow|no runs)$/.test(error?.message))return error.message;
+  return error?.name==='TimeoutError'?'timeout':'unavailable';
 }
 export async function inspectSchedule(call=github){
   const workflow=await call();
   if(workflow.path!=='.github/workflows/agenda.yml'||workflow.id!==434850950)throw Error('workflow');
   if(workflow.state!=='active')return {state:workflow.state==='disabled_inactivity'?'inactive':'disabled'};
-  const runs=await call('/runs?branch=main&per_page=4');
+  const runs=await call('/runs?branch=main&per_page=4').catch(e=>{
+    // Una lectura parcial no autoriza a decidir si se puede relanzar el flujo.
+    return {reason:reason(e)};
+  });
+  if(runs.reason)return {state:'active',reason:runs.reason};
   const current=runs.workflow_runs.filter(r=>r.head_branch==='main'&&r.workflow_id===workflow.id);
   if(!current.length)throw Error('no runs');
   const last=current[0];
@@ -58,7 +67,7 @@ export function evaluate({data,review,backup,workflow,season,previous,now}){
   }
   if(season?.candidate?.complete)problems.push('season/'+season.target);
   if(season?.failedSince&&season.failedSince<=add(today,-3))problems.push('catalog');
-  const retry=workflow&&workflow.state!=='disabled'&&!workflow.busy&&previous?.attempt!==slot&&
+  const retry=workflow&&!workflow.reason&&workflow.state!=='disabled'&&!workflow.busy&&previous?.attempt!==slot&&
     (workflow.state==='inactive'||(isFailure&&age(workflow.at,now)>1)||(late&&minutes>=90));
   return {clock,slot,late,problems,retry};
 }
@@ -66,7 +75,7 @@ export function evaluate({data,review,backup,workflow,season,previous,now}){
 // Credencial opcional del club. No se envía en las lecturas públicas.
 // Se respeta una pausa manual incluso cuando haya una publicación atrasada.
 export async function recover(token,workflow,call=github){
-  if(!token||!workflow||workflow.busy||!['active','inactive'].includes(workflow.state))return false;
+  if(!token||!workflow||workflow.reason||workflow.busy||!['active','inactive'].includes(workflow.state))return false;
   const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
   if(workflow.state==='inactive')await call('/enable',{method:'PUT',headers});
   await call('/dispatches',{method:'POST',headers,body:JSON.stringify({ref:'main'})});
@@ -77,7 +86,7 @@ export async function guard(env,now=Date.now(),options={}){
   const bucket=env.OINTXE_MEDIA;
   const [stamp,copy,comparison,storage,workflow]=await Promise.all([
     read(bucket,stampKey),read(bucket,'continuity/v1/calendar.json'),read(bucket,'continuity/v1/review.json'),
-    storageStatus(bucket),inspectSchedule(options.github).catch(()=>null)
+    storageStatus(bucket),inspectSchedule(options.github).catch(error=>({state:'unknown',reason:reason(error)}))
   ]);
   const data=publicCalendar(copy.value)?copy.value:null;
   const today=madridTime(new Date(now)).slice(0,10);
@@ -87,6 +96,7 @@ export async function guard(env,now=Date.now(),options={}){
   if(data&&archived!==data.updated&&await archive(bucket,data))archived=data.updated;
   const c=evaluate({data,review:comparison.value,backup:storage.backup,workflow,season,previous,now});
   const status={checked:new Date(now).toISOString(),slot:c.slot,late:c.late,problems:c.problems,workflow,archived,
+    unconfirmedSince:workflow?.reason?previous?.unconfirmedSince||new Date(now).toISOString():null,
     attempt:previous?.attempt||null,automatic:!!env.AGENDA_ACTIONS_TOKEN};
   if(status.automatic&&c.retry)status.attempt=c.slot;
   // Reserva la pasada antes de cualquier envío. Dos invocaciones concurrentes no relanzan dos veces.
@@ -104,7 +114,7 @@ export default {
   async scheduled(controller,env){
     try{
       const data=await guard(env,Date.now());
-      console.log(JSON.stringify({event:'control',issues:data?.problems?.length,sent:data?.sent,failed:data?.failed}));
+      console.log(JSON.stringify({event:'control',github:data?.workflow?.reason||data?.workflow?.state,issues:data?.problems?.length,sent:data?.sent,failed:data?.failed}));
     }catch{throw Error('No se pudo completar el control del club');}
   }
 };
