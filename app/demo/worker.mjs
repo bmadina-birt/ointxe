@@ -38,14 +38,16 @@ export const headers={
   'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afedegi.com https://imagenes.feb.es https://ointxe.pages.dev/archivo/; media-src 'self' https://ointxe.pages.dev/archivo/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 };
 const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
-async function published(url,ctx){
+async function published(url,ctx,force=false){
   const league=url.pathname==='/api/lf2';
   const past=url.pathname==='/api/agenda/2025-26';
   const resource=league?'/lf2':past?'/agenda/2025-26':'/agenda';
   const cache=globalThis.caches?.default;
   const key=new Request(url.origin+'/api'+resource);
   const hit=cache&&await cache.match(key).catch(()=>null);
-  if(hit)return hit;
+  // El botón del pie comprueba la última publicación y agrupa pulsaciones seguidas.
+  // Las lecturas normales, incluido el calendario de los móviles, reutilizan la caché.
+  if(hit&&(!force||Date.now()-Number(hit.headers.get('X-Ointxe-Revalidated'))<30000))return hit;
   // URL fija. No se envían a Neon ni la sesión ni las cabeceras del visitante.
   const response=await fetch(service+resource,{redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return error(503);
@@ -55,6 +57,7 @@ async function published(url,ctx){
   if(!validate(snapshot)||past&&snapshot.season!=='2025/26')return error(503);
   // Reutilizar el JSON de Neon evita volver a serializar la temporada en cada fallo de caché.
   const result=new Response(body,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
+    ...(force?{'X-Ointxe-Revalidated':String(Date.now())}:{}),
     'Cache-Control':league?'public, max-age=0, s-maxage=300':past?'public, max-age=600, s-maxage=86400':'public, max-age=60, s-maxage=600'}});
   if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key,result.clone()).catch(()=>{}));
   return result;
@@ -69,7 +72,8 @@ export function demoWorker(files){
     if(path==='/api/agenda/2025-26'&&url.search)return error(400);
     if((path==='/api/agenda'||path==='/api/agenda/2025-26'||path==='/api/lf2')&&request.method==='GET'){
       if(path==='/api/lf2'&&url.search)return error(400);
-      try{return await published(url,ctx);}catch{return error(503);}
+      const force=path==='/api/agenda'&&request.headers.get('X-Club-Refresh')==='1';
+      try{return await published(url,ctx,force);}catch{return error(503);}
     }
     // Pages normalmente sirve los estáticos sin invocar el Worker.
     if(files===null)return path.startsWith('/api/')?error(404):env.ASSETS.fetch(request);

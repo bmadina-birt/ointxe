@@ -129,3 +129,43 @@ test('El control solo copia la agenda de Neon. La reserva sirve la web y la susc
   live=data;
   assert.equal((await request('agenda')).headers.get('x-ointxe-agenda'),null);
 });
+
+test('En Pages la comprobación manual actualiza también la copia compartida y agrupa pulsaciones',async t=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'caches');
+  t.after(()=>original?Object.defineProperty(globalThis,'caches',original):delete globalThis.caches);
+  const copies=new Map();
+  const cache={
+    async match(key){return copies.get(key.url)?.clone();},
+    async put(key,value){copies.set(key.url,value);}
+  };
+  Object.defineProperty(globalThis,'caches',{configurable:true,value:{default:cache}});
+  let checked=stamp,live=prev;
+  t.mock.method(Date,'now',()=>checked);
+  const calls=t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.deepEqual(Object.keys(init.headers),['Accept']);
+    return live?Response.json(live):new Response(null,{status:503});
+  });
+  const worker=portalWorker(null);
+  const get=(force,path='agenda')=>{
+    const headers=force?{'X-Club-Refresh':'1'}:{};
+    return worker.fetch(new Request('https://test.invalid/api/'+path,{headers}),{},{waitUntil(){}});
+  };
+  assert.equal((await (await get(false)).json()).updated,prev.updated);
+  live=data;
+  assert.equal((await (await get(false)).json()).updated,prev.updated);
+  assert.equal((await (await get(true)).json()).updated,data.updated);
+  assert.equal((await (await get(false)).json()).updated,data.updated);
+  checked+=29000;
+  assert.equal((await (await get(true)).json()).updated,data.updated);
+  assert.equal(calls.mock.callCount(),2);
+  checked+=1000;
+  live=null;
+  assert.equal((await get(true)).status,503);
+  assert.equal(calls.mock.callCount(),3);
+  assert.equal((await (await get(false)).json()).updated,data.updated);
+  copies.set('https://test.invalid/api/agenda/2025-26',Response.json({past:true}));
+  assert.equal((await (await get(true,'agenda/2025-26')).json()).past,true);
+  assert.equal((await get(true,'lf2')).status,404);
+  assert.equal((await get(true,'actas')).status,403);
+  assert.equal(calls.mock.callCount(),3);
+});
