@@ -29,6 +29,14 @@ export function inventory(plan,preview,now=Date.now()){
   return {season:lead.season,id:lead.id,teams:teams.size,games:preview.games,
     checked:new Date(now).toISOString(),entries:entries.sort((a,b)=>a.first.localeCompare(b.first))};
 }
+// Los totales pueden crecer aunque desaparezca un equipo, un grupo o una jornada.
+// Mantener la última foto íntegra. Una retirada real también requiere contraste.
+export function retainsInventory(previous,next){
+  if(!previous||previous.season!==next.season)return true;
+  if(previous.id!==next.id||previous.teams>next.teams||previous.games>next.games)return false;
+  const byGroup=new Map(next.entries.map(e=>[e.id+'/'+e.stage,e.games]));
+  return previous.entries.every(e=>(byGroup.get(e.id+'/'+e.stage)||0)>=e.games);
+}
 export async function intake(req,bucket,headers,verify=allowed){
   const reply=(value,status=200)=>Response.json(value,{status,headers});
   const auth=req.headers.get('authorization')||'';
@@ -46,7 +54,11 @@ export async function intake(req,bucket,headers,verify=allowed){
   const snapshot=body.action==='save'&&!plan?.failedSince&&inventory(plan,body.preview);
   if(!snapshot)return reply({},422);
   const {value,etag}=await read(bucket,previewKey);
-  if(value?.season===snapshot.season&&(value.teams>snapshot.teams||value.games>snapshot.games))return reply({},409);
+  if(!retainsInventory(value,snapshot)){
+    // Mostramos la incidencia, pero nunca sustituimos el calendario válido por uno parcial.
+    if(!value?.discrepancy)await save(bucket,previewKey,{...value,discrepancy:snapshot.checked},etag);
+    return reply({},409);
+  }
   if(!await save(bucket,previewKey,snapshot,etag))return reply({},409);
   return reply({ok:true,teams:snapshot.teams,games:snapshot.games});
 }

@@ -1,3 +1,4 @@
+import {seasonName} from '../seasons.mjs';
 import {norm} from '../domain.mjs';
 import {read,save,seasonKey} from './alerts.mjs';
 const catalog='https://www.gisaski.eus/es/competicion/calendario/';
@@ -8,7 +9,7 @@ const labels={
   state:/^competicion estatal\b/,
   local:/^arrasate eskoriatza\b/
 };
-export const seasonName=year=>year+'/'+String(year+1).slice(-2);
+export {seasonName};
 function options(html,key){
   const tag=new RegExp('<ul\\b[^>]*\\bid=["\\x27]detalle_f_'+key+'["\\x27][^>]*>([\\s\\S]*?)</ul>','i');
   const list=html.match(tag)?.[1]||'';

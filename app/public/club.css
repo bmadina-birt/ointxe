@@ -606,10 +606,13 @@ button.pair:hover{background:var(--wash)}
 }
 
 /* El curso seleccionado también se conserva al compartir un partido. */
-.seasonSwitch{display:inline-flex;align-items:center;padding:3px;gap:3px;background:#1f0a3b80;border:1px solid #ffffff47;border-radius:10px;letter-spacing:.02em}
-.seasonSwitch a{font-size:12px;line-height:30px;padding:0 12px;white-space:nowrap;border-radius:7px;color:white;font-variant-numeric:tabular-nums}
-.seasonSwitch a:hover{background:#ffffff28}
-.seasonSwitch a[aria-current]{background:#aadeeb;color:#25123a}
+.seasonSwitch{position:relative;display:inline-flex;align-items:center;color:#231137;text-transform:none;letter-spacing:normal}
+.seasonSwitch select{appearance:none;display:block;width:auto;background:#aadeeb;color:inherit;font:800 13px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;border:1px solid #ffffff40;border-radius:9px;min-height:36px;padding:0 34px 0 13px;cursor:pointer}
+.seasonSwitch select:hover{background:#c9f1f8}
+.seasonSwitch select:focus-visible{outline:2px solid white;outline-offset:3px}
+.seasonSwitch select option{background:white;color:#231137}
+.seasonSwitch svg{position:absolute;right:10px;pointer-events:none}
+@media(pointer:coarse){.seasonSwitch select{min-height:42px;font-size:16px}}
 .trajectory{margin-top:16px;padding:16px 18px;background:var(--bg);border-radius:14px;font-size:13px;font-variant-numeric:tabular-nums}
 .historyHead,.careerRow a,.careerRow details div{display:grid;align-items:center;gap:8px 14px}
 .historyHead{grid-template-columns:1fr auto;margin-bottom:8px}
@@ -670,7 +673,7 @@ button.pair:hover{background:var(--wash)}
  .evolution div small,.evolution div b{font-size:11px}
  .teamHistory{margin:6px 12px 12px}
 }
-@media(max-width:550px){.seasonSwitch a{padding:0 9px;font-size:11px}}
+
 
 .clubArchive{width:100%;border-top:1px solid var(--line);padding-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
 .clubArchive summary{color:var(--violet);font-weight:680}
@@ -910,3 +913,8 @@ button.pair:hover{background:var(--wash)}
  .oiPhaseGames{padding-inline:10px}
  #clubPanel :is(.cpHero,.cpTitle) h1{max-width:100%;text-wrap:balance}
 }
+
+.seasonPath>a:not(.textlink){margin:0 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.seasonPath>a[aria-current]{color:var(--purple)}
+.seasonPath>a small{display:block;font-size:12px;margin:4px 0 0;color:var(--muted)}
+.seasonPath>a svg{flex:none}

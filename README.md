@@ -4,22 +4,28 @@ Web del club para móvil y escritorio, en euskera y castellano. Desde la portada
 
 **Temporada 2026/27** · La copia de partida de la app se verificó el 22 de diciembre con 349 partidos, 208 marcadores y 29 equipos. En la web, el pie muestra la fecha de la última sincronización disponible. Los resultados sin confirmar nunca cuentan como un 0–0.
 
+**Archivo 2024/25** · [Resultados](https://ointxe.pages.dev/?temporada=2024-25#resultados) · [Clasificaciones](https://ointxe.pages.dev/?temporada=2024-25#clasificaciones) · [Jugadores y actas](https://ointxe.pages.dev/?temporada=2024-25#estadisticas/actas)
+
 **Archivo 2025/26** · [Resultados](https://ointxe.pages.dev/?temporada=2025-26#resultados) · [Clasificaciones](https://ointxe.pages.dev/?temporada=2025-26#clasificaciones) · [Jugadores y actas](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas)
 
-El selector permite volver a la campaña en curso. El archivo reúne 516 partidos de 28 equipos. Hay 477 resultados publicados y uno reconstruido a partir de la clasificación, identificado en la ficha. Los otros 38 encuentros quedan sin marcador. Cuando difieren el tanteo del acta y el resultado oficial, se conserva cada uno para su uso deportivo.
+El selector permite volver a la campaña en curso. El archivo de 2025/26 reúne 516 partidos de 28 equipos. Hay 477 resultados publicados y uno reconstruido a partir de la clasificación, identificado en la ficha. Los otros 38 encuentros quedan sin marcador. Cuando difieren el tanteo del acta y el resultado oficial, se conserva cada uno para su uso deportivo.
 
 El acceso del club permite seguir la trayectoria de una misma persona por equipo y temporada. Cada deportista identificado tiene un UUID interno. Si solo se conoce el dorsal, la anotación se conserva sin atribuirla a nadie. El [modelo relacional](app/api/sport/README.md) explica cómo comprobar y deshacer asociaciones.
 
 ### Cómo interpretar las estadísticas privadas
 
-A 28 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas) incluyen 425 de los 472 partidos con marcador que admiten estadísticas individuales (90,0 %). Hay 338 fichas completas y 87 parciales. De los 47 partidos pendientes, 32 tienen foto y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
+A 29 de diciembre de 2026, [las estadísticas privadas de 2025/26](https://ointxe.pages.dev/?temporada=2025-26#estadisticas/actas) incluyen 428 de los 472 partidos con marcador que admiten estadísticas individuales (90,7 %). Hay 338 fichas completas y 90 parciales. De los 44 partidos pendientes, 29 tienen foto y 15 carecen de acta disponible. Los seis partidos de 3x3 y los 38 sin marcador quedan fuera. Despliega el resumen del club para consultar la cobertura actual de cada equipo y las máximas anotaciones registradas.
 
 - **PTS/PJ · PTU/J** divide los puntos entre los partidos jugados que constan en las actas. La media conjunta pondera cada etapa por sus partidos. La ficha desglosa las competiciones de copa y permite comparar temporadas.
 - **Participaciones**. Un partido registrado con cero puntos sí cuenta. Una convocatoria por sí sola no acredita una participación. Si faltan partidos sin anotar, la media observada puede ser superior a la real.
 - **Manuscritas**. El lector comprueba los saltos de uno a tres puntos y el marcador final. Al transcribir un tanteo, `reviewed_lines` comprueba también los parciales disponibles, los dorsales de esa jornada y las identidades duplicadas. Las entradas en pista legibles permiten recuperar participaciones con cero puntos. Una ficha parcial puede carecer de tiros, faltas o quinteto.
 - **Máximos**. Se excluyen los dorsales sin identificar y las actas con discrepancias pendientes. Se conservan los empates del club y del equipo. Las marcas describen lo que consta en el archivo.
 
-`python -m agenda.archive_audit` prepara el inventario de Gisaski de 2024/25. Solo consulta calendarios y devuelve recuentos. La apertura del archivo requiere contrastar primero las competiciones y los duplicados con Basketbasko y FEB. El objetivo previo es superar el 95 % de cobertura de 2025/26.
+`python -m agenda.archive_audit` prepara el inventario de Gisaski de 2024/25. Solo consulta calendarios y devuelve recuentos. El módulo `agenda.archive_2024` cruza los grupos con Basketbasko y FEB por equipo, localía, rival, marcador y fecha próxima. Exige una sola coincidencia. El calendario de 2024/25 contiene 540 partidos y 475 resultados, 11 de ellos de 3×3. Se recuperaron 52 fichas FEB y 100 de Basketbasko. Los enlaces a las 298 actas provinciales ya no devolvieron los documentos al comprobarlos. Las 152 fichas sobre 464 partidos de 5×5 no representan a toda la cantera. Las medias solo incluyen participaciones conocidas.
+
+El selector abre por defecto la campaña activa. Un enlace con `?temporada=2024-25` o `?temporada=2025-26` conserva la consulta histórica, también al compartir un partido. Nire Ointxe sigue centrado en la temporada en curso. El catálogo de `app/seasons.mjs` va desde el año de activación hasta 2024. Al activar otra campaña, la anterior se incorpora al selector. La compilación comprueba que la temporada del calendario coincide con la activa.
+
+En **Estadísticas → Jugadores y actas**, una cuenta de Dirección con permiso de actas puede abrir un partido histórico sin ficha y transcribir el original. Deben coincidir los puntos. La ficha manual se puede rectificar con control de versión. Las importaciones históricas quedan protegidas. Nunca subir al repositorio originales, listados individuales, guías, correspondencias ni copias de la base de datos.
 
 ## Portal de Ointxe
 
@@ -31,7 +37,7 @@ La portada, los equipos, los partidos, las clasificaciones y los datos colectivo
 
 Pulsa la estrella de la cabecera y elige uno o varios equipos. Las estrellas que ya habías marcado en Equipos siguen disponibles. En [Mi Ointxe](https://ointxe.pages.dev/#favoritos) verás tu próxima jornada con indicaciones para llegar, el último resultado de cada equipo, sus fases y las noticias relacionadas. Si aún falta el calendario de un equipo, su ficha sigue accesible. Puedes cambiar la selección en **Editar equipos**.
 
-La selección se guarda en cada navegador (`oi-stars`) y el archivo de la temporada anterior conserva su lista independiente. La web compara cada actualización de la agenda con la anterior de ese navegador. Los cambios de fecha, hora, pista y estado y las nuevas citas se ven al volver a la página durante siete días, hasta que se marquen como vistos o pase el partido. La primera visita sin una copia previa inicia la comparación. Los avisos se consultan dentro de la web.
+La selección se guarda en cada navegador (`oi-stars`) y cada temporada archivada conserva su lista independiente. La web compara cada actualización de la agenda con la anterior de ese navegador. Los cambios de fecha, hora, pista y estado y las nuevas citas se ven al volver a la página durante siete días, hasta que se marquen como vistos o pase el partido. La primera visita sin una copia previa inicia la comparación. Los avisos se consultan dentro de la web.
 
 En **Calendario** puedes descargar los próximos partidos una vez o suscribirte a los equipos que hayas seleccionado. La suscripción sigue el calendario publicado durante la temporada. Si cambias de equipos, sustituye la suscripción. Cada aplicación de calendario decide cuándo vuelve a consultar el enlace.
 
@@ -50,7 +56,7 @@ La prueba funciona si la familia identifica a su equipo, explica qué está conf
 
 La web identifica como publicados los datos de la agenda y el marcador federativo. «Si acabara hoy» utiliza el orden de la tabla provisional. «Según las bases» aplica el reglamento a un grupo con todos los partidos disputados. Los cruces dependen de la elegibilidad y del calendario oficial. El resultado de un cruce prevalece sobre la situación al terminar el grupo. Un amistoso no sustituye la fase de liga. El aviso de nueva fase aparece con el primer partido nuevo al actualizar la web en el mismo navegador y caduca a los siete días.
 
-Los criterios de `app/competition.mjs` se revisan por temporada y código de fase. Para extenderlos, comprueba la página de las [bases guipuzcoanas](https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-5.pdf) o de la [FEB](https://www.feb.es/Documentos/Enlaces/%5B6548%5DBBCC%20Liga%20Femenina%202%2026-27%20-%20Versi%C3%B3n%20Web.pdf#page=15), el tamaño real del grupo, los descansos, posibles excepciones y el tipo de cruce. Añade pruebas de clasificación incompleta y de calendario posterior. Si faltan bases verificadas o hay una fase desconocida se muestran los datos disponibles sin inferir un ascenso. En las jornadas de escuela se priorizan las citas.
+Los criterios de `app/competition.mjs` se revisan por temporada y código de fase. Para extenderlos, comprueba la página de las [bases guipuzcoanas](https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-5.pdf) o de la [FEB](https://www.feb.es/Documentos/Enlaces/%5B6548%5DBBCC%20Liga%20Femenina%202%2026-27%20-%20Versi%C3%B3n%20Web.pdf#page=15), el tamaño real del grupo, los descansos, posibles excepciones y el tipo de cruce. Añade pruebas de clasificación incompleta y de calendario posterior. Si faltan bases verificadas o hay una fase desconocida se muestran los datos disponibles sin inferir un ascenso. Una renuncia o vacante puede alterar el cuadro previsto. La fase y los cruces publicados prevalecen sobre los cálculos. Las resoluciones que solo aparezcan en circulares requieren contraste con la federación. En las jornadas de escuela se priorizan las citas.
 
 ### Seguimiento de la agenda
 
@@ -100,7 +106,7 @@ El Worker `ointxe-guardia` consulta el estado público del flujo y comprueba la 
 #### Preparación de la campaña siguiente
 
 1. El supervisor guarda la agenda colectiva de cada campaña con su propia clave. Consulta diariamente las temporadas publicadas en Gisaski. Busca la temporada consecutiva y las cinco competiciones por su denominación, sin sumar uno a los identificadores. Ante un cambio de formato conserva el último catálogo reconocido.
-2. Cuando hay cinco referencias inequívocas, el trabajo `pretemporada` del lunes, miércoles y viernes identifica equipos del club por su escudo, separa grupos y comprueba las fechas. Guarda un inventario privado con recuentos, equipo, categoría y primer partido. Un descenso de cobertura o una referencia incoherente impiden sustituir el inventario anterior. La lectura no solicita actas.
+2. Cuando hay cinco referencias inequívocas, el trabajo `pretemporada` del lunes, miércoles y viernes identifica equipos del club por su escudo, separa grupos y comprueba las fechas. Guarda un inventario privado con recuentos, equipo, categoría y primer partido. Si desaparece un grupo o pierde partidos, el panel conserva la última lista válida y avisa, aunque el total aumente. El aviso se retira al recuperar la cobertura. La lectura no solicita actas.
 3. En **Próxima temporada**, Dirección contrasta los equipos y abre los enlaces federativos. Antes de pasar a producción hay que confirmar inscripciones, grupos de Basketbasko y FEB, bases y permisos. La activación deportiva de la nueva temporada todavía requiere actualizar los identificadores y las reglas por PR y comprobar la importación. Un cambio de patrocinador no reasigna jugadores ni permisos.
 4. El archivo colectivo no sustituye las copias cifradas ni la custodia de la clave de recuperación.
 

@@ -8,6 +8,8 @@ export function watchView(control,t,esc,time){
   const link=v=>`https://www.gisaski.eus/es/competicion/calendario/?temporada=${encodeURIComponent(v)}`;
   const candidate=s?.candidate;
   const preview=control.preview;
+  const pending=candidate&&Object.keys(labels).filter(k=>!candidate.refs[k]);
+  const first=preview?.entries[0]?.first;
   return `<div class="oiWatch">
     <div class="oiPush" data-push>
       <div><b>${t('Avisos en este dispositivo','Abisuak gailu honetan')}</b>
@@ -31,7 +33,13 @@ export function watchView(control,t,esc,time){
         'Gisaskik denboraldi berria argitaratu du. Egiaztatu klubaren multzoak eta FEBeko eta Basketbaskoko izen-emateak denboraldia aldatu aurretik.'):
         s.failedSince?t('No se pudo leer el catálogo. Se volverá a comprobar.','Ezin izan da katalogoa irakurri. Berriro egiaztatuko da.'):
           t('Se comprueba a diario. Cuando Gisaski publique la nueva temporada, aquí aparecerán sus competiciones.','Egunero egiaztatzen da. Gisaskik denboraldi berria argitaratzean, hemen agertuko dira lehiaketak.')}</p>
-      ${candidate?`<ul>${Object.entries(labels).map(([k,label])=>`<li>${candidate.refs[k]?`<a rel="noopener noreferrer" target="_blank" href="${link(candidate.id)}&amp;referencia=${encodeURIComponent(candidate.refs[k])}">${t(...label)} ↗</a>`:t(...label)+' · '+t('Pendiente','Zain')}</li>`).join('')}</ul>
+      ${candidate?`<p><b>${s.failedSince?t('Catálogo pendiente de verificar','Katalogoa egiaztatzeke'):
+        preview?.discrepancy?t('Hay cambios de equipos o grupos por revisar','Talde edo multzo aldaketak berrikusteko daude'):
+        pending.length?t('Faltan competiciones','Lehiaketak falta dira')+' · '+pending.map(k=>t(...labels[k])).join(', '):
+        !preview?.games?t('A la espera de los calendarios','Egutegien zain'):t('Primer partido detectado','Aurkitutako lehen partida')+' · '+esc(first)}</b></p>
+        ${preview?.discrepancy?`<p>${t('Se conserva el último inventario válido. Comprueba en la federación si ha cambiado una inscripción, una plaza de ascenso o el calendario.',
+          'Azken zerrenda baliozkoa gorde dugu. Egiaztatu federazioan izen-emateren bat, igotzeko plazaren bat edo egutegia aldatu den.')} · ${time(preview.discrepancy)}</p>`:''}
+        <ul>${Object.entries(labels).map(([k,label])=>`<li>${candidate.refs[k]?`<a rel="noopener noreferrer" target="_blank" href="${link(candidate.id)}&amp;referencia=${encodeURIComponent(candidate.refs[k])}">${t(...label)} ↗</a>`:t(...label)+' · '+t('Pendiente','Zain')}</li>`).join('')}</ul>
         ${preview?`<details><summary>${preview.teams} ${t('equipos','talde')} · ${preview.games} ${t('partidos detectados','partida aurkituta')}</summary>
           <p>Gisaski · ${time(preview.checked)}</p>
           ${preview.entries.map(item=>`<p><b>${esc(item.name)}</b> · ${esc(item.category)} · ${esc(item.first)}</p>`).join('')}</details>`:

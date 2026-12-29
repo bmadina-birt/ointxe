@@ -1,3 +1,4 @@
+import {archivePath,currentSeason} from '../seasons.mjs';
 import {service} from '../bridge.mjs';
 import {publicLeague} from '../lf2.mjs';
 
@@ -40,8 +41,8 @@ export const headers={
 const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
 async function published(url,ctx,force=false){
   const league=url.pathname==='/api/lf2';
-  const past=url.pathname==='/api/agenda/2025-26';
-  const resource=league?'/lf2':past?'/agenda/2025-26':'/agenda';
+  const past=archivePath(url.pathname.slice(4));
+  const resource=league?'/lf2':past?url.pathname.slice(4):'/agenda';
   const cache=globalThis.caches?.default;
   const key=new Request(url.origin+'/api'+resource);
   const hit=cache&&await cache.match(key).catch(()=>null);
@@ -54,7 +55,7 @@ async function published(url,ctx,force=false){
   const body=await response.arrayBuffer();
   const validate=league?publicLeague:publicCalendar;
   const snapshot=JSON.parse(new TextDecoder().decode(body));
-  if(!validate(snapshot)||past&&snapshot.season!=='2025/26')return error(503);
+  if(!validate(snapshot)||!league&&snapshot.season!==(past||currentSeason))return error(503);
   // Reutilizar el JSON de Neon evita volver a serializar la temporada en cada fallo de caché.
   const result=new Response(body,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
     ...(force?{'X-Ointxe-Revalidated':String(Date.now())}:{}),
@@ -69,8 +70,9 @@ export function demoWorker(files){
     if(!['GET','HEAD'].includes(request.method))return error(405);
     const url=new URL(request.url);
     const path=url.pathname==='/'?'/index.html':url.pathname;
-    if(path==='/api/agenda/2025-26'&&url.search)return error(400);
-    if((path==='/api/agenda'||path==='/api/agenda/2025-26'||path==='/api/lf2')&&request.method==='GET'){
+    const past=path.startsWith('/api/')&&archivePath(path.slice(4));
+    if(past&&url.search)return error(400);
+    if((path==='/api/agenda'||past||path==='/api/lf2')&&request.method==='GET'){
       if(path==='/api/lf2'&&url.search)return error(400);
       const force=path==='/api/agenda'&&request.headers.get('X-Club-Refresh')==='1';
       try{return await published(url,ctx,force);}catch{return error(503);}

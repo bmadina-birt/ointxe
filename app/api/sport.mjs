@@ -1,6 +1,7 @@
+import {currentSeason,seasonList} from '../seasons.mjs';
 // Solo el servidor elige el club y la temporada. Ninguna cabecera o argumento de la URL los modifica.
 export const club='ointxe';
-export const season='2026/27';
+export const season=currentSeason;
 export async function readCalendar(db,year=season){
   const [row]=await db`SELECT data FROM sport.calendar_feed WHERE club_id=${club} AND season=${year}`;
   if(!row)throw Error('Temporada no disponible');
@@ -41,7 +42,7 @@ export async function careers(db,year,team){
   ), lines AS MATERIALIZED (
     SELECT a.season,a.team_id,a.game_id,a.player_id,a.display_name,a.played,a.points,a.origin,a.disputed
     FROM sport.appearances a
-    WHERE a.club_id=${club} AND a.season IN ('2026/27','2025/26')
+    WHERE a.club_id=${club} AND a.season IN ${db(seasonList)}
   ), sheets AS (
     SELECT season,team_id,game_id,
       bool_or(origin='hand' OR player_id IS NULL OR played IS NULL) AS partial
@@ -54,7 +55,7 @@ export async function careers(db,year,team){
     JOIN sport.stages s USING(club_id,season,stage_id)
     JOIN sport.teams t USING(club_id,season,team_id)
     LEFT JOIN sheets f USING(season,team_id,game_id)
-    WHERE g.club_id=${club} AND g.season IN ('2026/27','2025/26')
+    WHERE g.club_id=${club} AND g.season IN ${db(seasonList)}
       AND g.home_points IS NOT NULL AND g.archived IS NOT TRUE AND t.category !~* '3x3'
   ), coverage AS (
     SELECT season,team_id,cup,count(*) AS total,count(*) FILTER(WHERE included) AS included,
@@ -101,7 +102,7 @@ export function clubPeaks(db){
     FROM sport.appearances a JOIN sport.games g USING(club_id,season,game_id)
     JOIN sport.team_games tg USING(club_id,season,game_id,team_id)
     JOIN sport.teams t USING(club_id,season,team_id)
-    WHERE a.club_id=${club} AND a.season IN ('2026/27','2025/26')
+    WHERE a.club_id=${club} AND a.season IN ${db(seasonList)}
       AND a.player_id IS NOT NULL AND a.played IS DISTINCT FROM false AND a.points>0
       AND NOT a.disputed AND NOT a.paused AND g.archived IS NOT TRUE
       AND g.home_points IS NOT NULL AND t.category !~* '3x3'

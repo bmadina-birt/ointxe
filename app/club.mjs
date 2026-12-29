@@ -1,3 +1,4 @@
+import {archiveFor,sportsUrl,seasonList,seasonSlug,sportPage,currentSeason} from './seasons.mjs';
 import {activeEntry,ruleSource,situation} from './competition.mjs';
 import {legend,outlook,zoneMarker} from './competition-view.mjs';
 import {coming,confirmed,interrupted,matchday,personalSchedule,summaryText,trackSchedule} from './matchday.mjs';
@@ -58,17 +59,19 @@ let data,ids,lf,pilot,games,eligible,loadingReports=false,reportError='',selecte
 const favGame=g=>stars.has(g.homeId)||stars.has(g.awayId);
 const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy,t('Tabla','Taula')],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn,t('Datos','Datuak')]];
 const routes=()=>location.hash.slice(1).split('/');
-const archive=__OINTXE_PORTAL__&&location.search==='?temporada=2025-26';
+const archive=__OINTXE_PORTAL__?archiveFor(location.search):'';
 const seasons=['resultados','equipos','equipo','estadisticas','clasificaciones','partido','favoritos'];
-if(archive)stars=new Set(read('stars-2025',[]));
-const sportsUrl=(past,path)=>'/'+(past?'?temporada=2025-26':'')+'#'+path;
+const starKey=archive?'stars-'+archive.slice(0,4):'stars';
+if(archive)stars=new Set(read(starKey,[]));
 function seasonPicker(){
   const [page]=routes();
-  if(!__OINTXE_PORTAL__||!seasons.includes(page)||(page==='favoritos'&&!archive))return esc(data.season);
-  const next=page==='equipo'?'equipos':page==='partido'?'resultados':page==='estadisticas'&&statsTab==='actas'?'estadisticas/actas':page;
-  return `<div class="seasonSwitch" role="group" aria-label="${t('Temporada','Denboraldia')}">${
-    [false,true].map(past=>`<a href="${past===archive?esc(location.hash):sportsUrl(past,next)}" ${past===archive?'aria-current="true"':''}>${past?'2025/26':'2026/27'}</a>`).join('')
-  }</div>`;
+  if(archive&&page==='favoritos')return `${esc(data.season)} <a href="/#favoritos">${t('Mi Ointxe','Nire Ointxe')} ↗</a>`;
+  if(!__OINTXE_PORTAL__||!seasons.includes(page)||page==='favoritos')return esc(data.season);
+  const next=sportPage(page,statsTab);
+  const label=t('Temporada','Denboraldia');
+  return `<label class="seasonSwitch"><select id="seasonPicker" aria-label="${label}">${
+    seasonList.map(year=>`<option value="${sportsUrl(year,next)}" ${year===data.season?'selected':''}>${year}</option>`).join('')
+  }</select>${I(ChevronDown,16)}</label>`;
 }
 const team=id=>data.teams[id];
 const stage=g=>data.stages[g.stage];
@@ -315,6 +318,21 @@ function miniTable(id) {
 }
 function rules(id,entry) {
   const c=comp(entry);
+  if(archive&&!c.rules.length){
+    const stages=team(id).entries.map(e=>{
+      const list=teamGames(id).filter(g=>g.stage===e.stage);
+      return {e,list,last:list.at(-1)?.day||''};
+    }).sort((a,b)=>a.last.localeCompare(b.last));
+    return `<section class="panel regulations seasonPath"><div class="panelTitle"><div class="marker"></div><h2>${t('Recorrido del equipo','Taldearen ibilbidea')}</h2></div>
+      ${stages.map(({e,list})=>{
+        const r=record(list,id),name=tr(stage(e).name);
+        const summary=r.n?t(`${r.won} ${r.won===1?'victoria':'victorias'} · ${r.lost} ${r.lost===1?'derrota':'derrotas'}`,`${r.won} garaipen · ${r.lost} porrot`):t(`${list.length} ${list.length===1?'partido':'partidos'}`,`${list.length} partida`);
+        return `<a href="#clasificaciones/${esc(id)}/${esc(e.stage)}" ${entry.stage===e.stage?'aria-current="true"':''}>
+          <span><b>${esc(name)}</b><small>${esc(comp(e).organizer)} · ${summary}</small></span>${I(ChevronRight,16)}</a>`;
+      }).join('')}
+      <a class="textlink" href="#equipo/${esc(id)}">${t('Ver todos los partidos','Ikusi partida guztiak')} ${I(ArrowRight,16)}</a>
+    </section>`;
+  }
   const outlook=situation(data,id,now,t)?.projection?'':entry.outlook;
   return `<section class="panel regulations"><div class="panelTitle"><div class="marker"></div><h2>${t('Cómo se juega','Lehiaketa sistema')}</h2></div>
   <h4>${esc(tr(c.name))}</h4><small>${esc(c.organizer)} · ${c.cup==='included'?t('Con copa','Koparekin'):c.cup==='none'?t('Sin copa en estas bases','Koparik gabe arau hauetan'):t('Copa sin confirmar','Kopa baieztatzeke')}</small>
@@ -338,7 +356,7 @@ function tablePanel(id,entry) {
     ${legend(zones,esc)}
     ${phaseGames.length?`<div class="oiPhaseGames">${grouped(phaseGames)}</div>`:
       showTable||!s.table.length?ranking(s,id,false,zones):''}
-    <div class="byline"><span>${s.updated?esc(simple(s.updated))+' · ':''}${esc(comp(entry).organizer)}</span>${link(s.url,t('Ver fuente','Ikusi iturria'))}</div></section>`;
+    <div class="byline"><span>${s.updated&&!archive?esc(simple(s.updated.slice(0,10)))+' · ':''}${esc(comp(entry).organizer)}</span>${link(s.url,t('Ver fuente','Ikusi iturria'))}</div></section>`;
 }
 function standings() {
   const id=leader,e=getEntry(id);
@@ -425,11 +443,12 @@ function sheetSelector(){
     <div class="sheetTools"><label class="picker">${I(Users,18)}<select id="sheetTeam" aria-label="${t('Equipo de las actas','Akten taldea')}">${options}</select>${I(ChevronDown,17)}</label>
     ${iconBtn('reports',RefreshCw,t('Actualizar actas','Eguneratu aktak'),'square',loadingReports?'disabled':'')}</div>
     <div class="clubSheets">${I(LockKeyhole,15)} ${t('Club','Kluba')} · ${teams.length} ${t('equipos','talde')}${board?' · '+saved+'/'+games+' '+t('actas con datos','akta datuekin'):''}</div>
+    ${board&&archive&&saved<games?`<p class="note">${t('Las medias solo incluyen partidos con datos individuales. Los resultados sin acta no cuentan como cero.','Batezbestekoetan banakako datuak dituzten partidak soilik sartzen dira. Aktarik gabeko partidak ez dira zero gisa zenbatzen.')}</p>`:''}
     ${board?`<details class="clubArchive">
       <summary>${t('Anotación','Puntuak')} · ${saved-partial} ${t('completas','oso')} · ${partial} ${t('parciales','partzial')} · ${games-saved} ${t('pendientes','falta dira')}</summary>
       <p>${t('Se cuentan los partidos con marcador de las competiciones con estadísticas individuales. Las actas parciales pueden omitir participaciones o tener puntos sin asignar.','Banakako estatistikak dituzten lehiaketetan emaitza duten partidak zenbatu dira. Akta partzialetan jokalari batzuen parte-hartzea edo puntuen egilea falta daiteke.')}</p>
       ${board.peaks?.length?`<h3>${t('Máxima anotación individual registrada por temporada','Denboraldi bakoitzean jokalari batek partida batean sartutako puntu gehien')}</h3>
-        ${board.peaks.map(r=>`<a class="peak" href="${sportsUrl(r.season==='2025/26','estadisticas/actas/'+esc(r.team))}">
+        ${board.peaks.map(r=>`<a class="peak" href="${sportsUrl(r.season,'estadisticas/actas/'+esc(r.team))}">
           <strong>${r.points} ${statTitles().points}</strong><span>${esc(r.season)} · ${esc(r.name)}<small>${esc(title(r.label))} – ${esc(title(r.opponent))} · ${esc(fmt(r.day,{year:'numeric',month:'short',day:'numeric'}))}</small></span>${I(ChevronRight,16)}</a>`).join('')}`:''}
       <h3>${t('Actas por equipo','Talde bakoitzaren aktak')} · ${esc(data.season)}</h3>
       <div class="archiveTeams">${teams.map(id=>{
@@ -446,6 +465,7 @@ const states=()=>({
 });
 const sameInitials=report=>report?.players.some(p=>/ · #\d+$/.test(p.name));
 const reason=entry=>{
+  if(archive&&!entry.report&&(!entry.check||entry.check.status==='missing'))return t('Sin acta disponible','Aktarik ez dago eskuragarri');
   if(entry.status==='changed')return t('Acta modificada','Akta aldatuta');
   if(entry.status==='verified')return t('Revisada','Berrikusita');
   if(entry.status==='included'){
@@ -582,11 +602,12 @@ function playerBoard() {
     <button data-a="box" data-id="points" aria-pressed="${!extra}">${t('Anotación','Puntuak')}</button>
     <button data-a="box" data-id="feb" aria-pressed="${extra}">${febTitle()}</button></div>`:`<h2>${heading}</h2>`}
   ${images?`<span class="imageCount">${t('De imagen','Irudietatik')} · ${images}</span>`:''}</div>
-  <p><span class="sheetCategory">${esc(cat(sheetChoice))}</span><b>${included.length} / ${extra?rows.filter(r=>r.g.stage.endsWith('-feb-lf2-b')).length:rows.length} ${t('partidos incluidos','partida kontuan hartuta')}.</b>
+  <p><span class="sheetCategory">${esc(cat(sheetChoice))}</span><b>${included.length} / ${extra?rows.filter(r=>r.g.id.startsWith('feb-')).length:rows.length} ${t('partidos incluidos','partida kontuan hartuta')}.</b>
   ${images?t('Las lecturas de imagen cuadran con el marcador.','Emaitzarekin bat datozen irakurketak barne.'):''}
   ${partial?t('En las actas parciales contamos las participaciones registradas. Si faltan partidos sin anotar, la media puede salir más alta.','Akta partzialetan jasotako parte-hartzeak zenbatu ditugu. Punturik sartu gabeko partidak falta badira, batezbestekoa handiagoa izan daiteke.'):''}
   ${extra?febHelp():t('Pulsa un nombre para ver su trayectoria. Los tiros son aciertos. El asterisco indica un total parcial y el guion un dato desconocido.','Sakatu izena ibilbidea ikusteko. Saskiratzeak soilik. Izartxoa batuketa partziala da eta marra datu ezezaguna.')}</p>
   ${extra?'':teamHistory(rows,included,counts)}
+  ${archive&&session.manage&&counts.included<counts.total?`<p class="note">${t('Puedes completar las actas que faltan desde la lista de partidos. Solo guarda una ficha si tienes el original y coinciden los puntos.','Falta diren aktak partiden zerrendatik osa ditzakezu. Gorde fitxa jatorrizko akta baduzu eta puntuak bat badatoz soilik.')}</p>`:''}
   ${archive?'':linkControl(view,t)}
   ${rosterTable(included,extra)}</div>
   ${extra?'':numberLines(included)}
@@ -733,10 +754,10 @@ function edit(id) {
   const g=games.find(g=>g.id===id);
   const entry=board&&rowsFor(data,board).find(r=>r.g.id===id);
   if(!entry||!editor)return;
-  if(archive){
+  if(archive&&(!session.manage||entry.report&&entry.report.origin!=='manual')){
     const r=entry.report;
     modal.className='wideModal';
-    modal.innerHTML=`<div class="bar"><span class="tag">${full(g.day)} · 2025/26</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
+    modal.innerHTML=`<div class="bar"><span class="tag">${full(g.day)} · ${esc(data.season)}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
       <h2>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h2>
       <p>${differentScore(g)?t('Marcador del acta','Aktako emaitza')+' '+differentScore(g).join(' – ')+' · ':''}${reason(entry)}</p>
       ${r?.periods?.length?`<div class="summaryLine">${r.periods.map(pair=>`<b>${pair.join(' – ')}</b>`).join('<em>·</em>')}</div>`:''}
@@ -754,7 +775,7 @@ function edit(id) {
   const target=sheetChoice;
   const periods=editing.periods?.map((row,i)=>`<b>${i+1}${t("º",".")}</b> ${row.join(' – ')}`).join(' &nbsp; ');
   modal.className='wideModal';
-  modal.innerHTML=`<form id="report"><div class="bar"><h2>${t('Acta','Akta')} · ${simple(g.day)}</h2>${iconBtn('close',X,t('Cerrar','Itxi'),'square','type="button"')}</div>
+  modal.innerHTML=`<form id="report"><div class="bar"><h2>${t('Acta','Akta')} · ${simple(g.day)}${archive?' · '+esc(archive):''}</h2>${iconBtn('close',X,t('Cerrar','Itxi'),'square','type="button"')}</div>
   <h3>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h3>
   ${differentScore(g)?`<p class="note">${t('Marcador del acta para la anotación individual','Jokalarien puntuak kalkulatzeko aktako emaitza')} · <strong>${sheetScore(g).join(' – ')}</strong></p>`:''}
   ${originalSheet(source)}
@@ -800,12 +821,17 @@ function edit(id) {
     try {
       const players=[...$('#lines').rows].map(row=>Object.fromEntries([...row.querySelectorAll('input,select')].map(e=>[e.name,
         ['name','number'].includes(e.name)?e.value:e.value===''?null:e.tagName==='SELECT'?e.value==='1':Number(e.value)])));
-      const body={id,team:target,revision:editing.revision,players,verified:$('#report').elements.verified.checked};
+      const body={id,team:target,revision:editing.revision,players,...(archive?{season:archive}:{}),verified:$('#report').elements.verified.checked};
       reportData(body,data);
       const response=await clubRequest('/api/actas',JSON.stringify(body));
       const value=await response.json();
       if(!response.ok)throw Error(value.error);
       if(board?.team!==target)return;
+      if(archive){
+        modal.close();resetBoard();render();
+        notify(t('Acta guardada','Akta gordeta'));
+        return;
+      }
       board.reports=board.reports.filter(r=>r.id!==id).concat(value);
       const key=sheetKey(g,target);
       board.totals=board.totals.filter(r=>r.id!==key).concat({id:key});
@@ -1040,6 +1066,11 @@ modal.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const {id,value,checked}=e.target;
   switch(id) {
+    case 'seasonPicker':{
+      const page=sportPage(routes()[0],statsTab);
+      if(seasonList.some(y=>sportsUrl(y,page)===value))location.assign(value);
+      return;
+    }
     case 'leader': leader=value;stageChoice='';history.replaceState(null,'','#clasificaciones/'+leader);break;
     case 'stageChoice':stageChoice=value;
       if(lastPage==='clasificaciones'){
@@ -1104,7 +1135,7 @@ document.addEventListener('click',async e=>{
     case 'star':
       if(!archive&&location.hash==='#favoritos'&&!stars.size)history.replaceState(null,'','#favoritos/elegir');
       if(stars.has(id))stars.delete(id);else stars.add(id);
-      save(archive?'stars-2025':'stars',[...stars]);
+      save(starKey,[...stars]);
       notify(stars.has(id)?t('Equipo añadido','Taldea gehitu da'):t('Equipo quitado','Taldea kendu da'));
       if(!stars.size){homeFav=false;fav=false;}
       render();
@@ -1185,8 +1216,8 @@ function apply(snapshot) {
   games=orderedGames(snapshot.games,ids);
   data={...snapshot,games};
   lf=ids.find(id=>id.startsWith('smartlog-lf2'))||ids[0];
-  pilot=ids.find(id=>team(id).pilot);
   eligible=coverage(data);
+  pilot=ids.find(id=>team(id).pilot&&eligible.has(id))||ids.find(id=>eligible.has(id));
   if((board||loadingReports)&&!modal.open)resetBoard();
   stars=new Set([...stars].filter(id=>ids.includes(id)));
   if(!ids.includes(leader))leader=lf;
@@ -1202,7 +1233,7 @@ async function refresh(explicit=false) {
   if(checking||!data)return;
   // Otra pestaña puede haber descargado ya una versión más reciente.
   const copy=read('public',null);
-  if(!modal.open&&copy?.version===1&&Date.parse(copy.updated)>Date.parse(data.updated)){
+  if(!modal.open&&copy?.season===currentSeason&&copy.version===1&&Date.parse(copy.updated)>Date.parse(data.updated)){
     remember(copy);apply(copy);render();
   }
   if(!explicit&&!shouldCheck(read('checked',null),data.updated))return;
@@ -1212,7 +1243,7 @@ async function refresh(explicit=false) {
     if(!response.ok)throw Error();
     const reserve=response.headers.get('X-Ointxe-Agenda')==='reserva';
     const snapshot=await response.json();
-    if(snapshot.version!==1||!snapshot.games?.length||!Number.isFinite(Date.parse(snapshot.updated)))throw Error();
+    if(snapshot.season!==currentSeason||snapshot.version!==1||!snapshot.games?.length||!Number.isFinite(Date.parse(snapshot.updated)))throw Error();
     if(Date.parse(snapshot.updated)>Date.parse(data.updated)){
       remember(snapshot,copy);
       save('public',snapshot);
@@ -1231,9 +1262,10 @@ async function refresh(explicit=false) {
   finally {checking=false;}
 }
 async function boot() {
-  const copy=archive?null:read('public',null);
-  const snapshot=archive?await json('/api/agenda/2025-26'):await json('/temporada.json').catch(()=>copy||json('/api/agenda'));
-  if(archive&&snapshot.season!=='2025/26')throw Error('Temporada');
+  const saved=archive?null:read('public',null);
+  const copy=saved?.season===currentSeason?saved:null;
+  const snapshot=archive?await json('/api/agenda/'+seasonSlug(archive)):await json('/temporada.json').catch(()=>copy||json('/api/agenda'));
+  if(snapshot.season!==(archive||currentSeason))throw Error('Temporada');
   apply(copy?.version===1&&Date.parse(copy.updated)>Date.parse(snapshot.updated)?copy:snapshot);
   // Una copia incluida en el paquete no es evidencia de una visita anterior.
   if(!archive&&(copy?.version===1||read('schedule',null)))remember(data,copy);
@@ -1320,7 +1352,7 @@ function trajectory(person){
     ${total.incomplete?`<p>${t('Datos parciales. La media incluye los partidos jugados que constan en las actas, también los de cero puntos.','Datu partzialak. Aktetan jokatutako partida gisa jasotakoak erabili dira batezbestekoan, baita punturik gabekoak ere.')}</p>`:''}
     ${rows.map(r=>{
       const split=splitStage(r);
-      return `<div class="careerRow"><a href="${sportsUrl(r.season==='2025/26','estadisticas/actas/'+esc(r.team))}">
+      return `<div class="careerRow"><a href="${sportsUrl(r.season,'estadisticas/actas/'+esc(r.team))}">
         <b>${esc(r.season)}</b><span class="careerTeam">${esc(title(r.label))}<small>${esc(tr(r.category))}</small></span>
         ${actaMeter(r)}${stats(r)}</a>
         ${split.length?`<details><summary>${t('Liga y copa','Liga eta kopa')}</summary>${split.map((s,i)=>`<div><span>${i?t('Copa','Kopa'):t('Liga y fases','Liga eta faseak')}</span>${actaMeter(s)}${stats(s)}</div>`).join('')}</details>`:''}

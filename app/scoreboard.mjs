@@ -14,7 +14,7 @@ export function differentScore(g) {
   return review.score.some((v,i)=>g.score[i]!==v)?review.score:null;
 }
 
-export const schoolMeeting=g=>/^gis-(29-619|28-590)-/.test(g.stage);
+export const schoolMeeting=g=>/^gis-(29-619|28-590|27-567)-/.test(g.stage);
 export const unresolved=(g,today)=>!g.archived && !g.score && g.day<today && (!schoolMeeting(g)||['suspended','postponed','cancelled'].includes(g.status));
 
 export function shouldCheck(lastCheck,version,now=Date.now()) {

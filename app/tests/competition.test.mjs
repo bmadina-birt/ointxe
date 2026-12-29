@@ -21,7 +21,7 @@ test('El cuadro de Oro se deriva de las posiciones y se mantiene fuera de la age
   const s=model(oro,data);
   assert.equal(s.row.position,4);
   assert.equal(s.next,undefined);
-  assert.ok(s.finished&&s.waiting);
+  assert.ok(s.finished&&s.waiting&&s.conditional);
   assert.deepEqual(s.projection.bracket.map(pair=>pair.map(r=>r.position)),[[2,5],[3,4]]);
   assert.match(s.projection.detail,/Aldapeta/);
   assert.match(s.source,/2026-2027-5.pdf#page=16$/);
@@ -47,6 +47,9 @@ test('El resultado del acceso, el amistoso y los dos grupos de participación no
   assert.equal(model(gip(748),data).projection.goal,'A-1');
   tie.score=null;
   assert.equal(model(gip(748),data).projection.goal,'Acceso a Plata');
+  tie.day='2027-01-04';
+  assert.equal(model(gip(748),data).projection,null);
+  assert.equal(model(gip(748),data).next.id,tie.id);
   assert.equal(model(gip(88)).projection.goal,'A-2');
   assert.match(model(gip(88)).projection.detail,/119–126/);
   assert.equal(model(gip(1012)).projection.goal,'A-1');

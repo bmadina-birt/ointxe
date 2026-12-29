@@ -194,6 +194,10 @@ export function situation(data,id,today,t){
     explain(rule.type,row,rows,band,finished,access,id,t):null;
   const waiting=finished&&!next&&!newer;
   if(projection?.bracket&&today>'2027-01-10')projection=null;
-  return {key,stage,school,row,valid,finished,zones,projection,access,next,waiting,previous,total:valid?rule.total:null,
+  // La inscripción publicada prevalece aunque no siga el puesto teórico
+  // (renuncia, vacante o equipo sin derecho a ascenso).
+  if(ranked&&next&&next.stage===rule.access&&access.some(g=>!g.score))projection=null;
+  const conditional=!!projection&&(finished||['gold','participation','junior','cup','senior3','seniorF','infantil','lf'].includes(rule.type));
+  return {key,stage,school,row,valid,finished,zones,projection,conditional,access,next,waiting,previous,total:valid?rule.total:null,
     source:ruleSource(data,key),page:rule?.page};
 }

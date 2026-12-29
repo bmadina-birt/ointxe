@@ -11,6 +11,11 @@ export function sheetTeams(g,calendar) {
   return ids.filter(id=>{
     const t=calendar.teams[id];
     if(!g.stage)return !!t.pilot;
+    if(calendar.season==='2024/25'){
+      if(g.stage==='2024-feb-lf2-b'||g.stage==='2024-feb-tercera-aa')
+        return id===(g.stage==='2024-feb-lf2-b'?'gisaski-27-562-201':'gisaski-27-562-202')&&/^feb-\d+$/.test(g.id);
+      return /^gis-27-(560|561|584)-\d+-\d+$/.test(g.stage)&&id.startsWith('gisaski-27-')&&!/3x3/i.test(t.category);
+    }
     if(calendar.season==='2025/26'){
       if(g.stage==='2025-feb-lf2-b')return id==='smartlog-lf2-2025'&&/^feb-\d+$/.test(g.id);
       if(/^basketbasko-2025-\d+$/.test(g.stage))return id==='smartlog-lf2-2025'||id.startsWith('gisaski-28-592-');

@@ -1,3 +1,4 @@
+import {archivePath} from '../seasons.mjs';
 import {publishReview,readReview,withFallback} from './continuity.mjs';
 import {overview,publicKey,register} from './alerts.mjs';
 import {intake} from './season-preview.mjs';
@@ -48,7 +49,7 @@ export function portalWorker(files,poster,panel){
     if(url.pathname==='/api/agenda'&&req.method==='GET'){
       return withFallback(()=>assets.fetch(req,env,ctx),env?.OINTXE_MEDIA);
     }
-    if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda/2025-26')return assets.fetch(req,env,ctx);
+    if(!url.pathname.startsWith('/api/')||archivePath(url.pathname.slice(4)))return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const bucket=env?.OINTXE_MEDIA;
     if(path==='/pretemporada'&&!url.search){

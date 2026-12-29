@@ -1,3 +1,4 @@
+import {currentSeason} from '../seasons.mjs';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -34,7 +35,7 @@ export async function publicFiles(portal=false){
     add(name,await readFile('public/'+name));
   }
   const calendar=JSON.parse(await readFile('public/temporada.json','utf8'));
-  if(!publicCalendar(calendar))throw Error('Revisar el contrato público de la agenda');
+  if(!publicCalendar(calendar)||calendar.season!==currentSeason)throw Error('Revisar el contrato público de la agenda');
   add('temporada.json',JSON.stringify(calendar));
   const html=await readFile('public/index.html','utf8');
   if(portal)add('desk.css',await readFile('public/desk.css'));

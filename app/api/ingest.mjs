@@ -59,7 +59,9 @@ export function inspect(item,calendar) {
   const team=g?.score&&sheetTeam(g,calendar,item.team);
   if(!team||item.stamp!==key(g)||item.team!==team)throw Error('partido');
   const {status,source,hash,version}=item;
-  const feb=g.stage==='2026-feb-lf2-b',fvb=g.stage.startsWith('gis-29-620-');
+  const archive=calendar.season==='2024/25';
+  const feb=g.stage==='2026-feb-lf2-b'||archive&&['2024-feb-lf2-b','2024-feb-tercera-aa'].includes(g.stage);
+  const fvb=g.stage.startsWith('gis-29-620-')||archive&&g.stage.startsWith('gis-27-561-');
   const validSource=feb?source==='https://baloncestoenvivo.feb.es/partido/'+g.id.slice(4):
     fvb?basque.test(source):sourcePattern.test(source);
   if(!statuses.includes(status)||typeof source!=='string'||source.length>600||
