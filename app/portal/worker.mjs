@@ -1,4 +1,6 @@
 import {publishReview,readReview,withFallback} from './continuity.mjs';
+import {overview,publicKey,register} from './alerts.mjs';
+import {intake} from './season-preview.mjs';
 import {ics} from '../domain.mjs';
 import {demoWorker,headers} from '../demo/worker.mjs';
 import {backup,objectResponse,storageStatus} from './storage.mjs';
@@ -17,7 +19,7 @@ const setCookie=token=>cookie+'='+token+'; Secure; HttpOnly; SameSite=Lax; Path=
 const accepted={
   '/codigo':['POST'],'/entrar':['POST'],'/salir':['POST'],'/perfil':['GET'],'/carteles.js':['GET'],
   '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['POST'],
-  '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET'],'/operaciones':['GET']
+  '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET'],'/operaciones':['GET'],'/avisos':['PUT']
 };
 
 // Se reutiliza el calendario público validado y su caché. Los equipos nunca se envían a Neon.
@@ -49,6 +51,9 @@ export function portalWorker(files,poster,panel){
     if(!url.pathname.startsWith('/api/')||url.pathname==='/api/agenda/2025-26')return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const bucket=env?.OINTXE_MEDIA;
+    if(path==='/pretemporada'&&!url.search){
+      try{return await intake(req,bucket,privateHeaders);}catch{return error(503);}
+    }
     if(path==='/seguimiento'&&!url.search){
       try{return await publishReview(req,bucket,privateHeaders);}catch{return error(503);}
     }
@@ -75,12 +80,23 @@ export function portalWorker(files,poster,panel){
       const pdf=upload&&path==='/gestion/docs/archivo'&&type==='application/pdf';
       if(path==='/fotos'||upload?!pdf&&!['image/jpeg','image/webp'].includes(type):type!=='application/json')return error(415);
       const limit=pdf?8388608:upload||path==='/fotos'?1600000:path.startsWith('/gestion/')?320000:
-        path==='/permisos'?8000:path==='/edicion'?98000:path==='/actas'?32768:1200;
+        path==='/permisos'?8000:path==='/edicion'?98000:path==='/actas'?32768:path==='/avisos'?2400:1200;
       if(Number(req.headers.get('content-length'))>limit)return error(413);
       upstream.set('Content-Type',type);
     }
     const studio=path==='/carteles.js'||path==='/panel.js';
     try{
+      if(path==='/avisos'){
+        const check=await fetch(origin+'/perfil',{headers:{Authorization:'Bearer '+token},redirect:'error'});
+        if(!check.ok||(await check.json()).manage!==true)return error(403);
+        if(!bucket)return error(503);
+        const raw=await req.text();
+        if(raw.length>2400)return error(413);
+        let body;
+        try{body=JSON.parse(raw);}catch{return error(400);}
+        const result=await register(bucket,body);
+        return Response.json(result,{status:result.error==='conflict'?409:result.error?422:200,headers:privateHeaders});
+      }
       const cache=globalThis.caches?.default;
       const key=new Request(url.origin+'/api/noticias');
       const publicFeed=path==='/noticias'&&!token&&!req.headers.has('authorization');
@@ -104,8 +120,9 @@ export function portalWorker(files,poster,panel){
       const type=response.headers.get('content-type')||'';
       if(response.ok&&type.startsWith('application/json')){
         if(path==='/operaciones'){
-          const [job,storage,review]=await Promise.all([response.json(),storageStatus(bucket),readReview(bucket).catch(()=>null)]);
-          return Response.json({...job,...storage,review},{headers:privateHeaders});
+          const [job,storage,review,control,key]=await Promise.all([response.json(),storageStatus(bucket),
+            readReview(bucket).catch(()=>null),overview(bucket).catch(()=>null),bucket?publicKey(bucket).catch(()=>null):null]);
+          return Response.json({...job,...storage,review,control,key},{headers:privateHeaders});
         }
         if(cache&&ctx?.waitUntil&&publicFeed&&response.headers.get('x-club-feed')==='published-v1'&&!response.headers.has('set-cookie')){
           const ttl=Number(response.headers.get('x-club-ttl'));

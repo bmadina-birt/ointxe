@@ -3,6 +3,7 @@ import {situation} from './competition.mjs';
 import {interrupted,confirmed} from './matchday.mjs';
 import {schoolMeeting} from './scoreboard.mjs';
 import {madridTime} from './news.mjs';
+import {watchView} from './direction-watch.mjs';
 
 // Mismo horario civil que agenda.yml. El cambio de hora de Madrid no mueve la jornada.
 export function nextReview(stamp){
@@ -55,6 +56,16 @@ export function health(data,ids,now,t,ops,stamp=Date.now()){
     '60 ordu baino gehiago igaro dira agenda eguneratu zenetik. Egiaztatu zeregina aktibo dagoen.'));
   if(!ops)action.push(t('No se pudo consultar el servicio de mantenimiento. Vuelve a abrir el panel.','Ezin izan da mantentze zerbitzua kontsultatu. Ireki panela berriro.'));
   else{
+    const watch=ops.control?.watch;
+    if(Object.hasOwn(ops,'control')&&(!watch?.checked||stamp-Date.parse(watch.checked)>3*3600000)){
+      action.push(t('El control independiente no ha respondido en las últimas tres horas. Comprueba Cloudflare.','Kontrol independenteak ez du erantzun azken hiru orduetan. Egiaztatu Cloudflare.'));
+    }
+    if(watch?.problems?.includes('schedule'))action.push(t('GitHub ha detenido las actualizaciones. Abre las ejecuciones y comprueba la programación.','GitHubek eguneratzeak gelditu ditu. Ireki exekuzioak eta egiaztatu programazioa.'));
+    if(watch?.problems?.includes('run'))action.push(t('Ha fallado la última actualización. Comprueba los trabajos fallidos.','Azken eguneratzeak huts egin du. Egiaztatu huts egin duten lanak.'));
+    if(watch?.problems?.includes('delay'))action.push(t('La actualización lleva más de nueve horas de retraso. Comprueba la última ejecución.','Eguneratzeak bederatzi ordu baino gehiagoko atzerapena du. Egiaztatu azken exekuzioa.'));
+    if(watch?.problems?.includes('catalog'))action.push(t('Revisa la nueva temporada en Gisaski. El catálogo lleva tres días sin confirmarse.','Egiaztatu denboraldi berria Gisaskin. Hiru egun daramatza katalogoak baieztatu gabe.'));
+    if(ops.control?.season?.candidate?.complete)action.push(t('Ya se pueden revisar las competiciones de la próxima temporada.','Hurrengo denboraldiko lehiaketak berrikus daitezke.'));
+    if(watch?.failed)action.push(t('Hay avisos pendientes de entrega. Se reintentarán en el siguiente control.','Abisu batzuk bidaltzeke daude. Hurrengo kontrolean saiatuko gara berriro.'));
     if(stale(backup))action.push(t('Falta una copia reciente. Comprueba el respaldo de R2.','Azken segurtasun kopia falta da. Egiaztatu R2ko kopia.'));
     if(stale(review?.updated)||review?.season!==data.season)action.push(t('No hay un control reciente del calendario de reserva. Comprueba la publicación.','Ez dago ordezko egutegiaren azken kontrolik. Egiaztatu argitalpena.'));
     else if(review?.incompleteSince){
@@ -109,5 +120,6 @@ export function agendaHealth({data,t,now,ids,label,esc,shortDay},ops,stamp=Date.
       <p>${t('La web vuelve a consultar estas fechas y resultados. Si una diferencia sigue pendiente a tres días del partido, aparecerá arriba.','Webguneak datak eta emaitzak berriro egiaztatuko ditu. Partidarako hiru egun falta direnean aldea badago, goian agertuko da.')}</p>
     </details>
     ${current?'':`<a target="_blank" rel="noopener noreferrer" href="https://github.com/bmadina-birt/ointxe/actions/workflows/agenda.yml">${actions} ↗</a>`}
+    ${watchView(ops?.control,t,esc,time)}
     </section>`;
 }

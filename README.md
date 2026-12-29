@@ -78,6 +78,40 @@ En [Administración](https://ointxe.pages.dev/#admin), con el rol de Dirección,
 
 Pruebas específicas con `python -m unittest agenda.test_calendar_client agenda.test_fixture_check agenda.test_sync_club` desde la raíz y `node --test tests/competition.test.mjs tests/continuity.test.mjs tests/sync.test.mjs` desde `app`.
 
+### Autonomía de Dirección
+
+**Una vez en cada dispositivo de confianza.** Inicia sesión con un permiso de Dirección, abre [Administración](https://ointxe.pages.dev/#admin) y pulsa **Activar avisos**. Acepta el permiso en el dispositivo. En iPhone o iPad, añade antes la web a la pantalla de inicio y ábrela desde el icono. Nadie recibe avisos por defecto. El club puede suscribir hasta seis dispositivos.
+
+**Cuándo se avisa.** El control de Cloudflare funciona cada media hora, independientemente de GitHub. Si detecta una incidencia en dos pasadas seguidas, envía un aviso genérico entre las 08:00 y las 21:00 de Madrid. Agrupa las incidencias, espera al menos doce horas entre entregas a un mismo dispositivo y deja de repetir las que siguen abiertas. Al tocar el aviso se abre el panel. Hace falta identificarse para ver los detalles. Una fecha lejana o un acta en espera de publicación no bastan para generar una notificación.
+
+- **Deporte** confirma con la federación las discrepancias próximas de fecha, hora y pista, posibles duplicados o marcadores distintos. El aviso desaparece si las fuentes se corrigen.
+- **Dirección** comprueba el panel si se detiene la actualización, falla una ejecución, faltan copias o aparece la próxima campaña. La hora prevista puede retrasarse. El sistema espera nueve horas antes de señalar una publicación tardía si el trabajo ya no está en marcha.
+- **Cambio de responsable o teléfono perdido.** En **Supervisión y dispositivos**, retira las suscripciones y vuelve a activar solo los dispositivos autorizados. Cerrar sesión deja los avisos genéricos activados. Las suscripciones caducan a los 180 días y se retiran si el proveedor devuelve 404 o 410. Se puede desactivar este dispositivo desde el mismo panel.
+- **Si falla el propio supervisor**, el panel avisa a las tres horas sin señal. Si tampoco hay red o Cloudflare no responde, los avisos pueden no llegar. El funcionamiento de la web pública no depende de activar las notificaciones.
+
+#### Continuidad de las actualizaciones
+
+Hay cinco turnos principales y un segundo intento programado 90 minutos después de cada uno. El control de turno lee la fecha de la agenda colectiva en horario de Madrid. Si la publicación ya se ha completado, se ahorra la segunda descarga federativa. Si la consulta falla, prevalece la actualización. Las ejecuciones manuales y por cambios de código no se omiten. El grupo de concurrencia mantiene un solo proceso a la vez. Los dos turnos dependen del programador de GitHub.
+
+En los tres primeros días de cada mes, el trabajo aislado `continuidad` consulta el estado y solicita la habilitación preventiva únicamente si el flujo ya está activo. Usa el permiso temporal de Actions, sin descargar el repositorio ni ejecutar los importadores. Esto reduce el riesgo de inactividad. GitHub no garantiza el reinicio de su contador por esa solicitud. Una tarea detenida no puede reactivarse a sí misma.
+
+El Worker `ointxe-guardia` consulta el estado público del flujo y comprueba la copia colectiva, las discrepancias y el respaldo en el R2 europeo incluso si GitHub deja de ejecutarse. Si la API de GitHub no responde, sigue controlando las fechas de los datos. El permiso de escritura externo es opcional y no se habilita durante la instalación normal. Sin él, una suspensión completa requiere que alguien con acceso a GitHub habilite y ejecute el flujo. Una pausa manual se respeta siempre.
+
+#### Preparación de la campaña siguiente
+
+1. El supervisor guarda la agenda colectiva de cada campaña con su propia clave. Consulta diariamente las temporadas publicadas en Gisaski. Busca la temporada consecutiva y las cinco competiciones por su denominación, sin sumar uno a los identificadores. Ante un cambio de formato conserva el último catálogo reconocido.
+2. Cuando hay cinco referencias inequívocas, el trabajo `pretemporada` del lunes, miércoles y viernes identifica equipos del club por su escudo, separa grupos y comprueba las fechas. Guarda un inventario privado con recuentos, equipo, categoría y primer partido. Un descenso de cobertura o una referencia incoherente impiden sustituir el inventario anterior. La lectura no solicita actas.
+3. En **Próxima temporada**, Dirección contrasta los equipos y abre los enlaces federativos. Antes de pasar a producción hay que confirmar inscripciones, grupos de Basketbasko y FEB, bases y permisos. La activación deportiva de la nueva temporada todavía requiere actualizar los identificadores y las reglas por PR y comprobar la importación. Un cambio de patrocinador no reasigna jugadores ni permisos.
+4. El archivo colectivo no sustituye las copias cifradas ni la custodia de la clave de recuperación.
+
+#### Instalación técnica del supervisor
+
+En `app`, ejecuta `npm ci` y `npm run build:guard`. Despliega `portal/dist/guard.js` como módulo con un evento programado, sin dominio público ni rutas HTTP, con la misma vinculación privada `OINTXE_MEDIA` de la UE y el cron UTC `11,41 * * * *`. Verifica la fecha de supervisión al abrir Dirección. El despliegue de Pages se hace por separado. Tras cambiar las funciones compartidas se deben reconstruir ambos.
+
+El prefijo privado `operations/v1/` de R2 contiene el estado, el catálogo, el inventario, las copias de temporadas y, al activar la función, las claves de notificación y suscripciones de dispositivo. No publiques estos objetos ni copies sus contenidos en incidencias. Las operaciones de gestión requieren permiso de Dirección. El inventario acepta exclusivamente el flujo de agenda en `main` con la audiencia OIDC `ointxe-season`. Los detalles de usuarios, claves de suscripción y enlaces de actas no forman parte del aviso.
+
+Si el club decide habilitar un segundo programador con escritura, el secreto opcional `AGENDA_ACTIONS_TOKEN` se configura únicamente en el Worker de supervisión, restringido a este repositorio y Actions con escritura. No debe estar en Pages, Git ni el navegador. El control permite una solicitud por turno ante retrasos o un fallo y solo reactiva una suspensión identificada por GitHub como inactividad. Antes de habilitarlo, el club debe valorar el acceso de escritura y la renovación de esa credencial.
+
 ### Agenda de jornada
 
 El recuento responde a los filtros de equipo, localía, día y favoritos. La vista por pabellón reúne las distintas denominaciones de Ibarra y Musakola y conserva la pista concreta en cada partido. Los aplazamientos y las citas pendientes de confirmación se muestran por separado. **Compartir resumen** prepara el texto de la selección y un enlace a la agenda pública. La creación de carteles sigue requiriendo permisos.

@@ -1,0 +1,110 @@
+// Worker sin URL pública. Lee la última publicación y la salud del programador por separado.
+import {madridTime} from '../news.mjs';
+import {add,date} from '../domain.mjs';
+import {checks} from '../agenda-health.mjs';
+import {publicCalendar} from '../demo/worker.mjs';
+import {read,save,stampKey,distribute} from './alerts.mjs';
+import {archive,checkSeason} from './season-watch.mjs';
+import {storageStatus} from './storage.mjs';
+
+const api='https://api.github.com/repos/bmadina-birt/ointxe/actions/workflows/agenda.yml';
+const HOUR=3600000;
+const githubHeaders={'User-Agent':'Ointxe-Club-Continuity','Accept':'application/vnd.github+json'};
+async function github(suffix='',init={}){
+  const res=await fetch(api+suffix,{redirect:'error',signal:AbortSignal.timeout(7000),...init,
+    headers:{...githubHeaders,...init.headers}});
+  if(!res.ok)throw Error('github');
+  return init.method?true:res.json();
+}
+export async function inspectSchedule(call=github){
+  const workflow=await call();
+  if(workflow.path!=='.github/workflows/agenda.yml'||workflow.id!==434850950)throw Error('workflow');
+  if(workflow.state!=='active')return {state:workflow.state==='disabled_inactivity'?'inactive':'disabled'};
+  const runs=await call('/runs?branch=main&per_page=4');
+  const current=runs.workflow_runs.filter(r=>r.head_branch==='main'&&r.workflow_id===workflow.id);
+  if(!current.length)throw Error('no runs');
+  const last=current[0];
+  return {state:'active',busy:current.some(r=>r.status!=='completed'),
+    failed:['failure','timed_out'].includes(last.conclusion),at:last.created_at,id:last.id};
+}
+export function lastSlot(time){
+  const today=time.slice(0,10);
+  for(let n=0;n<4;n++){
+    const day=add(today,-n),weekday=date(day).getUTCDay();
+    const hour=[1,3,5].includes(weekday)?'18:17':[0,6].includes(weekday)?'21:37':'';
+    if(hour&&day+'T'+hour<=time)return day+'T'+hour;
+  }
+}
+function age(time,now){return Number.isFinite(Date.parse(time))?(now-Date.parse(time))/HOUR:Infinity;}
+const civilMinutes=(a,b)=>(Date.parse(a+'Z')-Date.parse(b+'Z'))/60000;
+export function evaluate({data,review,backup,workflow,season,previous,now}){
+  const clock=madridTime(new Date(now)),today=clock.slice(0,10),slot=lastSlot(clock);
+  const stale=age(data?.updated,now)>60;
+  const late=!data||madridTime(new Date(data.updated))<slot;
+  const minutes=civilMinutes(clock,slot),problems=[];
+  if(stale)problems.push('agenda');
+  if(!review||age(review.updated,now)>60||review.season!==data?.season)problems.push('reserve');
+  if(review?.incompleteSince&&age(review.incompleteSince,now)>60)problems.push('comparison');
+  if(age(backup,now)>60)problems.push('backup');
+  const isFailure=workflow?.failed&&!workflow.busy&&workflow.at&&madridTime(new Date(workflow.at))>=slot;
+  if(['disabled','inactive'].includes(workflow?.state))problems.push('schedule');
+  else if(isFailure&&age(workflow.at,now)>1)problems.push('run');
+  else if(late&&minutes>=9*60&&!workflow?.busy&&!stale)problems.push('delay');
+  if(data&&review){
+    const c=checks(data,[],today,v=>v,review);
+    for(const g of c.pending)problems.push('time/'+g.id);
+    for(const g of c.duplicates)problems.push('duplicate/'+g.id);
+    for(const {game} of c.conflicts)problems.push('source/'+game.id);
+  }
+  if(season?.candidate?.complete)problems.push('season/'+season.target);
+  if(season?.failedSince&&season.failedSince<=add(today,-3))problems.push('catalog');
+  const retry=workflow&&workflow.state!=='disabled'&&!workflow.busy&&previous?.attempt!==slot&&
+    (workflow.state==='inactive'||(isFailure&&age(workflow.at,now)>1)||(late&&minutes>=90));
+  return {clock,slot,late,problems,retry};
+}
+
+// Credencial opcional del club. No se envía en las lecturas públicas.
+// Se respeta una pausa manual incluso cuando haya una publicación atrasada.
+export async function recover(token,workflow,call=github){
+  if(!token||!workflow||workflow.busy||!['active','inactive'].includes(workflow.state))return false;
+  const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  if(workflow.state==='inactive')await call('/enable',{method:'PUT',headers});
+  await call('/dispatches',{method:'POST',headers,body:JSON.stringify({ref:'main'})});
+  return true;
+}
+
+export async function guard(env,now=Date.now(),options={}){
+  const bucket=env.OINTXE_MEDIA;
+  const [stamp,copy,comparison,storage,workflow]=await Promise.all([
+    read(bucket,stampKey),read(bucket,'continuity/v1/calendar.json'),read(bucket,'continuity/v1/review.json'),
+    storageStatus(bucket),inspectSchedule(options.github).catch(()=>null)
+  ]);
+  const data=publicCalendar(copy.value)?copy.value:null;
+  const today=madridTime(new Date(now)).slice(0,10);
+  const season=data?await checkSeason(bucket,data,today,options.page):null;
+  const previous=stamp.value;
+  let archived=previous?.archived;
+  if(data&&archived!==data.updated&&await archive(bucket,data))archived=data.updated;
+  const c=evaluate({data,review:comparison.value,backup:storage.backup,workflow,season,previous,now});
+  const status={checked:new Date(now).toISOString(),slot:c.slot,late:c.late,problems:c.problems,workflow,archived,
+    attempt:previous?.attempt||null,automatic:!!env.AGENDA_ACTIONS_TOKEN};
+  if(status.automatic&&c.retry)status.attempt=c.slot;
+  // Reserva la pasada antes de cualquier envío. Dos invocaciones concurrentes no relanzan dos veces.
+  const stored=await save(bucket,stampKey,status,stamp.etag);
+  if(!stored)return;
+  if(status.automatic&&c.retry){
+    status.renewed=await recover(env.AGENDA_ACTIONS_TOKEN,workflow,options.github).catch(()=>false);
+    if(!status.renewed)status.problems.push('recovery');
+  }
+  const contacts=await distribute(bucket,status.problems,previous?.problems||[],+c.clock.slice(11,13),now,options.send);
+  await save(bucket,stampKey,{...status,...contacts},stored.etag);
+  return {...status,...contacts};
+}
+export default {
+  async scheduled(controller,env){
+    try{
+      const data=await guard(env,Date.now());
+      console.log(JSON.stringify({event:'control',issues:data?.problems?.length,sent:data?.sent,failed:data?.failed}));
+    }catch{throw Error('No se pudo completar el control del club');}
+  }
+};

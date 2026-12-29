@@ -17,6 +17,11 @@ on:
     # Cierre de cada día de competición, lejos de la hora en punto.
     - cron: '37 21 * * 0,6'
       timezone: Europe/Madrid
+    # Segundo turno. Solo importa cuando la publicación prevista no ha llegado.
+    - cron: '47 19 * * 1,3,5'
+      timezone: Europe/Madrid
+    - cron: '7 23 * * 0,6'
+      timezone: Europe/Madrid
 
 permissions:
   contents: read
@@ -26,10 +31,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  continuidad:
+    if: github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      # Este trabajo no descarga el repositorio ni ejecuta código de terceros.
+      - name: Renovar al comienzo del mes solo si el flujo sigue activo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          day=$(TZ=Europe/Madrid date +%-d)
+          if [ "$day" -gt 3 ]; then exit 0; fi
+          route=repos/bmadina-birt/ointxe/actions/workflows/agenda.yml
+          state=$(gh api "$route" --jq .state)
+          if [ "$state" = active ]; then gh api -X PUT "$route/enable"; fi
+  turno:
+    if: github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      importar: ${{ steps.control.outputs.importar }}
+    steps:
+      - name: Evitar una segunda descarga si la agenda ya se publicó
+        id: control
+        env:
+          TURNO: ${{ github.event.schedule }}
+          TZ: Europe/Madrid
+        run: |
+          set -eu
+          importar=true
+          case "$TURNO" in
+            '17 18 * * 1,3,5'|'47 19 * * 1,3,5') hora='18:17' ;;
+            '37 21 * * 0,6'|'7 23 * * 0,6') hora='21:37' ;;
+            *) hora='' ;;
+          esac
+          if [ -n "$hora" ]; then
+            inicio=$(date --date="today $hora" +%s)
+            if [ "$inicio" -gt "$(date +%s)" ]; then inicio=$(date --date="yesterday $hora" +%s); fi
+            actualizado=$(curl --fail --silent --max-time 15 https://ointxe.pages.dev/api/agenda | jq -r '.updated // empty' || true)
+            if [[ "$actualizado" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T ]]; then
+              fecha=$(date --date="$actualizado" +%s 2>/dev/null || echo 0)
+              if [ "$fecha" -ge "$inicio" ] && [ "$fecha" -le "$(date +%s)" ]; then importar=false; fi
+            fi
+          fi
+          echo "importar=$importar" >> "$GITHUB_OUTPUT"
   calendario:
+    needs: turno
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    if: github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main'
+    if: needs.turno.outputs.importar == 'true'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -72,9 +127,9 @@ jobs:
       - name: Publicar los datos colectivos con la identidad del flujo
         run: node app/scripts/sync.mjs /tmp/agenda/temporada.json
   actas:
-    needs: publicar
+    needs: [turno, publicar]
     # Si el calendario nuevo no supera la validación, usar la última temporada válida de Neon.
-    if: ${{ !cancelled() && github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.turno.outputs.importar == 'true' && github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     permissions:
@@ -101,3 +156,24 @@ jobs:
         run: |
           ulimit -c 0
           python -B -m agenda.sync_club 2>/dev/null
+  pretemporada:
+    if: >-
+      github.repository == 'bmadina-birt/ointxe' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '17 18 * * 1,3,5')
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - name: Preparar la siguiente campaña sin modificar el calendario activo
+        run: |
+          python -m pip install -q -r requirements.txt
+          python -B -m unittest agenda.test_season_preview
+          python -B -m agenda.season_preview
