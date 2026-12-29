@@ -3,7 +3,7 @@ import {madridTime} from '../news.mjs';
 import {add,date} from '../domain.mjs';
 import {checks} from '../agenda-health.mjs';
 import {publicCalendar} from '../demo/worker.mjs';
-import {read,save,stampKey,distribute} from './alerts.mjs';
+import {read,save,stampKey,seasonKey,distribute} from './alerts.mjs';
 import {archive,checkSeason} from './season-watch.mjs';
 import {storageStatus} from './storage.mjs';
 
@@ -46,7 +46,13 @@ export function lastSlot(time){
 }
 function age(time,now){return Number.isFinite(Date.parse(time))?(now-Date.parse(time))/HOUR:Infinity;}
 const civilMinutes=(a,b)=>(Date.parse(a+'Z')-Date.parse(b+'Z'))/60000;
-export function evaluate({data,review,backup,workflow,season,previous,now}){
+function gameProblems(data,review,today){
+  if(!data||!review)return [];
+  const c=checks(data,[],today,v=>v,review);
+  return [...c.pending.map(g=>'time/'+g.id),...c.duplicates.map(g=>'duplicate/'+g.id),
+    ...c.conflicts.map(({game})=>'source/'+game.id)];
+}
+export function evaluate({data,review,backup,workflow,season,previous,now,games}){
   const clock=madridTime(new Date(now)),today=clock.slice(0,10),slot=lastSlot(clock);
   const stale=age(data?.updated,now)>60;
   const late=!data||madridTime(new Date(data.updated))<slot;
@@ -59,12 +65,7 @@ export function evaluate({data,review,backup,workflow,season,previous,now}){
   if(['disabled','inactive'].includes(workflow?.state))problems.push('schedule');
   else if(isFailure&&age(workflow.at,now)>1)problems.push('run');
   else if(late&&minutes>=9*60&&!workflow?.busy&&!stale)problems.push('delay');
-  if(data&&review){
-    const c=checks(data,[],today,v=>v,review);
-    for(const g of c.pending)problems.push('time/'+g.id);
-    for(const g of c.duplicates)problems.push('duplicate/'+g.id);
-    for(const {game} of c.conflicts)problems.push('source/'+game.id);
-  }
+  problems.push(...(games??gameProblems(data,review,today)));
   if(season?.candidate?.complete)problems.push('season/'+season.target);
   if(season?.failedSince&&season.failedSince<=add(today,-3))problems.push('catalog');
   const retry=workflow&&!workflow.reason&&workflow.state!=='disabled'&&!workflow.busy&&previous?.attempt!==slot&&
@@ -82,20 +83,37 @@ export async function recover(token,workflow,call=github){
   return true;
 }
 
+// Las discrepancias deportivas solo dependen del día local y de las dos versiones de R2.
+// El estado de GitHub, los plazos, las copias y los avisos se comprueban en cada turno.
+const calendarKey='continuity/v1/calendar.json';
+async function inspectAgenda(bucket,today,tag,comparison,previous,load){
+  const prior=previous?.snapshot;
+  if(prior?.day===today&&tag&&tag===prior.calendar&&comparison.etag&&comparison.etag===prior.review&&
+     previous.archived===prior.updated){
+    const {value:season}=await read(bucket,seasonKey);
+    if(season?.attempt===today&&season.season===prior.season)return {snapshot:prior,season,archived:previous.archived};
+  }
+  const copy=await read(bucket,calendarKey);
+  if(!publicCalendar(copy.value))return {snapshot:null,season:null,archived:previous?.archived};
+  const data=copy.value;
+  const season=await checkSeason(bucket,data,today,load);
+  let archived=previous?.archived;
+  if(archived!==data.updated&&await archive(bucket,data))archived=data.updated;
+  const snapshot={day:today,calendar:copy.etag,review:comparison.etag,updated:data.updated,season:data.season,
+    games:gameProblems(data,comparison.value,today)};
+  return {snapshot,season,archived};
+}
+
 export async function guard(env,now=Date.now(),options={}){
   const bucket=env.OINTXE_MEDIA;
-  const [stamp,copy,comparison,storage,workflow]=await Promise.all([
-    read(bucket,stampKey),read(bucket,'continuity/v1/calendar.json'),read(bucket,'continuity/v1/review.json'),
+  const [stamp,head,comparison,storage,workflow]=await Promise.all([
+    read(bucket,stampKey),bucket.head(calendarKey),read(bucket,'continuity/v1/review.json'),
     storageStatus(bucket),inspectSchedule(options.github).catch(error=>({state:'unknown',reason:reason(error)}))
   ]);
-  const data=publicCalendar(copy.value)?copy.value:null;
-  const today=madridTime(new Date(now)).slice(0,10);
-  const season=data?await checkSeason(bucket,data,today,options.page):null;
-  const previous=stamp.value;
-  let archived=previous?.archived;
-  if(data&&archived!==data.updated&&await archive(bucket,data))archived=data.updated;
-  const c=evaluate({data,review:comparison.value,backup:storage.backup,workflow,season,previous,now});
-  const status={checked:new Date(now).toISOString(),slot:c.slot,late:c.late,problems:c.problems,workflow,archived,
+  const today=madridTime(new Date(now)).slice(0,10),previous=stamp.value;
+  const {snapshot,season,archived}=await inspectAgenda(bucket,today,head?.etag,comparison,previous,options.page);
+  const c=evaluate({data:snapshot,games:snapshot?.games,review:comparison.value,backup:storage.backup,workflow,season,previous,now});
+  const status={checked:new Date(now).toISOString(),slot:c.slot,late:c.late,problems:c.problems,workflow,archived,snapshot,
     unconfirmedSince:workflow?.reason?previous?.unconfirmedSince||new Date(now).toISOString():null,
     attempt:previous?.attempt||null,automatic:!!env.AGENDA_ACTIONS_TOKEN};
   if(status.automatic&&c.retry)status.attempt=c.slot;

@@ -66,7 +66,8 @@ export async function overview(bucket){
   if(!bucket)return null;
   const [stamp,season,list,preview]=await Promise.all([stampKey,seasonKey,devices,ROOT+'preview.json'].map(k=>read(bucket,k)));
   const next=season.value?.candidate;
-  return {watch:stamp.value,season:season.value,devices:(list.value||[]).filter(d=>d.until>Date.now()).length,
+  const {snapshot,...watch}=stamp.value||{};
+  return {watch:stamp.value?watch:null,season:season.value,devices:(list.value||[]).filter(d=>d.until>Date.now()).length,
     preview:next&&preview.value?.season===next.season&&preview.value.id===next.id?preview.value:null};
 }
 async function deliver(device,vapid){

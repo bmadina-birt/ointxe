@@ -237,3 +237,38 @@ test('Dos dispositivos que no responden ceden el turno de envío a los demás',a
   assert.deepEqual(await distribute(b,problems,problems,12,now+1800000,send),{sent:1,failed:1});
   assert.deepEqual(seen,['1','2','3','1']);
 });
+
+test('El supervisor reutiliza el análisis solo el mismo día de Madrid con la misma agenda y el mismo contraste',async()=>{
+  const b=bucket(),env={OINTXE_MEDIA:b},opts={page:get,github:wait},key='continuity/v1/calendar.json';
+  const reviewKey='continuity/v1/review.json';
+  const minutes=Date.parse('2026-12-29T22:50:00Z');
+  const copy={...data,updated:new Date(minutes).toISOString()};
+  await save(b,key,copy);
+  const reviewTag=await save(b,reviewKey,{...review,updated:copy.updated});
+  const getEntry=b.get;
+  let loads=0;
+  b.get=async k=>{if(k===key)loads++;return getEntry(k);};
+  const first=await guard(env,minutes,opts);
+  assert.equal(first.snapshot.day,'2026-12-29');
+  const second=await guard(env,minutes+60000,{...opts,github:async()=>({...await wait(''),state:'disabled_manually'})});
+  assert.equal(loads,1);
+  assert.ok(second.problems.includes('schedule'));
+  assert.ok(!('snapshot' in (await overview(b)).watch));
+  const next=await guard(env,minutes+600000,opts);
+  assert.equal(loads,2);
+  assert.equal(next.snapshot.day,'2026-12-30');
+  assert.ok(!next.problems.includes('schedule'));
+  await save(b,reviewKey,{...review,updated:copy.updated,conflicts:review.conflicts.map(c=>({...c,score:true}))},reviewTag.etag);
+  const changed=await guard(env,minutes+1200000,opts);
+  assert.equal(loads,3);
+  assert.ok(changed.problems.includes('source/'+sample.id));
+  const later=await guard(env,minutes+1800000,opts);
+  assert.equal(loads,3);
+  assert.deepEqual(later.problems,changed.problems);
+  await save(b,key,{...copy,games:copy.games.filter(g=>g.id!==sample.id)},b.files.get(key).etag);
+  const fixed=await guard(env,minutes+2400000,opts);
+  assert.equal(loads,4);
+  assert.ok(!fixed.problems.includes('source/'+sample.id));
+  b.files.delete(key);
+  assert.ok((await guard(env,minutes+3000000,opts)).problems.includes('agenda'));
+});
