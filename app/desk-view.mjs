@@ -101,6 +101,7 @@ export function rowsView(s,ctx){
       <div class="deskStatus"><span class="statePill ${status}">${t(...statusLabels[status])}</span>
         ${row.live?.slot&&!row.archived?`<small>${I(Star,14)} ${t('Portada','Azala')} · ${row.live.slot}</small>`:''}</div>
       <div class="deskTools">${status==='published'?`<a class="deskIcon" href="#noticia/${esc(row.id)}" aria-label="${t('Ver noticia','Ikusi albistea')}" title="${t('Ver noticia','Ikusi albistea')}">${I(Eye,18)}</a>`:''}
+        ${a.category==='campus'?`<a class="outline editionLink" href="#admin/edicion/${esc(row.id)}">${I(Plus,17)} ${t('Nueva edición','Edizio berria')}</a>`:''}
         ${row.archived?'':`<a class="outline" href="${edit}">${I(SquarePen,17)} ${t('Editar','Editatu')}</a>`}
         ${iconButton(row.archived?'restore':'archive',row.archived?ArchiveRestore:Archive,label,ctx)}</div>
     </article>`;
@@ -157,18 +158,26 @@ export function writingView(s,ctx){
 export function publishName(a,t){
   return a.start>madridTime()?t('Programar','Programatu'):t('Publicar','Argitaratu');
 }
+function previousCampus(p,{t,esc}){
+  return `<div class="deskExplainer editionHint">
+    ${t('La edición anterior se conserva. Escribe la nueva convocatoria en ambos idiomas, revisa la foto y fija las fechas de publicación y retirada.','Aurreko edizioa gordeta geratuko da. Idatzi deialdi berria bi hizkuntzetan, egiaztatu argazkia eta zehaztu noiz argitaratu eta kendu.')}
+    <details><summary>${t('Consultar la edición anterior','Ikusi aurreko edizioa')}</summary>
+      ${[p.eu,p.es].filter(c=>c.title).map(c=>`<h3>${esc(c.title)}</h3><p>${esc(c.intro)}</p><p>${esc(c.body)}</p>`).join('')}
+    </details></div>`;
+}
 export function editorView(s,ctx){
   const {t,I,esc}=ctx;
   const {article:a,row}=s;
   const slots=[['0',t('Sin fijar','Finkatu gabe')],['1',t('1 · Principal','1 · Nagusia')],['2',t('2 · Segundo destacado','2 · Bigarren albistea')],['3',t('3 · Tercer destacado','3 · Hirugarren albistea')]];
   return `<div class="deskHead deskEditHead">
       <div><a class="deskName" href="#admin/noticias">${I(Newspaper,16)} ${t('Noticias y portada','Albisteak eta azala')}</a>
-      <h1>${row?t('Editar noticia','Editatu albistea'):a.game?t('Nueva crónica','Kronika berria'):t('Nueva noticia','Albiste berria')}</h1></div>
+      <h1>${!row&&s.reference?t('Nueva edición del campus','Kanpusaren edizio berria'):row?t('Editar noticia','Editatu albistea'):a.game?t('Nueva crónica','Kronika berria'):t('Nueva noticia','Albiste berria')}</h1></div>
       <a class="outline" href="#admin/noticias">${I(X,16)} ${t('Cerrar','Itxi')}</a>
     </div>
     <div class="deskColumns">
       <div>
         ${row?.live?`<div class="deskExplainer">${I(FilePenLine,18)}${t('Guardar un borrador mantiene la versión publicada.','Zirriborroa gordetzean argitaratutako bertsioari eutsiko zaio.')}</div>`:''}
+        ${s.reference?previousCampus(s.reference,ctx):''}
         ${attachFields(a,ctx)}
         <section class="deskCard deskWriting">${writingView(s,ctx)}</section>
       </div>
@@ -178,7 +187,7 @@ export function editorView(s,ctx){
           <label class="deskField">${t('Categoría','Kategoria')}${choose('category',a.category,Object.entries(categories).map(([v,n])=>[v,t(...n)]),ctx)}</label>
           <label class="deskField">${t('Equipo','Taldea')}${teamSelect(a.team,ctx)}</label>
           <label class="deskField">${t('Posición en portada','Azaleko kokapena')}${choose('slot',String(a.slot),slots,ctx)}</label>
-          <details class="deskDates" ${a.start||a.end?'open':''}>
+          <details class="deskDates" ${a.start||a.end||a.category==='campus'?'open':''}>
             <summary>${I(Clock,17)} ${t('Fechas y horarios','Datak eta ordutegiak')}</summary>
             <label class="deskField">${t('Publicar desde','Noiz argitaratu')}<input name="start" type="datetime-local" value="${esc(a.start)}"></label>
             <label class="deskField">${t('Retirar el','Noiz kendu')}<input name="end" type="datetime-local" value="${esc(a.end)}"></label>

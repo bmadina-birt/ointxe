@@ -47,7 +47,9 @@ export function attachLogin({t,render,notify}){
       const profile=await (await fetch('/api/perfil',{cache:'no-store'})).json();
       if(!profile.posters&&!profile.admin){email='';render();alert(t('No se pudo abrir la sesión.','Ezin izan da saioa hasi.'));return;}
       email='';
-      if(location.hash==='#acceso')history.replaceState(null,'',profile.admin?'#admin':profile.editor?'#estadisticas/actas':'#carteles');
+      const origin=location.hash.match(/^#estadisticas\/actas\/[a-z0-9-]+\/partido\/([a-z0-9-]+)$/);
+      if(origin&&profile.editor)history.replaceState(null,'','#partido/'+origin[1]);
+      else if(location.hash==='#acceso')history.replaceState(null,'',profile.admin?'#admin':profile.editor?'#estadisticas/actas':'#carteles');
       location.reload();
     }catch{alert(t('Comprueba la conexión e inténtalo de nuevo.','Egiaztatu konexioa eta saiatu berriro.'));}
     finally{button.disabled=busy=false;}

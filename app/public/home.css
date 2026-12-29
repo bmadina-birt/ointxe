@@ -544,3 +544,6 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
   .clubAlbums summary img{width:56px;margin:0}
   .clubAlbums summary span{font-size:12px;padding:3px 6px}
 }
+
+.pastCampus{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
+.pastCampus summary{font-weight:700;color:var(--violet);cursor:pointer;margin-bottom:16px}

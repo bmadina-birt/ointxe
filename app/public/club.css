@@ -249,6 +249,8 @@ dialog .v{padding-top:15px!important}
 .matchMeta a{margin-left:27px}
 dialog .actions{margin:22px 0;justify-content:flex-start}
 .detailLink{border-top:1px solid var(--line);font-size:13px;padding:15px 3px;font-weight:600}
+.reportLink{width:100%;text-align:left;color:var(--purple)}
+.reportLink:disabled{cursor:wait;opacity:.7}
 .detailLink svg:last-child{margin-left:auto;color:var(--muted)}
 .wideModal{width:min(96%,1024px)}
 .edit input,.edit select{border:1px solid #dbd7e4;padding:8px;border-radius:6px;background:white;font-size:13px}

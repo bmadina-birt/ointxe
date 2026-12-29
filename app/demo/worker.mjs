@@ -36,7 +36,7 @@ export const headers={
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
   'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
-  'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afedegi.com https://imagenes.feb.es https://ointxe.pages.dev/archivo/; media-src 'self' https://ointxe.pages.dev/archivo/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  'Content-Security-Policy':"default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afedegi.com https://imagenes.feb.es https://d13j8yhozx8noo.cloudfront.net/recursos/imatges/multimedia/ https://ointxe.pages.dev/archivo/; media-src 'self' https://ointxe.pages.dev/archivo/; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 };
 const error=status=>new Response(null,{status,headers:{...headers,'Cache-Control':'no-store'}});
 async function published(url,ctx,force=false){

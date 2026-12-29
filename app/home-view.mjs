@@ -98,7 +98,7 @@ function academy({t,tr,esc,eu,data}) {
 }
 
 function clubFooter({t,I,data,esc}) {
-  const more=(key,label)=>`<a href="${official(key)}">${esc(data.news?.pages?.[key]?t(...content(data,key).title):label)}</a>`;
+  const more=(key,label)=>`<a href="${official(key)}">${esc(key!=='campus'&&data.news?.pages?.[key]?t(...content(data,key).title):label)}</a>`;
   const address=esc(content(data,'club').email);
   return `<section class="frontSponsors"><div class="shell">
     <h2>${t('Patrocinadores principales','Babesle nagusiak')}</h2>

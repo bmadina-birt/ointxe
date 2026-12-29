@@ -1,13 +1,15 @@
+import {norm} from './domain.mjs';
 import {official,clubPages} from './home.mjs';
 import {media,teamArchive,viewer} from './club-archive.mjs';
 import {documents,profile,school} from './club-profile.mjs';
-import {campus,mail,members,shop} from './club-activities.mjs';
+import {campus,registrationOpen,mail,members,shop} from './club-activities.mjs';
 import {ArrowLeft,ArrowRight,ArrowUpRight,CalendarDays,ChevronRight,Files,GraduationCap,
   Handshake,Images,Landmark,Mail,Shirt,Ticket} from 'lucide';
 
 import {seed} from './club-seed.mjs';
-import {articleHTML} from './news.mjs';
+import {articleHTML,latestCampus,currentText,picture} from './news.mjs';
 export const labels=Object.fromEntries(Object.entries(seed).map(([k,p])=>[k,p.title]));
+labels.campus=['Campus','Kanpusa'];
 export const content=(data,key)=>data.news?.pages?.[key]||seed[key];
 export const mainSponsors=data=>content(data,'partners').partners.filter(p=>p.group==='0'&&p.active);
 
@@ -44,7 +46,14 @@ export function clubPage(key,ctx){
   }[key]||[];
   if(page.link)actions.push([page.link,t(...page.action)]);
   const details={club:profile,archive:teamArchive,school,members,shop,campus,partners,docs:documents}[key];
-  const label=id=>local(content(data,id).title);
+  const label=id=>local(id==='campus'?labels.campus:content(data,id).title);
+  const current=key==='campus'&&latestCampus(data.news?.items);
+  const edition=current&&current.id!=='kanpusa-2026'?current:null;
+  const copy=edition&&currentText(edition,ctx.eu);
+  const currentProgram=edition&&data.news?.pages?.campus&&
+    (copy.url===official('campus')||norm(copy.title)===norm(t(...page.title)));
+  const past=edition&&!currentProgram;
+  const closed=key==='campus'&&!past&&!registrationOpen({...ctx,page});
   const action=([url,name],index)=>{
     const mail=url.startsWith('mailto:'),external=url.startsWith('https:');
     return `<a class="${index?'outline':'btn'}" href="${esc(url)}"${external?' target="_blank" rel="noopener noreferrer"':''}>
@@ -53,13 +62,19 @@ export function clubPage(key,ctx){
   const art=page.cover.match(/^\/img\/home\/([a-z0-9-]+)\.webp$/)?.[1]||'custom';
   return `<article class="clubInfo">
     <a class="back" href="#inicio">${I(ArrowLeft,17)}${t('Inicio','Hasiera')}</a>
-    <div class="infoCover art-${art}"><img src="${media(page.cover)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(page.season||data.season)}</span><h1>${label(key)}</h1></div></div>
+    <div class="infoCover art-${art}"><img src="${edition?picture(edition.photo):media(page.cover)}" alt=""><div><span class="leadKicker"><i></i> OINTXE · ${esc(edition?data.season:page.season||data.season)}</span><h1>${label(key)}</h1></div></div>
     <div class="infoGrid">
-      <section class="clubContent"><h2>${local(page.sub)}</h2><p>${local(page.intro)}</p>
+      <section class="clubContent">
+        ${past?`<h2>${esc(copy.title)}</h2>${copy.intro?`<p>${esc(copy.intro)}</p>`:''}
+          <div class="clubActions">${action(['#noticia/'+edition.id,t('Ver convocatoria','Ikusi deialdia')],0)}</div>
+          <details class="pastCampus"><summary>${t('Programa de referencia','Erreferentziako egitaraua')} · ${local(page.title)} · ${esc(page.season)}</summary>`:''}
+        ${closed?`<span class="tag">${t('Inscripción cerrada','Izen-ematea itxita')}</span>`:''}
+        ${key==='campus'?`<h2>${local(page.title)}</h2><h3>${local(page.sub)}</h3>`:`<h2>${local(page.sub)}</h2>`}<p>${local(page.intro)}</p>
         ${page.extra.some(Boolean)?`<div class="articleText">${articleHTML(t(...page.extra),esc)}</div>`:''}
-        ${actions.length?`<div class="clubActions">${actions.map(action).join('')}</div>`:''}
-        ${details({...ctx,page,local})}
-        ${key==='campus'?`<div class="clubActions">${action(email(content(data,'club').email,t(...page.title)),1)}</div>`:''}
+        ${actions.length&&!past?`<div class="clubActions">${actions.map(action).join('')}</div>`:''}
+        ${details({...ctx,page:past?{...page,open:false}:page,local})}
+        ${past?'</details>':''}
+        ${key==='campus'?`<div class="clubActions">${action(email(content(data,'club').email,copy?.title||t(...page.title)),1)}</div>`:''}
       </section>
       <div class="clubMenu" role="navigation" aria-label="${t('El club','Kluba')}">
         ${Object.keys(clubPages).map(id=>`<a href="${official(id)}"${id===key?' aria-current="page"':''}>
