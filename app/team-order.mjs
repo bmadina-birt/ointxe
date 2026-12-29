@@ -11,6 +11,7 @@ export function teamLevel(category){
 function seniorTier(category){
   if(/\bveteran/.test(category))return 99;
   if(/\b(liga femenina 2|lf2)\b/.test(category))return 0;
+  if(/\btercera feb\b/.test(category))return 0.5;
   const division=/\b(primera|1)\b/.test(category)?1:/\b(segunda|2)\b/.test(category)?2:
     /\b(tercera|3)\b/.test(category)?3:4;
   return (/\b(vasc[ao]|euskal)\b/.test(category)?0:10)+division;

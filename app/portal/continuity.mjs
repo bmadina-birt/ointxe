@@ -1,3 +1,4 @@
+import {currentSeason} from '../seasons.mjs';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {service} from '../bridge.mjs';
 import {publicCalendar,headers} from '../demo/worker.mjs';
@@ -113,7 +114,7 @@ export async function withFallback(source,bucket){
     if(!copy)return failed();
     const raw=await copy.arrayBuffer();
     const calendar=JSON.parse(new TextDecoder().decode(raw));
-    if(!publicCalendar(calendar)||calendar.season!=='2026/27'||calendar.updated!==copy.customMetadata?.updated)return failed();
+    if(!publicCalendar(calendar)||calendar.season!==currentSeason||calendar.updated!==copy.customMetadata?.updated)return failed();
     return new Response(raw,{headers:{...headers,'Content-Type':'application/json; charset=utf-8',
       'Cache-Control':'no-store','X-Ointxe-Agenda':'reserva'}});
   }catch{return failed();}

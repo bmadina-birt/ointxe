@@ -45,3 +45,11 @@ test('Los mensajes de validación y las notas del acta conservan sus cantidades'
   assert.match(reviewNote('Revisar el triple del punto 25 y la anotación del cierre del tercer cuarto.',true),/^Egiaztatu 25\./);
   assert.equal(reviewNote('Otra observación',true),'Otra observación');
 });
+
+test('Etiquetas del archivo, escuelas, fases y competiciones estatales',()=>{
+  assert.equal(localize('Liga regular · Conferencia A · AA'),'Liga erregularra · A konferentzia · AA');
+  assert.equal(localize('Infantil Txiki Femenina Participación'),'Haur neskak Txiki Partaidetza');
+  assert.equal(localize('Jun. Masc. Participación - Grupo 4'),'Junior mutilak Partaidetza - 4. multzoa');
+  assert.equal(localize('MINI FEM. 20 Oct.- Astigarraga'),'Mini neskak · Urriak 20 · Astigarraga');
+  assert.equal(localize('Mini Fem. 15 Dic. - Musakola POL. Arrasate'),'Mini neskak · Abenduak 15 · Musakola Arrasate');
+});

@@ -1,3 +1,4 @@
+import {archives,archivePath,seasonList} from '../seasons.mjs';
 import {paper} from '../pencil.mjs';
 import {updateLinks} from './links.mjs';
 import postgres from 'postgres';
@@ -42,23 +43,24 @@ async function validWorkflow(req,audience='ointxe-calendar') {
 export {season};
 export const calendar=()=>readCalendar(sql);
 
-export async function route(req,principal=null) {
+export async function route(req,principal=null,db=sql) {
   const {pathname}=new URL(req.url);
   if (pathname==='/health') {
-    const [{total}]=await sql`SELECT count(*)::int AS total FROM sport.games WHERE club_id=${club} AND season=${season}`;
+    const [{total}]=await db`SELECT count(*)::int AS total FROM sport.games WHERE club_id=${club} AND season=${season}`;
     return reply({total});
   }
-  if (pathname==='/agenda' && req.method==='GET') return reply(await calendar());
-  if (pathname==='/agenda/2025-26' && req.method==='GET') return reply(await readCalendar(sql,'2025/26'));
+  if (pathname==='/agenda' && req.method==='GET') return reply(await readCalendar(db));
+  const past=archivePath(pathname);
+  if (past && req.method==='GET') return reply(await readCalendar(db,past));
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
-    const old=await calendar(), data=retainSuspensions(old,await req.json());
+    const old=await readCalendar(db), data=retainSuspensions(old,await req.json());
     if (!acceptsCalendar(old,data))return reply({error:'La agenda está incompleta'},422);
-    return reply({total:data.games.length,updated:await publishCalendar(sql,data)});
+    return reply({total:data.games.length,updated:await publishCalendar(db,data)});
   }
   if(pathname==='/sheets/backup'&&req.method==='POST'){
     if(!await validWorkflow(req,'ointxe-backup'))return deny();
-    return makeBackup(sql);
+    return makeBackup(db);
   }
   if (['/sheets/plan','/sheets/batch','/sheets/status'].includes(pathname) && req.method==='POST') {
     if(req.headers.get('x-club-id')!==club||req.headers.get('x-club-season')!==season)return deny();
@@ -67,17 +69,17 @@ export async function route(req,principal=null) {
     if(pathname==='/sheets/status'){
       if(+req.headers.get('content-length')>1200||!req.headers.get('content-type')?.startsWith('application/json'))return deny();
       const raw=await req.text();
-      if(raw.length>1200||!await registerRun(sql,claims,JSON.parse(raw)))return reply({},422);
+      if(raw.length>1200||!await registerRun(db,claims,JSON.parse(raw)))return reply({},422);
       return reply({ok:true});
     }
-    const data=await calendar();
+    const data=await readCalendar(db);
     if(pathname.endsWith('/plan')){
-      const checks=await sql`SELECT report_key AS id,meta,checked_at AS checked FROM sport.check_feed
+      const checks=await db`SELECT report_key AS id,meta,checked_at AS checked FROM sport.check_feed
         WHERE club_id=${club} AND season=${season}`;
       return reply(plan(data,checks));
     }
     if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>280000)return deny();
-    try {return reply(await receive(sql,data,await req.json()));}
+    try {return reply(await receive(db,data,await req.json()));}
     catch(e){return reply({error:'Lote no procesado'},e.code?503:422);}
   }
   if (!['/actas','/edicion','/noticias'].includes(pathname)) return reply({},404);
@@ -107,20 +109,22 @@ export async function route(req,principal=null) {
   }
   if (!fromServer && !await checkGrant(req,process.env.CLUB_TRANSFER_KEY,raw))return deny();
   if(pathname!=='/actas'){
-    if(req.method==='GET')return reply(await newsRows(sql,pathname==='/edicion'));
+    if(req.method==='GET')return reply(await newsRows(db,pathname==='/edicion'));
     let command;
     try{command=JSON.parse(raw);}catch{return reply({},400);}
-    const result=await writeNews(sql,command,await calendar());
+    const result=await writeNews(db,command,await readCalendar(db));
     return reply(result,result.status||200);
   }
   if (req.method==='GET') {
-    const historical=team.startsWith('gisaski-28-')||team==='smartlog-lf2-2025';
-    const seasonData=historical?await readCalendar(sql,'2025/26'):await calendar();
+    const years=team?await db`SELECT season FROM sport.teams WHERE club_id=${club}
+      AND team_id=${team} AND season IN ${db(seasonList)} LIMIT 2`:[{season}];
+    if(years.length!==1)return reply({},404);
+    const seasonData=await readCalendar(db,years[0].season);
     const chosen=team||Object.keys(seasonData.teams).find(id=>seasonData.teams[id].pilot);
-    const board=await teamBoard(sql,seasonData,chosen);
+    const board=await teamBoard(db,seasonData,chosen);
     if(!board)return reply({},404);
     if(team&&principal?.editor){
-      [board.careers,board.peaks]=await Promise.all([careers(sql,seasonData.season,team),clubPeaks(sql)]);
+      [board.careers,board.peaks]=await Promise.all([careers(db,seasonData.season,team),clubPeaks(db)]);
     }
     return reply(team?board:board.reports);
   }
@@ -128,21 +132,34 @@ export async function route(req,principal=null) {
   let body;
   try {body=JSON.parse(raw);} catch {return reply({},400);}
   let changes;
-  const publicData=await calendar();
+  const historical=Object.hasOwn(body||{},'season');
+  if(historical&&(!archives.includes(body.season)||!principal?.manage||!principal.editor||
+    !body.team||body.action))return deny();
+  const year=historical?body.season:season;
+  const publicData=await readCalendar(db,year);
   if(body?.action==='identity'){
-    const result=await updateLinks(sql,publicData,body);
+    const result=await updateLinks(db,publicData,body);
     return reply(result,result.status||200);
   }
   try {changes=reportData({...body,machine:false},publicData);} catch(e) {return reply({error:e.message},422);}
   const game=publicData.games.find(g=>g.id===body.id);
   const target=sheetTeam(game,publicData,body.team), key=sheetKey(game,target);
   changes.team=target;
-  if(body.revision===0){
-    const [check]=await sql`SELECT status,source FROM sport.sheet_checks
+  if(historical){
+    // Solo se puede completar un hueco o rectificar una ficha introducida a mano.
+    // La escritura comprueba la misma revisión para evitar carreras con la importación.
+    if(body.revision!==0){
+      const [old]=await db`SELECT origin FROM sport.reports WHERE club_id=${club}
+        AND season=${year} AND game_id=${game.id} AND team_id=${target} AND revision=${body.revision}`;
+      if(old?.origin!=='manual')return deny();
+    }
+    changes.origin='manual';
+  }else if(body.revision===0){
+    const [check]=await db`SELECT status,source FROM sport.sheet_checks
       WHERE club_id=${club} AND season=${season} AND game_id=${game.id} AND team_id=${target}`;
     changes.origin=paper(check)?'hand':'manual';
   }
-  const saved=await editReport(sql,season,key,body.revision,changes,game.stage==='2026-feb-lf2-b');
+  const saved=await editReport(db,year,key,body.revision,changes,game.stage==='2026-feb-lf2-b');
   if(!saved)return reply({error:'El acta ha cambiado. Recarga antes de editar.'},409);
   return reply({id:body.id,...saved});
 }

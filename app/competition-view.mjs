@@ -19,8 +19,10 @@ function bracket(pairs,id,{t,I,esc,now}){
     ${pairs.map(pair=>`<div class="oiPair">${pair.map(r=>`<span class="${id===r.club?'oiUs':''}"><b>${r.position}</b>${esc(title(r.name))}</span>`).join('')}</div>`).join('')}</div>
     <div class="oiFinal">${I(Trophy,21)}<b>${t('Final','Finala')}${dates?t(' · 10 ene',' · urt. 10'):''}</b>
       <span>${t('Los dos ganadores, en la pista del mejor clasificado.','Bi irabazleak, sailkapenean aurretik dagoenaren kantxan.')}</span>
-    </div></div>
-    <small class="oiCaveat">${t('Previsión según las bases. La federación debe confirmar qué equipos pueden subir y los emparejamientos.','Araudian oinarritutako aurreikuspena. Federazioak baieztatu behar du zein talde igo daitezkeen eta nork noren aurka jokatuko duen.')}</small>`;
+    </div></div>`;
+}
+function caveat(t){
+  return `<small class="oiCaveat">${t('Las renuncias y las vacantes pueden cambiar las plazas y los cruces. La federación tiene la última palabra.','Uko egiteek eta hutsik geratutako lekuek igoerak eta kanporaketak alda ditzakete. Federazioak du azken hitza.')}</small>`;
 }
 
 function fixtures(s,{esc,t,tr,data,shortDay,I}){
@@ -32,7 +34,7 @@ function fixtures(s,{esc,t,tr,data,shortDay,I}){
     `<div class="oiNextStep waiting">${I(Clock3,17)}<span>${s.waiting?t('Pendiente del calendario de la siguiente fase','Hurrengo faseko egutegiaren zain'):t('Próxima cita pendiente de publicación','Hurrengo partida argitaratzeko zain')}</span></div>`);
 }
 
-const qualifier=(s,t)=>s.finished?t('Según las bases','Araudiaren arabera'):t('Si acabara hoy','Gaur amaituko balitz');
+const qualifier=(s,t)=>s.finished?t('Previsión según las bases','Araudiaren araberako aurreikuspena'):t('Si acabara hoy','Gaur amaituko balitz');
 export function outlook(id,s,ctx,link=false){
   if(!s)return '';
   const {esc,I,t,tr}=ctx;
@@ -50,6 +52,7 @@ export function outlook(id,s,ctx,link=false){
     ${total?`<progress value="${played}" max="${total}" aria-label="${t('Partidos jugados','Jokatutako partidak')}"></progress>`:''}
     ${p?`<div class="oiGoal"><small>${qualifier(s,t)}</small><h3>${esc(p.goal)}</h3></div><p>${esc(p.detail)}</p>`:`<p>${fallback}</p>`}
     ${p?.bracket?bracket(p.bracket,id,ctx):''}
+    ${s.conditional?caveat(t):''}
     ${fixtures(s,ctx)}
     ${s.previous.map(e=>`<a class="oiEarlier" href="#clasificaciones/${esc(id)}/${esc(e.key)}">${t('Fase anterior','Aurreko fasea')} · ${esc(tr(e.name))}${e.row?.played?' · '+esc(e.row.position)+t('.º','.'):''} ${I(ArrowRight,14)}</a>`).join('')}
     <div class="oiRefs">

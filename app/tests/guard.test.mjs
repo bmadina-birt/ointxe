@@ -182,6 +182,12 @@ test('Solo la identidad de pretemporada puede proponer un inventario y los datos
     assert.equal(inventory(plan,{...preview,entries:[{...entry,...changed}]}),null);
   }
   assert.deepEqual((await overview(b)).preview.entries,[entry]);
+  const switched={...preview,entries:[{...entry,id:'29-618-21'}]};
+  assert.equal((await endpoint('save',switched)).status,409);
+  assert.ok((await overview(b)).preview.discrepancy);
+  assert.deepEqual((await overview(b)).preview.entries,[entry]);
+  assert.equal((await endpoint('save',{...preview,entries:[{...entry,name:'Nuevo patrocinador'}]})).status,200);
+  assert.ok(!(await overview(b)).preview.discrepancy);
   assert.ok(!b.files.has('continuity/v1/calendar.json'));
 });
 

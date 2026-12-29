@@ -169,10 +169,16 @@ async function view(hash,profile={},eu=false,old=false,stars=[]){
   const node=key=>{if(!nodes.has(key))nodes.set(key,fake());return nodes.get(key);};
   const ctx={
     document:{querySelector:node,documentElement:{},addEventListener(k,fn){events[k]=fn;}},
-    window:fake(),location:{hash,search:old?'?temporada=2025-26':'',origin:site,protocol:'https:'},navigator:{},
+    window:fake(),location:{hash,search:old===24?'?temporada=2024-25':old?'?temporada=2025-26':'',origin:site,protocol:'https:'},navigator:{},
     localStorage:{getItem:k=>k==='oi-eu'?String(eu):k==='oi-stars'?JSON.stringify(stars):null,setItem(){}},
     fetch:async path=>{
       requests.push(path);
+      if(path==='/api/agenda/2024-25'){
+        const snapshot=structuredClone(data);
+        for(const s of Object.values(snapshot.stages))s.updated='2026-12-29T11:00:00Z';
+        for(const c of Object.values(snapshot.competitions))c.rules=[];
+        return Response.json({...snapshot,season:'2024/25'});
+      }
       if(path==='/api/agenda/2025-26')return Response.json({...data,season:'2025/26'});
       if(path==='/api/perfil')return Response.json(profile);
       if(path==='/api/noticias')return Response.json({items:[],hidden:[]});
@@ -223,7 +229,17 @@ test('El archivo separa calendarios y mantiene el control de acceso a las actas'
   for(const eu of [false,true]){
     const v=await view('#resultados',{},eu,true);
     assert.match(v.page,/seasonSwitch/);
-    assert.match(v.page,/aria-current="true">2025\/26/);
+    assert.match(v.page,/selected>2025\/26/);
+    const first=await view('#clasificaciones',{},eu,24);
+    assert.ok(first.requests.includes('/api/agenda/2024-25'));
+    assert.ok(first.page.includes(eu?'Taldearen ibilbidea':'Recorrido del equipo'));
+    assert.doesNotMatch(first.page,/NaN|Copa sin confirmar|Kopa baieztatzeke/);
+    assert.match(first.page,/selected>2024\/25/);
+    assert.match(first.page,/<option value="\/#clasificaciones" >2026\/27/);
+    const standard=await view('#estadisticas',{},eu);
+    assert.match(standard.page,/selected>2026\/27/);
+    assert.equal((standard.page.match(/id="seasonPicker"/g)||[]).length,1);
+    assert.ok(!standard.requests.some(u=>u.includes('/api/agenda/20')));
     assert.ok(v.requests.includes('/api/agenda/2025-26'));
     assert.ok(!v.requests.some(u=>['/temporada.json','/api/agenda'].includes(u)));
     assert.doesNotMatch(v.page,/#carteles/);
@@ -332,7 +348,8 @@ test('Fases y cruces en castellano y euskera, sin abrir el panel ni pedir actas'
     assert.match(mine.page,/class="oiForecast"/);
     const league=await view('#clasificaciones/'+id,{},eu);
     assert.match(league.page,/class="oiLegend"/);
-    assert.ok(league.page.includes(eu?'Araudiaren arabera':'Según las bases'));
+    assert.ok(league.page.includes(eu?'Araudiaren araberako aurreikuspena':'Previsión según las bases'));
+    assert.ok(league.page.includes(eu?'Uko egiteek':'Las renuncias'));
     const archive=await view('#clasificaciones/'+id,{},eu,true);
     assert.doesNotMatch(archive.page,/oiPath|oiLegend/);
   }
