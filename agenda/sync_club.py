@@ -14,6 +14,7 @@ import httpx
 from .importers.acta import ActaError, ScannedSheet, MAX_PDF_BYTES, comparable_name, parse
 from .importers.gisaski import Gisaski, Group
 from .importers import basque, boxscore
+from . import vault
 
 SERVICE = "https://br-purple-firefly-bhtr1war-club.compute.c-10.eu-central-1.aws.neon.tech/sheets/"
 SOURCE = re.compile(r"https://www\.afedegi\.com/baloncesto/uploads/actas/baloncesto/[\w./%-]+\.(pdf|jpg|jpeg|png)", re.I | re.ASCII)
@@ -169,6 +170,7 @@ def inspect(client, game, url):
             doc.update(etag=response.headers.get("etag", ""), modified=response.headers.get("last-modified", ""))
         if not (raw.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) if photo else raw.startswith(b"%PDF")):
             return doc
+        vault.observe(game, raw, url)
         doc["hash"] = hashlib.sha256(raw).hexdigest()
         if same and last["hash"] == doc["hash"] and last["status"] != "unavailable":
             return doc | {"status": last["status"], "version": last["version"], "unchanged": True}
@@ -272,6 +274,7 @@ def basque_sheet(widget,game,candidates):
                 if len(raw)+len(chunk)>MAX_PDF_BYTES:
                     return doc
                 raw.extend(chunk)
+        vault.observe(game, raw, url)
         doc["hash"]=hashlib.sha256(raw).hexdigest()
         previous=game.get("last")
         if previous and previous["version"]==4 and previous["status"] in ("fvb","photo") and previous["hash"]==doc["hash"]:
@@ -470,13 +473,21 @@ def run(tracked=False):
             publish(api, "status", {"phase": "start"})
         try:
             games = publish(api, "plan")
-            totals = synchronize(api, games, tracked)
+            start = time.monotonic()
+            with vault.capture() as seen:
+                totals = synchronize(api, games, tracked)
         except Exception:
             if tracked:
                 publish(api, "status", {"phase": "error"})
             raise
         finally:
             backed_up = backup(api) if tracked else True
+        if tracked and time.monotonic() - start < 750:
+            try:
+                with Reader() as client:
+                    vault.run(api, client, seen, min(start + 850, time.monotonic() + 260))
+            except Exception:
+                print("Custodia aplazada. La próxima sincronización volverá a intentarlo.")
     print("Partidos: %d. Guardadas: %d. Conservadas: %d. Sin cambios: %d. Pendientes: %d. Sin acceso: %d." %
           (len(games), *(totals[k] for k in ("saved", "kept", "unchanged", "pending", "unavailable"))))
     return 1 if totals["unavailable"] or not backed_up else 0

@@ -1,3 +1,4 @@
+import {archiveDesk} from './vault-view.mjs';
 import {fields,blank,checkPage,emailPattern,filePattern} from './club-fields.mjs';
 import {bindAlerts} from './direction-watch.mjs';
 import {seed} from './club-seed.mjs';
@@ -73,6 +74,11 @@ export function createPanel(){
     const run=++serial;
     const [,area,key]=s.hash.split('/');
     const p=ctx.session;
+    if(area==='archivo'){
+      if(!p.manage||!p.editor)return home();
+      root.onclick=root.onchange=root.oninput=null;
+      return archiveDesk(root,ctx,request,value=>{if(run===serial)busy(value);});
+    }
     s.key=key;
     s.view=area==='permisos'?'access':area==='equipo'?'team':area==='pagina'?'page':'home';
     if(s.view==='page'&&!p.sections.includes(key)||s.view==='access'&&!p.manage||

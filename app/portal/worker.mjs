@@ -1,4 +1,5 @@
-import {archivePath} from '../seasons.mjs';
+import {originals} from './vault.mjs';
+import {archivePath,currentSeason,seasonSlug} from '../seasons.mjs';
 import {publishReview,readReview,withFallback} from './continuity.mjs';
 import {overview,publicKey,register} from './alerts.mjs';
 import {intake} from './season-preview.mjs';
@@ -52,6 +53,19 @@ export function portalWorker(files,poster,panel){
     if(!url.pathname.startsWith('/api/')||archivePath(url.pathname.slice(4)))return assets.fetch(req,env,ctx);
     const path=url.pathname.slice(4),method=req.method;
     const bucket=env?.OINTXE_MEDIA;
+    if(/^\/(?:federacion|archivo|custodia)\//.test(path)){
+      const token=session(req);
+      const profile=async()=>{
+        const result=await fetch(origin+'/perfil',{headers:{Authorization:'Bearer '+token},redirect:'manual'});
+        return result.ok?result.json():null;
+      };
+      const calendar=async season=>{
+        const route=url.origin+'/api/agenda'+(season===seasonSlug(currentSeason)?'':'/'+season);
+        const result=await assets.fetch(new Request(route),env,ctx);
+        return result.ok?result.json():null;
+      };
+      try{return await originals(req,bucket,privateHeaders,ctx,{token,profile,calendar});}catch{return error(503);}
+    }
     if(path==='/pretemporada'&&!url.search){
       try{return await intake(req,bucket,privateHeaders);}catch{return error(503);}
     }
@@ -107,8 +121,9 @@ export function portalWorker(files,poster,panel){
       }
       const copy=bucket&&(upload||path==='/fotos')?req.clone():null;
       if(copy)upstream.set('X-Club-Storage','r2');
-      const response=await fetch(origin+(studio?'/perfil':path)+url.search,{method,headers:upstream,redirect:'error',
+      const response=await fetch(origin+(studio?'/perfil':path)+url.search,{method,headers:upstream,redirect:'manual',
         ...(write?{body:req.body,duplex:'half'}:{})});
+      if(response.status>=300&&response.status<400)return error(503);
       if(response.ok&&response.headers.get('x-club-storage')==='r2'&&(copy||resource||image)){
         return await objectResponse(bucket,path,response,copy,privateHeaders);
       }

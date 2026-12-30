@@ -50,7 +50,7 @@ async function published(url,ctx,force=false){
   // Las lecturas normales, incluido el calendario de los móviles, reutilizan la caché.
   if(hit&&(!force||Date.now()-Number(hit.headers.get('X-Ointxe-Revalidated'))<30000))return hit;
   // URL fija. No se envían a Neon ni la sesión ni las cabeceras del visitante.
-  const response=await fetch(service+resource,{redirect:'error',headers:{Accept:'application/json'}});
+  const response=await fetch(service+resource,{redirect:'manual',headers:{Accept:'application/json'}});
   if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return error(503);
   const body=await response.arrayBuffer();
   const validate=league?publicLeague:publicCalendar;

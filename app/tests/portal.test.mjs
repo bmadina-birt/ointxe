@@ -231,11 +231,12 @@ test('El archivo separa calendarios y mantiene el control de acceso a las actas'
     assert.match(v.page,/seasonSwitch/);
     assert.match(v.page,/selected>2025\/26/);
     const first=await view('#clasificaciones',{},eu,24);
-    assert.ok(first.requests.includes('/api/agenda/2024-25'));
-    assert.ok(first.page.includes(eu?'Taldearen ibilbidea':'Recorrido del equipo'));
+    assert.ok(!first.requests.includes('/api/agenda/2024-25'));
+    assert.doesNotMatch(first.page+v.page,/2024[-\/]25/);
+    for(const w of workers)assert.equal((await call(w,'agenda/2024-25')).status,404);
     assert.doesNotMatch(first.page,/NaN|Copa sin confirmar|Kopa baieztatzeke/);
-    assert.match(first.page,/selected>2024\/25/);
-    assert.match(first.page,/<option value="\/#clasificaciones" >2026\/27/);
+    assert.match(first.page,/selected>2026\/27/);
+    assert.match(first.page,/temporada=2025-26#clasificaciones/);
     const standard=await view('#estadisticas',{},eu);
     assert.match(standard.page,/selected>2026\/27/);
     assert.equal((standard.page.match(/id="seasonPicker"/g)||[]).length,1);

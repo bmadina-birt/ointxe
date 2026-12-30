@@ -82,7 +82,7 @@ test('La agenda de la demo solo usa GET al origen colectivo sin reenviar datos d
   const result=await request('/api/agenda?team=a',{headers:{authorization:'Bearer test',cookie:'test=1'}});
   assert.equal(called.url,service+'/agenda');
   assert.equal(called.method,'GET');
-  assert.equal(called.redirect,'error');
+  assert.equal(called.redirect,'manual');
   assert.deepEqual([...called.headers.keys()],['accept']);
   assert.deepEqual(await result.json(),data);
 });
@@ -164,7 +164,7 @@ test('El Worker de liga usa una URL fija y no admite parámetros, otros equipos 
   const result=await request('/api/lf2',{headers:{authorization:'Bearer test',cookie:'test=1'}});
   assert.equal(called.url,service+'/lf2');
   assert.equal(called.method,'GET');
-  assert.equal(called.redirect,'error');
+  assert.equal(called.redirect,'manual');
   assert.deepEqual([...called.headers.keys()],['accept']);
   assert.deepEqual(await result.json(),feed);
   for(const change of [d=>{d.team='otro';},d=>{d.games[0].id='gisaski-2007407';},d=>{d.games[0].source=source;},

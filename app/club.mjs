@@ -1,3 +1,4 @@
+import {isGame,official} from './originals.mjs';
 import {crestIndex,crestSource} from './crests.mjs';
 import {archiveFor,sportsUrl,seasonList,seasonSlug,sportPage,currentSeason} from './seasons.mjs';
 import {activeEntry,ruleSource,situation} from './competition.mjs';
@@ -62,6 +63,11 @@ const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda',
 const routes=()=>location.hash.slice(1).split('/');
 const archive=__OINTXE_PORTAL__?archiveFor(location.search):'';
 const seasons=['resultados','equipos','equipo','estadisticas','clasificaciones','partido','favoritos'];
+if(__OINTXE_PORTAL__&&!archive&&/^\?temporada=\d{4}-\d{2}$/.test(location.search)){
+  const [page,tab]=routes();
+  const next=seasons.includes(page)?sportPage(page,tab):'inicio';
+  window.history?.replaceState(null,'',sportsUrl(currentSeason,next));
+}
 const starKey=archive?'stars-'+archive.slice(0,4):'stars';
 if(archive)stars=new Set(read(starKey,[]));
 function seasonPicker(){
@@ -766,13 +772,14 @@ function inspectReport(entry,fromMatch=false){
     <div class="bar"><span class="tag">${full(g.day)} · ${esc(data.season)}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
     <h2>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h2>
     <p>${differentScore(g)?t('Marcador del acta','Aktako emaitza')+' '+differentScore(g).join(' – ')+' · ':''}${reason(entry)}</p>
-    ${source?`<div class="actions">${source}</div>`:''}
-    ${fromMatch&&!source?`<p>${t('No hay un original disponible para este partido.','Ez dago partida honen jatorrizko aktarik eskuragarri.')}</p>`:''}
+    <div class="actions">${source||''}<span data-private-copy></span></div>
+    ${fromMatch&&!source?`<p>${t('No hay enlace federativo disponible.','Ez dago federazioaren estekarik.')}</p>`:''}
     ${r?.periods?.length?`<div class="summaryLine">${r.periods.map(pair=>`<b>${pair.join(' – ')}</b>`).join('<em>·</em>')}</div>`:''}
     ${r?`<div class="scroll"><table class="roster"><thead><tr><th>${t('Jugador/a','Jokalaria')}</th><th>#</th>${statHead('points free_throws twos threes fouls started')}</tr></thead>
     <tbody>${r.players.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.number)}</td><td>${p.played===false?'–':p.points}</td><td>${p.free_throws??'–'}</td><td>${p.twos??'–'}</td><td>${p.threes??'–'}</td><td>${p.fouls??'–'}</td><td>${p.started==null?'–':p.started?t('Sí','Bai'):t('No','Ez')}</td></tr>`).join('')}</tbody></table></div>`:''}`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
+  void sheetLink(g,true);
   if(fromMatch)modal.querySelector('[data-a="backResult"]')?.focus();
 }
 function edit(id) {
@@ -793,7 +800,7 @@ function edit(id) {
   modal.innerHTML=`<form id="report"><div class="bar"><h2>${t('Acta','Akta')} · ${simple(g.day)}${archive?' · '+esc(archive):''}</h2>${iconBtn('close',X,t('Cerrar','Itxi'),'square','type="button"')}</div>
   <h3>${esc(title(g.home))} ${g.score.join(' – ')} ${esc(title(g.away))}</h3>
   ${differentScore(g)?`<p class="note">${t('Marcador del acta para la anotación individual','Jokalarien puntuak kalkulatzeko aktako emaitza')} · <strong>${sheetScore(g).join(' – ')}</strong></p>`:''}
-  ${originalSheet(source)}
+  ${originalSheet(source)}<span data-private-copy></span>
   ${handwritten||editing.origin==='fvb'?`<p class="note">${entry.status==='included'||entry.status==='verified'?
     t('Incluida en las estadísticas. Puedes corregir los datos si lo necesitas.','Estatistiketan sartuta. Nahi izanez gero, datuak zuzen ditzakezu.'):
     t('La ficha se incluirá al guardar si la suma cuadra.','Batura zuzena bada, fitxa gordetzean sartuko da estatistiketan.')}
@@ -815,6 +822,7 @@ function edit(id) {
   <div class="bar"><label class="check"><input type="checkbox" name="verified" ${editing.verified?'checked':''}> ${t('Cotejada con el original (opcional)','Jatorrizkoarekin alderatuta (aukerakoa)')}</label>
   <button class="btn" type="submit">${I(Save,17)} ${t('Guardar','Gorde')}</button></div></form>`;
   if(!modal.open)modal.showModal();
+  void sheetLink(g,true);
   totals();
   if(handwritten){
     const snapshot=()=>JSON.stringify([...$('#lines').querySelectorAll('input,select')].map(e=>e.value));
@@ -857,11 +865,30 @@ function edit(id) {
     finally {btn.disabled=false;}
   });
 }
+async function sheetLink(g,privateCopy=false){
+  if(!__OINTXE_PORTAL__||!g.score||!isGame(g.id)||g.archived||privateCopy&&!editor)return;
+  const slot=modal.querySelector(privateCopy?'[data-private-copy]':'[data-official-sheet]');
+  if(!slot)return;
+  const path='/api/'+(privateCopy?'archivo':'federacion')+'/'+seasonSlug(data.season)+'/'+g.id;
+  try{
+    const response=await fetch(path,{method:privateCopy?'HEAD':'GET',cache:'no-store',redirect:'error',
+      credentials:privateCopy?'same-origin':'omit',signal:AbortSignal.timeout(9000)});
+    if(response.status!==200)return;
+    const url=privateCopy?path:official(g.id,(await response.json()).ref);
+    if(!slot.isConnected||!url)return;
+    if(privateCopy){
+      slot.innerHTML=`<a class="outline" download href="${esc(path)}">${I(LockKeyhole,16)} ${t('Descargar copia del club','Deskargatu klubeko kopia')}</a>`;
+    }else{
+      const name=url.includes('basketbasko.com')?'Basketbasko':'Gisaski';
+      slot.outerHTML=link(url,I(ClipboardList,17)+t('Ver acta oficial','Ikusi akta ofiziala')+' · '+name,'detailLink');
+    }
+  }catch{/* La ficha del partido es útil aunque no responda el archivo. */}
+}
 function matchReports(g){
   if(__OINTXE_DEMO__||!g.score)return '';
   const teams=sheetTeams(g,data);
   if(!teams.length)return '';
-  if(!editor)return __OINTXE_PORTAL__?`<a class="detailLink" href="#estadisticas/actas/${esc(teams[0])}/partido/${esc(g.id)}">${I(LockKeyhole,17)}${t('Acta · Acceso del club','Akta · Klubeko sarbidea')} ${I(ChevronRight,17)}</a>`:'';
+  if(!editor)return __OINTXE_PORTAL__?`<a class="detailLink" href="#estadisticas/actas/${esc(teams[0])}/partido/${esc(g.id)}">${I(LockKeyhole,17)}${t('Datos individuales · Acceso del club','Banakako datuak · Klubeko sarbidea')} ${I(ChevronRight,17)}</a>`:'';
   return teams.map(id=>`<button type="button" class="detailLink reportLink" data-a="matchReport" data-id="${esc(id)}">${I(ClipboardList,17)}
     ${t('Consultar acta','Akta kontsultatu')}${teams.length>1?' · '+esc(team(id).name):''} ${I(ChevronRight,17)}</button>`).join('');
 }
@@ -902,6 +929,7 @@ function matchDetail(g) {
   ${g.venue&&!interrupted(g)?link(map,t('Cómo llegar','Nola iritsi')):''}</div>
   <div class="actions">${upcoming(g)&&confirmed(g)?`<button class="btn" data-a="matchIcs">${I(CalendarPlus,17)} ${t('Añadir al calendario','Gehitu egutegira')}</button>`:''}
   <button class="outline" data-a="share">${I(Share2,17)} ${t('Compartir','Partekatu')}</button></div>
+  ${__OINTXE_PORTAL__&&g.score&&!g.id.startsWith('feb-')?'<span data-official-sheet></span>':''}
   ${matchReports(g)}
   ${canPosters&&!archive?`<a class="detailLink" href="#carteles/partido/${esc(g.id)}">${I(Images)}${t('Crear cartel','Sortu kartela')} ${I(ChevronRight,17)}</a>`:''}
   ${!archive&&g.id.startsWith('feb-')?`<a class="detailLink" data-opp="${esc(g.homeId?g.away:g.home)}" href="#estadisticas/lf2">${I(ChartNoAxesColumn)}${t('Comparar los dos equipos','Bi taldeak alderatu')} ${I(ChevronRight,17)}</a>`:''}
@@ -909,6 +937,7 @@ function matchDetail(g) {
   <a class="detailLink" href="#clasificaciones/${esc(id)}">${I(Trophy)}${t('Clasificación y fases','Sailkapena eta faseak')} ${I(ChevronRight,17)}</a>
   ${link(g.source||s.url,g.source?.startsWith('https://baloncestoenvivo.feb.es/')?(g.score?t('Ficha y estadísticas FEB','FEB fitxa eta estatistikak'):t('Ficha oficial FEB','FEB fitxa ofiziala')):t('Calendario oficial','Egutegi ofiziala'),'detailLink')}`;
   if(!modal.open)modal.showModal();
+  void sheetLink(g);
 }
 let lastPage='',activeRoute='',posterState;
 const frontTools=()=>({t,eu,tr,cat,I,esc,now,canPosters,full,shortDay,status,placeName,data:{...data,news},stars,favGame,matchRow,badge,ids,label,notify,matchName:(g,who)=>side(g,who,22)});
@@ -1019,7 +1048,7 @@ function render(navigate=false) {
   if(!__OINTXE_DEMO__&&page==='admin'){
     posterState?.custom?.close();
     posterState=null;
-    if(__OINTXE_PORTAL__&&session.admin&&(!id||['pagina','permisos','equipo'].includes(id)||!publisher)){
+    if(__OINTXE_PORTAL__&&session.admin&&(!id||['pagina','permisos','equipo','archivo'].includes(id)||!publisher)){
       main.innerHTML=`<section id="clubPanel"><div class="loading">${t('Abriendo administración…','Administrazioa irekitzen…')}</div></section>`;
       const root=$('#clubPanel'),source='/api/panel.js';
       import(source).then(({createPanel})=>{
