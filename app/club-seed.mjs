@@ -418,7 +418,7 @@ export const seed={
     "title": ["Tienda", "Denda"],
     "cover": "/img/home/smartlog.webp",
     "sub": ["Colección 2026/27", "2026/27 bilduma"],
-    "intro": ["Precios de la campaña de Navidad de 2026. Añade las prendas y tallas de toda la familia a la cesta. La tienda confirmará la disponibilidad, el precio y la recogida por correo.", "2026ko Gabonetako kanpainako prezioak. Gehitu familia osoaren jantziak eta neurriak saskira. Dendak posta elektronikoz baieztatuko dizkizu eskuragarritasuna, prezioa eta jasotzeko modua."],
+    "intro": ["Precios de la campaña de Navidad de 2026. Añade las prendas y tallas de toda la familia a la cesta. La tienda confirmará la disponibilidad por correo y te indicará cómo pagar y cuándo recoger el pedido.", "2026ko Gabonetako kanpainako prezioak. Gehitu familia osoaren jantziak eta neurriak saskira. Dendak posta elektronikoz esango dizu produktuak eskuragarri dauden, nola ordaindu eta noiz jaso."],
     "extra": [
       "",
       ""

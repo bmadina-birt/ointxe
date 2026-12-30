@@ -371,20 +371,20 @@ test('Una eliminatoria sin tabla enlaza los partidos de esa fase del equipo en l
   }
 });
 
-test('Desde el resultado se puede abrir el acta sin solicitudes privadas anticipadas',async()=>{
+test('El resultado conserva el acta oficial y solo muestra la consulta interna a quienes tienen permiso deportivo',async()=>{
   const match=data.games.find(g=>g.score&&g.stage.startsWith('gis-29-618-')&&coverage(data).has(g.homeId||g.awayId));
   const pending=data.games.find(g=>!g.score);
   for(const eu of [false,true]){
-    const guest=await view('#partido/'+match.id,{},eu);
-    assert.ok(guest.modal.includes('#estadisticas/actas/'+(match.homeId||match.awayId)+'/partido/'+match.id));
-    assert.doesNotMatch(guest.modal,/uploads\/actas|matchcalluuid|data-a="matchReport"/);
-    const editor=await view('#partido/'+match.id,{editor:true},eu);
-    assert.match(editor.modal,/data-a="matchReport"/);
-    assert.ok(editor.modal.includes(eu?'Akta kontsultatu':'Consultar acta'));
-    const other=await view('#partido/'+match.id,{publisher:true},eu);
-    assert.doesNotMatch(other.modal,/data-a="matchReport"/);
+    for(const profile of [{},{publisher:true,posters:true},{editor:true}]){
+      const {modal,requests}=await view('#partido/'+match.id,profile,eu);
+      assert.match(modal,/data-official-sheet/);
+      assert.doesNotMatch(modal,/#estadisticas\/actas|#acceso|Datos individuales|Banakako datuak|uploads\/actas|matchcalluuid/);
+      assert.equal(modal.includes('data-a="matchReport"'),!!profile.editor);
+      assert.equal(modal.includes(eu?'Akta kontsultatu':'Consultar acta'),!!profile.editor);
+      assert.ok(!requests.some(u=>u.includes('/api/actas')||u.includes('/api/archivo/')));
+    }
     const future=await view('#partido/'+pending.id,{editor:true},eu);
-    assert.doesNotMatch(future.modal,/matchReport|estadisticas\/actas/);
-    for(const v of [guest,editor,other,future])assert.ok(!v.requests.some(u=>u.includes('/api/actas')));
+    assert.doesNotMatch(future.modal,/matchReport|estadisticas\/actas|data-official-sheet/);
+    assert.ok(!future.requests.some(u=>u.includes('/api/actas')));
   }
 });
