@@ -71,6 +71,7 @@ export function dashboard(s,ctx){
     p.publisher&&['#admin/noticias',Newspaper,t('Noticias y portada','Albisteak eta hasiera')],
     p.editor&&['#estadisticas/actas',ClipboardList,t('Jugadores y actas','Jokalariak eta aktak')],
     p.posters&&['#carteles',Images,t('Crear cartel','Sortu kartela')],
+    p.manage&&p.editor&&['#admin/archivo',ClipboardList,t('Archivo de actas','Akten artxiboa')],
     p.manage&&['#admin/permisos',ShieldCheck,t('Personas y permisos','Pertsonak eta baimenak')]
   ].filter(Boolean);
   return `${back(ctx,true)}

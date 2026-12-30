@@ -35,9 +35,21 @@ La portada, los equipos, los partidos, las clasificaciones y los datos colectivo
 
 ### Consultar el acta de un resultado
 
-Abre un marcador y pulsa **Consultar acta** con una cuenta que tenga permiso de actas. Se abre la ficha de lectura de ese partido sin cambiar el equipo elegido en Estadísticas. En un derbi puedes elegir el equipo. Si hay un original enlazado, el botón lleva a Gisaski, Basketbasko o FEB. La ficha pública FEB también se puede consultar sin cuenta.
+Las familias pueden abrir **Ver acta oficial** desde un resultado sin identificarse en Ointxe. Gisaski abre el documento de ese encuentro, Basketbasko abre su ficha pública y FEB mantiene la ficha de partido. Si la fuente ya no lo ofrece, el resultado sigue disponible. El botón de **Datos individuales** requiere acceso deportivo. En un derbi cada equipo tiene su propia ficha.
 
-La base de datos conserva las lecturas, comprobaciones y referencias disponibles. La importación puede descargar un documento para leerlo, pero no garantiza una copia permanente. Si falta, la ficha indica la situación y conserva los datos ya extraídos. La agenda, las notificaciones y el enlace que se comparte excluyen los documentos privados. El acceso desde un marcador utiliza los mismos permisos que Estadísticas.
+El visitante recibe únicamente el localizador oficial de un partido. No se entrega la copia privada ni un listado de actas. Las referencias provienen del calendario de la federación y se comprueba que correspondan al número del partido, o al grupo, fecha, condición de local o visitante, visibilidad y marcador de Basketbasko. Las bajas confirmadas se retiran en la siguiente comprobación, con hasta cinco minutos de caché. Sin nuevas confirmaciones caducan a los 21 días. Una incidencia entre dos comprobaciones puede dejar un enlace temporalmente inaccesible.
+
+### Originales privados y recuperación histórica
+
+En [Administración → Archivo de actas](https://ointxe.pages.dev/#admin/archivo) entra una cuenta de Dirección con permiso deportivo. La descarga de una copia desde la ficha exige permiso de actas. Los permisos se vuelven a comprobar en el servidor.
+
+1. Elige la temporada del ZIP. Se admiten hasta 100 documentos PDF, JPG o PNG, con un máximo de 8 MiB cada uno, 40 MiB de ZIP y 64 MiB descomprimidos. Usa un ZIP normal sin contraseña, almacenado o con compresión Deflate.
+2. El navegador revisa el contenido, la integridad y los límites. Reconoce nombres como `L3259487.jpg`, `C3259487.pdf`, `3259487.jpg` y `gisaski-3259487.pdf`. Para otros nombres se puede elegir un partido. Se excluyen identificadores de otras campañas, partidos sin marcador y categorías sin ficha individual.
+3. Comprueba el lote y pulsa **Guardar en privado**. Solo se envían los documentos seleccionados. Repetir el ZIP conserva las copias anteriores. Una versión diferente o una huella asociada a otro partido se marca como conflicto. Un ZIP nunca publica un enlace, altera una ficha ni acredita por sí mismo la anotación individual. Desde **Originales guardados** se puede descargar el documento y abrir su ficha para completar los datos pendientes.
+
+La sincronización habitual ejecuta `agenda.vault` después de los resultados, las estadísticas y el respaldo. Reutiliza los bytes disponibles del lector y completa por turnos hasta 22 originales de la temporada activa, 26 de la anterior y 12 de cada campaña más antigua, con un máximo de 260 segundos para el conjunto. Los archivos retirados de Gisaski de 2024/25 quedan fuera del rastreo. La publicación continúa si R2 no responde. Las sesiones del panel y la identidad temporal de GitHub Actions están separadas. Solo se admite el flujo de agenda de `main` con audiencia `ointxe-vault`. Los originales, las URLs temporales y los datos de las plantillas quedan fuera de Git y de los registros del trabajo.
+
+El prefijo privado `originals/v1/` de `ointxe-media` en la UE usa R2 Standard. El control de almacenamiento reserva capacidad antes de cada alta con escritura condicional por ETag. La huella SHA-256 evita duplicados. Una interrupción mantiene la reserva para reanudarla con el mismo documento. Los topes conjuntos del archivo son **2 GB, 2.500 originales y 1.200 altas por mes UTC**. Se detienen las altas al llegar al primer límite. Se mantienen consultas y resultados. La [franquicia de R2](https://developers.cloudflare.com/r2/pricing/) es compartida con todos los demás usos de la cuenta. Estos topes no limitan la factura de otros proyectos.
 
 ### Nire Ointxe · Mi Ointxe
 
