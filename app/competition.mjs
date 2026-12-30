@@ -54,11 +54,32 @@ competition(lf,15,14,26,'lf');
 competition('gis-29-620-23-1',null,14,26,'basque');
 competition('gis-29-620-24-2 gis-29-620-154-1',null,8,14,'basque');
 
+// Las segundas fases solo se interpretan si coincide también el grupo publicado.
+const cadetPhases=new Map([
+  [gip+'8-3',{name:'Liga regular · FA LV',page:16,type:'goldPlayoff'}],
+  [gip+'167-9',{name:'Segunda fase · A-1',page:18,type:'cadetA1',size:8,total:14}],
+  [gip+'168-8',{name:'Segunda fase · A-2',page:19,type:'cadetA2',size:8,total:14}]
+]);
+function ruleFor(data,key){
+  const phase=cadetPhases.get(key);
+  return phase&&data.stages[key]?.name===phase.name?phase:rules.get(key);
+}
+function phaseDescription(type,t){
+  switch(type){
+    case 'goldPlayoff':return t('Las ganadoras de las semifinales se juegan en la final una plaza en Liga Vasca.',
+      'Finalerdietako irabazleek Euskal Ligara igotzeko plaza jokatuko dute finalean.');
+    case 'cadetA1':return t('Los ocho equipos juegan a ida y vuelta. Los dos primeros de A-1 disputan la final del campeonato.',
+      'Zortzi taldeek bi itzuliko liga jokatuko dute. A-1eko lehen biek txapelketako finala jokatuko dute.');
+    case 'cadetA2':return t('En A-2 cada equipo juega 14 partidos, siete en casa y siete fuera. La final del campeonato la disputan las dos primeras de A-1.',
+      'A-2ko talde bakoitzak 14 partida jokatuko ditu, zazpi etxean eta zazpi kanpoan. A-1eko lehen biek jokatuko dute txapelketako finala.');
+    default:return '';
+  }
+}
 export function ruleSource(data,stage){
   const fallback=data.competitions?.[data.stages[stage]?.competition]?.url;
   if(data.season!=='2026/27')return fallback;
   if(stage===lf)return 'https://www.feb.es/Documentos/Enlaces/%5B6548%5DBBCC%20Liga%20Femenina%202%2026-27%20-%20Versi%C3%B3n%20Web.pdf#page=15';
-  const page=rules.get(stage)?.page;
+  const page=ruleFor(data,stage)?.page;
   if(page)return 'https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-5.pdf#page='+page;
   return fallback?.replace('sistemas-de-juego-2026-2027-4.pdf','sistemas-de-juego-2026-2027-5.pdf');
 }
@@ -69,6 +90,7 @@ function zonesFor(type,stage,rows,t){
   function band(row){
     const p=row.position;
     switch(type){
+      case 'cadetA1':return p<=2?t('Final','Finala'):'';
       case 'gold':return p===1?up:p<=5?t('Fase de ascenso','Igoera fasea'):p===6?t('Cto. de Gipuzkoa','Gipuzkoako Txapelketa'):silver;
       case 'participation':return p<=2?t('Acceso a Plata','Zilarrera igotzeko kanporaketa'):'A-'+(p===3?1:p<=5?2:p<=7?3:4);
       case 'junior':return p<=2?t('Fase de ascenso','Igoera fasea'):t('Acceso a A-1','A-1erako kanporaketa');
@@ -172,7 +194,7 @@ export function situation(data,id,today,t){
   const entry=activeEntry(data,id,today);
   if(!entry||data.season!=='2026/27')return null;
   const key=entry.stage,stage=data.stages[key];
-  const rule=rules.get(key);
+  const rule=ruleFor(data,key);
   const games=data.games.filter(g=>involves(g,id)&&usable(g)&&!friendly(data.stages[g.stage])).sort(chronological);
   const next=games.find(g=>!g.score&&g.day>=today);
   const rows=[...(stage?.table||[])].sort((a,b)=>a.position-b.position);
@@ -197,7 +219,9 @@ export function situation(data,id,today,t){
   // La inscripción publicada prevalece aunque no siga el puesto teórico
   // (renuncia, vacante o equipo sin derecho a ascenso).
   if(ranked&&next&&next.stage===rule.access&&access.some(g=>!g.score))projection=null;
-  const conditional=!!projection&&(finished||['gold','participation','junior','cup','senior3','seniorF','infantil','lf'].includes(rule.type));
-  return {key,stage,school,row,valid,finished,zones,projection,conditional,access,next,waiting,previous,total:valid?rule.total:null,
+  const phaseNote=!newer&&(valid||!rows.length)?phaseDescription(rule?.type,t):'';
+  const conditional=(!!phaseNote&&rule.type==='goldPlayoff')||
+    (!!projection&&(finished||['gold','participation','junior','cup','senior3','seniorF','infantil','lf'].includes(rule.type)));
+  return {key,stage,school,row,valid,finished,zones,projection,phaseNote,conditional,access,next,waiting,previous,total:valid?rule.total:null,
     source:ruleSource(data,key),page:rule?.page};
 }

@@ -1000,17 +1000,22 @@ function render(navigate=false) {
   if(page==='partido') {
     const g=games.find(g=>g.id===id);
     if(g) {
-      if(!lastPage) {
-        week=monday(g.day);
-        layout('agenda');
-        main.innerHTML=agenda();
-        lastPage='agenda';
+      // Un enlace compartido puede resolverse tras cargar la agenda en vivo.
+      // El archivo solo tiene resultados, no una agenda de la temporada en curso.
+      if(matchReturn==null&&!selectedGame) {
+        clearFilters();
+        if(archive)resultWeek=monday(g.day);
+        else week=monday(g.day);
+        lastPage=archive?'resultados':'agenda';
+        layout(lastPage);
+        main.innerHTML=archive?results():agenda();
       }
       matchDetail(g);
       return;
     }
   }
   selectedGame=null;
+  matchReturn=null;
   if(modal.open)modal.close();
   if(!['admin','acceso','club','inicio','actualidad','noticia','agenda','resultados','equipos','favoritos','equipo','clasificaciones','estadisticas','carteles'].includes(page))page='inicio';
   const changed=activeRoute!==location.hash;
@@ -1127,9 +1132,12 @@ window.addEventListener('beforeunload',event=>{
   if(desk?.dirty()||panel?.dirty()){event.preventDefault();event.returnValue='';}
 });
 modal.addEventListener('close',()=>{
-  if(routes()[0]==='partido'&&!modal.open){
+  if(routes()[0]==='partido'&&selectedGame&&!modal.open){
     if(matchReturn!=null){matchReturn=null;history.back();}
-    else{history.replaceState(null,'','#agenda/'+week);render();}
+    else{
+      history.replaceState(null,'',archive?'#resultados':'#agenda/'+monday(selectedGame.day));
+      render();
+    }
   }
   if(!modal.open)modal.replaceChildren();
 });

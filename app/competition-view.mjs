@@ -39,7 +39,7 @@ export function outlook(id,s,ctx,link=false){
   if(!s)return '';
   const {esc,I,t,tr}=ctx;
   const {row,projection:p,total}=s;
-  const heading=s.school?t('Jornadas de escuela','Eskola jardunaldiak'):p?t('¿Qué se juega el equipo?','Zer du jokoan taldeak?'):t('Fase actual','Uneko fasea');
+  const heading=s.school?t('Jornadas de escuela','Eskola jardunaldiak'):(p||s.phaseNote)?t('¿Qué se juega el equipo?','Zer du jokoan taldeak?'):t('Fase actual','Uneko fasea');
   const played=row?.played||0;
   const position=s.valid&&played?`<b>${row.position}${t('.º','.')}</b><i>·</i>`:'';
   const fallback=s.school?t('Seguimos las jornadas y las sedes que publica la federación.','Federazioak argitaratutako jardunaldiak eta egoitzak bildu ditugu.'):
@@ -50,7 +50,7 @@ export function outlook(id,s,ctx,link=false){
     <div class="oiState"><span>${position}${esc(tr(s.stage.name))}</span>
       ${total?`<span>${played} / ${total} ${t('partidos','partida')}</span>`:''}</div>
     ${total?`<progress value="${played}" max="${total}" aria-label="${t('Partidos jugados','Jokatutako partidak')}"></progress>`:''}
-    ${p?`<div class="oiGoal"><small>${qualifier(s,t)}</small><h3>${esc(p.goal)}</h3></div><p>${esc(p.detail)}</p>`:`<p>${fallback}</p>`}
+    ${p?`<div class="oiGoal"><small>${qualifier(s,t)}</small><h3>${esc(p.goal)}</h3></div><p>${esc(p.detail)}</p>`:`<p>${esc(s.phaseNote||fallback)}</p>`}
     ${p?.bracket?bracket(p.bracket,id,ctx):''}
     ${s.conditional?caveat(t):''}
     ${fixtures(s,ctx)}

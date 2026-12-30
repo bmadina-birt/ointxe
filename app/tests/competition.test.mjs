@@ -113,3 +113,42 @@ test('Las incidencias distinguen transición, dato pendiente, posibles duplicado
   assert.equal(next.duplicates.length,1);
   assert.equal(next.conflicts.length,0);
 });
+
+test('El ascenso de Oro publicado sustituye al cuadro estimado sin inventar una final',()=>{
+  const data=complete(),stage='gis-29-618-8-3';
+  data.stages[stage]={name:'Liga regular · FA LV',kind:'league',competition:data.stages[key].competition,table:[]};
+  data.teams[oro].entries.push({stage});
+  data.games.push({id:'semifinal',homeId:oro,awayId:'',stage,day:'2027-01-09',status:'scheduled'});
+  const s=model(oro,data);
+  assert.equal(s.next.id,'semifinal');
+  assert.equal(s.projection,null);
+  assert.equal(s.conditional,true);
+  assert.match(s.source,/#page=16$/);
+  assert.match(s.phaseNote,/Liga Vasca/);
+  assert.match(situation(data,oro,today,eu).phaseNote,/Euskal Ligara/);
+  assert.equal(data.games.filter(g=>g.stage===stage).length,1);
+  data.stages[stage].name='Otra fase';
+  assert.equal(model(oro,data).phaseNote,'');
+});
+
+test('Los dos grupos de participación distinguen el acceso a la final y esperan a que se juegue para ordenar',()=>{
+  for(const [suffix,group,page] of [['167-9','A-1',18],['168-8','A-2',19]]){
+    const data=complete(),stage='gis-29-618-'+suffix;
+    const table=data.stages[key].table.map(r=>({...r,played:0}));
+    data.stages[stage]={name:'Segunda fase · '+group,kind:'league',table};
+    data.teams[oro].entries.push({stage});
+    data.games.push({id:'apertura',homeId:oro,awayId:'',stage,day:'2027-01-09',status:'scheduled'});
+    const s=model(oro,data);
+    assert.equal(s.total,14);
+    assert.ok(s.phaseNote.includes(group));
+    assert.ok(situation(data,oro,today,eu).phaseNote.includes(group));
+    assert.ok(s.source.endsWith('#page='+page));
+    assert.deepEqual(s.zones,[]);
+    assert.equal(s.projection,null);
+    for(const row of table)row.played=1;
+    assert.deepEqual(model(oro,data).zones.map(z=>z.positions),group==='A-1'?[[1,2]]:[]);
+    table.pop();
+    assert.equal(model(oro,data).phaseNote,'');
+    assert.deepEqual(model(oro,data).zones,[]);
+  }
+});
