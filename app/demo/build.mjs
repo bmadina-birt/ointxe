@@ -7,6 +7,7 @@ import {publicCalendar} from './worker.mjs';
 
 // Las mismas imágenes del club en las dos versiones. No se incluyen las subidas del editor.
 const images=[
+  'ointxe-app-192.png','ointxe-app-512.png','ointxe-maskable-192.png','ointxe-maskable-512.png','ointxe-touch.png',
   'escudo.png','ointxe.png','icon-192.png','icon-512.png','lucentum.webp','agenda-smartlog-2627.webp',
   'taldea.webp','teknika.webp','headers/resultados.webp','headers/estadisticas.webp',
   'headers/equipos.webp','headers/clasificaciones.webp','home/campus.webp','home/eskola.webp','home/harrobia.webp',

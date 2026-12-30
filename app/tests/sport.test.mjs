@@ -96,7 +96,7 @@ test('Dos clubes, dos temporadas, identificadores repetidos y confirmación de i
   }
 },install));
 
-test('La copia v2 restaura las veinte tablas deportivas y excluye otros clubes y las credenciales',
+test('La copia v2 restaura las veintiuna tablas deportivas y excluye otros clubes y las credenciales',
  {skip:!local},()=>withSports(async sql=>{
   const rollback=new Error('vaciar');
   let payload;

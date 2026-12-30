@@ -16,6 +16,7 @@ export async function buildPortal(pages=false,media={}){
   for(const [path,[,body]] of Object.entries(files))archive[path.slice(1)]=Buffer.from(body,'base64');
   archive['404.html']=strToU8('<!doctype html><meta charset="utf-8"><title>404 · Ointxe</title><a href="/">Ointxe Saskibaloia</a>');
   archive['_headers']=strToU8(['/*',...Object.entries(headers).map(([k,v])=>'  '+k+': '+v),
+    '/manifest.webmanifest','  Cache-Control: no-cache',
     '/sw.js','  Cache-Control: no-cache','/club.js','  Cache-Control: no-cache',''].join('\n'));
   archive['_routes.json']=strToU8(JSON.stringify({version:1,include:['/api/*'],exclude:[]}));
   archive['_worker.js']=worker;

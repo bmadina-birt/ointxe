@@ -8,7 +8,7 @@ const portal=['club_news','club_versions','club_grants','club_objects','club_med
 const old=['club_calendar','club_reports','club_sheet_checks','club_player_links',...portal];
 const sport=['clubs','seasons','teams','competitions','rules','stages','entries','standings','standing_totals',
   'games','team_games','reports','periods','sheet_checks','players','roster','identity_versions','player_links',
-  'player_game_stats','box_scores'].map(name=>'sport.'+name);
+  'player_game_stats','box_scores','friendlies'].map(name=>'sport.'+name);
 export const tablesFor=version=>{
   if(version===2)return [...sport,...portal];
   if(version===1)return old;
@@ -33,6 +33,8 @@ export function unpack(bytes,key){
   cipher.setAuthTag(bytes.subarray(-16));
   const compressed=Buffer.concat([cipher.update(bytes.subarray(20,-16)),cipher.final()]);
   const result=JSON.parse(gunzipSync(compressed,{maxOutputLength:maxBytes}).toString());
+  // Los sobres v2 anteriores a la migración 09 no incluían los amistosos.
+  if(result.version===2&&result.rows&&!Object.hasOwn(result.rows,'sport.friendlies'))result.rows['sport.friendlies']=[];
   if(!result.rows?.[result.version===1?'club_calendar':'sport.seasons']?.length||
     !tablesFor(result.version).every(name=>Array.isArray(result.rows[name]))||
     result.version===2&&sport.some(name=>result.rows[name].some(row=>row.club_id!==club)))throw Error('format');

@@ -427,3 +427,21 @@ test('Una ruta de envío inactiva no confirma el envío ni crea una sesión',asy
   assert.equal((await request('guest@example.org')).status,200);
   assert.equal(sends,1);
 });
+
+test('Instalación con iconos adaptables y convencionales separados y disponibles sin conexión',()=>{
+  const manifest=JSON.parse(strFromU8(files['manifest.webmanifest']));
+  assert.equal(manifest.start_url,'/');
+  const icons=new Set();
+  for(const purpose of ['any','maskable'])for(const n of [192,512]){
+    const icon=manifest.icons.find(x=>x.purpose===purpose&&x.sizes===n+'x'+n);
+    assert.equal(icon.type,'image/png');
+    assert.ok(!icons.has(icon.src));
+    icons.add(icon.src);
+    const png=Buffer.from(files[icon.src.slice(1)]);
+    assert.equal(png.readUInt32BE(16),n);
+    assert.equal(png.readUInt32BE(20),n);
+    assert.ok(strFromU8(files['sw.js']).includes(icon.src));
+  }
+  assert.ok(strFromU8(files['index.html']).includes('rel="apple-touch-icon" sizes="180x180" href="/img/ointxe-touch.png"'));
+  assert.equal(Buffer.from(files['img/ointxe-touch.png']).readUInt32BE(16),180);
+});

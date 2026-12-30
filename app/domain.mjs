@@ -74,7 +74,7 @@ export function ics(games,site,updated='') {
     // Si la federación retira la hora, cancelar con el mismo UID sin inventar una hora.
     if(start)lines.push('DTSTART:'+stamp(start),'DTEND:'+stamp(new Date(+start+7200000)));
     else lines.push('DTSTART;VALUE=DATE:'+g.day.replaceAll('-',''));
-    lines.push('SUMMARY:'+clean(g.home+' – '+g.away),
+    lines.push('SUMMARY:'+(g.friendly?'Amistoso / Lagunartekoa · ':'')+clean(g.home+' – '+g.away),
       'LOCATION:'+clean([g.venue,g.town].filter(Boolean).join(', ')),'URL:'+site+'/#partido/'+g.id,'END:VEVENT');
   }
   return lines.concat('END:VCALENDAR','').map(line=>{

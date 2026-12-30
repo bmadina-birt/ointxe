@@ -1,5 +1,5 @@
-const version=typeof __OINTXE_CACHE__==='string'?__OINTXE_CACHE__:'ointxe-20261228-26';
-const shell=typeof __OINTXE_CACHE__==='string'?__OINTXE_ASSETS__:['/','/club.js','/club.css','/home.css','/desk.css','/img/home/smartlog.webp',...['lf2','almeda','campus','eskola','harrobia','ointxapeldunak','ondoan'].map(key=>'/img/home/'+key+'.webp'),'/img/escudo.png','/img/ointxe.png',...['mu','smartlog','ausolan','arrasate','lana','laboral'].map(name=>'/img/partners/'+name+'.png'),'/img/agenda-smartlog-2627.webp',
+const version=typeof __OINTXE_CACHE__==='string'?__OINTXE_CACHE__:'ointxe-20261230-27';
+const shell=typeof __OINTXE_CACHE__==='string'?__OINTXE_ASSETS__:['/','/club.js','/club.css','/home.css','/desk.css','/img/home/smartlog.webp',...['lf2','almeda','campus','eskola','harrobia','ointxapeldunak','ondoan'].map(key=>'/img/home/'+key+'.webp'),'/img/escudo.png','/img/ointxe.png','/img/ointxe-touch.png',...['app','maskable'].flatMap(kind=>[192,512].map(size=>'/img/ointxe-'+kind+'-'+size+'.png')),...['mu','smartlog','ausolan','arrasate','lana','laboral'].map(name=>'/img/partners/'+name+'.png'),'/img/agenda-smartlog-2627.webp',
   '/img/headers/resultados.webp','/img/headers/equipos.webp','/img/headers/clasificaciones.webp','/img/headers/estadisticas.webp',
   '/img/taldea.webp','/img/teknika.webp','/img/lucentum.webp','/fonts/barlow.woff2','/fonts/inter.woff2','/temporada.json','/manifest.webmanifest'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
@@ -18,7 +18,7 @@ self.addEventListener('push',event=>{
   try{eu=event.data?.json()?.lang==='eu';}catch{}
   event.waitUntil(self.registration.showNotification('Ointxe Saskibaloia',{
     body:eu?'Zuzendaritzak zerbait berrikusi behar du. Ireki panela.':'Hay algo que Dirección debe revisar. Abre el panel.',
-    icon:'/img/icon-192.png',tag:'ointxe-admin',renotify:false
+    icon:'/img/ointxe-app-192.png',tag:'ointxe-admin',renotify:false
   }));
 });
 self.addEventListener('notificationclick',event=>{

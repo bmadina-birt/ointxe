@@ -68,7 +68,7 @@ function schedules(schedule,saved,{t,esc,cat,I,shortDay,status,matchName,stars,c
     <a class="homeAction" href="${result?'#resultados':'#agenda'+(week?'/'+week:'')}">${result?t('Ver resultados','Ikusi emaitzak'):t('Ver agenda','Ikusi agenda')}</a></div>
     ${items.length?items.slice(0,4).map(g=>`<a class="scheduleItem" href="#partido/${esc(g.id)}">
       <span class="scheduleDay">${esc(shortDay(g.day))}<b>${esc(status(g))}</b></span>
-      <span class="schedulePair"><small>${esc(cat(ours(g)))}</small>${['home','away'].map((side,i)=>`<span class="${g[side+'Id']?'homeSide':''}">${matchName(g,side)}${result?`<b>${g.score[i]}</b>`:''}</span>`).join('')}</span>
+      <span class="schedulePair"><small>${g.friendly?t('Amistoso','Lagunartekoa')+' · ':''}${esc(cat(ours(g)))}</small>${['home','away'].map((side,i)=>`<span class="${g[side+'Id']?'homeSide':''}">${matchName(g,side)}${result?`<b>${g.score[i]}</b>`:''}</span>`).join('')}</span>
     </a>`).join(''):`<p>${result?t('Todavía no hay resultados.','Oraindik ez dago emaitzarik.'):t('No hay partidos programados.','Ez dago partidarik programatuta.')}</p>`}
   </section>`;
   return `<section class="matchHub shell" aria-labelledby="hubTitle">

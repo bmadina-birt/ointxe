@@ -108,5 +108,10 @@ class Command(BaseCommand):
             except Exception:
                 data["_review"] = None
                 self.stdout.write("::warning::Contraste de Basketbasko incompleto. Se conserva la agenda de origen.")
+            try:
+                from agenda.importers.friendlies import discover
+                data["_friendlies"] = discover(data, self.stdout.write)
+            except Exception:
+                self.stdout.write("::warning::Sin lectura de amistosos. Se conserva la última publicada.")
         target.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         self.stdout.write(f"{len(data['games'])} partidos y {len(data['teams'])} equipos exportados.")

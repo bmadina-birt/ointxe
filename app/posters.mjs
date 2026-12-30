@@ -64,7 +64,7 @@ function gameInfo(g,teams,eu,results,team) {
   }[g.status];
   const time=status||g.hour||t('Por confirmar','Zehazteke');
   const when=dayName(g.day,eu);
-  const category=localize(teams[team||ours(g)]?.category||'',eu);
+  const category=(g.friendly?localize(g.round,eu)+' · ':'')+localize(teams[team||ours(g)]?.category||'',eu);
   const court=status&&!g.venue&&!g.town?'':venue(g,eu);
   const home=g.home.toUpperCase(),away=g.away.toUpperCase();
   const local=g.homeId&&g.awayId?t('Derbi','Derbia'):g.homeId?t('En casa','Etxean'):t('Fuera','Kanpoan');

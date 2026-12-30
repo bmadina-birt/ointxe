@@ -1,3 +1,4 @@
+import {publicFriendly} from '../friendlies.mjs';
 import {archivePath,currentSeason} from '../seasons.mjs';
 import {service} from '../bridge.mjs';
 import {publicLeague} from '../lf2.mjs';
@@ -23,10 +24,11 @@ const totals=fields('games points rebounds assists steals turnovers blocks ratin
 const row=fields('position name played won lost for against points club',{badge:link,totals});
 const stage=fields('competition name kind updated',{url:link,table:list(row)});
 const game=fields('id stage day hour home away homeId awayId venue town round status archived',{score:v=>v===null||pair(v),source:link});
-const valid=fields('version season updated',{games:list(game),teams:map(team),stages:map(stage),competitions:map(competition)});
+const valid=fields('version season updated',{games:list(game),friendlies:list(publicFriendly),teams:map(team),stages:map(stage),competitions:map(competition)});
 export function publicCalendar(data){
   return valid(data)&&data.version===1&&Number.isFinite(Date.parse(data.updated))&&
     data.games?.length>0&&data.teams&&data.stages&&data.competitions&&
+    (!data.friendlies||data.friendlies.every(g=>Object.hasOwn(data.teams,g.team)))&&
     data.games.every(g=>data.teams[g.homeId||g.awayId]?.entries&&data.stages[g.stage]?.table&&
       data.competitions[data.stages[g.stage].competition]?.rules);
 }

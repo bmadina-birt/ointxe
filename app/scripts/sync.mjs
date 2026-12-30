@@ -41,6 +41,7 @@ for (const [attempt,delay] of delays.entries()) {
   }
   if (response.ok) {
     const result=await response.json();
+    if(result.extra===false)console.warn('::warning::Sin actualización de amistosos. Se conserva la última publicada.');
     console.log(result.total+' partidos. '+(result.updated?'Agenda actualizada.':'La agenda ya estaba al día.'));
     break;
   }

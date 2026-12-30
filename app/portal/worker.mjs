@@ -1,3 +1,4 @@
+import {agendaGames} from '../friendlies.mjs';
 import {originals} from './vault.mjs';
 import {archivePath,currentSeason,seasonSlug} from '../seasons.mjs';
 import {publishReview,readReview,withFallback} from './continuity.mjs';
@@ -35,7 +36,7 @@ async function subscription(req,url,assets,env,ctx){
     if(!response.ok)return error(503);
     const data=await response.json();
     if([...teams].some(id=>!Object.hasOwn(data.teams,id)))return error(404);
-    const list=data.games.filter(g=>teams.has(g.homeId)||teams.has(g.awayId));
+    const list=agendaGames(data).filter(g=>teams.has(g.homeId)||teams.has(g.awayId));
     const calendar=req.method==='HEAD'?null:ics(list,'https://ointxe.pages.dev',data.updated);
     return new Response(calendar,{headers:{...headers,'Content-Type':'text/calendar; charset=utf-8',
       'Cache-Control':response.headers.has('X-Ointxe-Agenda')?'no-store':'public, max-age=600','Content-Disposition':'inline; filename="Ointxe.ics"'}});

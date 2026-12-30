@@ -122,6 +122,7 @@ aside{display:grid;gap:21px}
 .badge img{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;background:white;mix-blend-mode:multiply}
 .badge:has(img)>span{visibility:hidden}
 .matchInfo{flex:1;min-width:0;font-size:12px;line-height:1.5}
+.matchInfo .friendlyTag{display:inline-block;font-size:10px;font-weight:730;line-height:1.45;color:#174357;background:#def4fa;border-radius:4px;padding:2px 6px;margin:2px 4px 2px 0}
 .matchInfo b{font-weight:620;color:#5a536d}
 .matchInfo b svg{color:var(--purple);margin-right:5px}
 .matchInfo>span{gap:5px;color:var(--muted)}
