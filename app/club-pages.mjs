@@ -1,8 +1,9 @@
+import {shop} from './shop.mjs';
 import {norm} from './domain.mjs';
 import {official,clubPages} from './home.mjs';
 import {media,teamArchive,viewer} from './club-archive.mjs';
 import {documents,profile,school} from './club-profile.mjs';
-import {campus,registrationOpen,mail,members,shop} from './club-activities.mjs';
+import {campus,registrationOpen,mail,members} from './club-activities.mjs';
 import {ArrowLeft,ArrowRight,ArrowUpRight,CalendarDays,ChevronRight,Files,GraduationCap,
   Handshake,Images,Landmark,Mail,Shirt,Ticket} from 'lucide';
 
@@ -41,7 +42,6 @@ export function clubPage(key,ctx){
   const actions={
     club:[teams,['#noticia/ointxapeldunak','Ointxapeldunak'],email(page.email,'Ointxe')],
     archive:[teams,signUp],school:[signUp,email(page.email,'Saskieskola')],
-    shop:[email(page.email,t('Pedido de ropa','Arropa eskaera'))],
     partners:[email(page.email,t('Colaborar con Ointxe','Ointxeri lagundu'))]
   }[key]||[];
   if(page.link)actions.push([page.link,t(...page.action)]);

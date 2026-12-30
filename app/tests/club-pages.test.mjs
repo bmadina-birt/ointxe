@@ -49,18 +49,17 @@ test('Las fichas distinguen archivo histórico y temporada actual en euskera y c
     assert.equal((logos.match(/<img .*? loading="lazy"/g)||[]).length,23);
   }
 });
-test('La tienda mantiene precios y tallas y cada pedido se prepara mediante un correo independiente',()=>{
+test('La tienda conserva el archivo y prepara una sola consulta para la familia',()=>{
   for(const eu of [false,true]){
     const page=view('shop',eu);
-    const rows=[...page.matchAll(/<section><a class="clubPhoto".*?<\/section>/gs)].map(r=>r[0]);
-    assert.equal(rows.length,4);
-    ['parka','sudadera','galtzerdiak','motxila'].forEach((slug,i)=>{
-      assert.ok(rows[i].includes('/'+slug+'.webp'));
-      assert.ok(rows[i].includes([45,35,15,30][i]+' €'));
-      assert.ok(rows[i].includes('mailto:denda@ointxe.eus?subject='));
-    });
-    assert.match(rows[1],/11\/12.*4XL/);
-    assert.match(rows[2],/31–34.*43–47/);
+    assert.equal((page.match(/class="storeItem"/g)||[]).length,11);
+    for(const slug of ['parka','sudadera','galtzerdiak','motxila','morea','zuria'])assert.ok(page.includes('/'+slug+'.webp'));
+    assert.equal((page.match(/65 €/g)||[]).length,2);
+    assert.match(page,/25-28.*44-47/s);
+    assert.match(page,/L.*XXL.*3XL.*4XL/s);
+    assert.ok(page.includes('mailto:denda@ointxe.eus'));
+    assert.doesNotMatch(page,/forms-images|docs\.google|ES\d{2} \d{4}|iban/i);
+    assert.ok(page.includes(eu?'Nire saskia':'Mi cesta'));
   }
 });
 test('El campus conserva programa, precios y contacto sin anunciar altas tras la última sesión',()=>{

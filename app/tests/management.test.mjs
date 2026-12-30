@@ -77,12 +77,12 @@ test('Versiones en PostgreSQL, recuperación, programación, cancelación y dos 
   assert.deepEqual(writes.map(r=>r.status).sort(),[200,409]);
   a.products[0].availability='hidden';
   assert.equal((await save('publish',5)).status,200);
-  assert.equal((await live()).products.length,3);
+  assert.equal((await live()).products.length,a.products.length-1);
   const {page,versions}=await (await call(db,'gestion/shop/2')).json();
   assert.equal(versions.length,6);
   assert.equal(page.title[0],'Tienda');
   assert.equal((await writePage(db,office,'shop',{action:'publish',page,revision:6},now)).status,200);
-  assert.equal((await live()).products.length,4);
+  assert.equal((await live()).products.length,a.products.length);
   assert.equal((await call(db,'gestion/club',office)).status,403);
   assert.equal((await call(db,'permisos',office)).status,403);
 });
