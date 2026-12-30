@@ -70,20 +70,3 @@ export function members(ctx){
       <span>${g===next?`<small>${t('Próximo','Hurrengoa')}</small>`:''}${esc(title(g.away))}</span>
       <strong>${g.score?g.score.join('–'):esc(status(g))}</strong></a>`).join('')}</div>`;
 }
-
-export function shop(ctx){
-  const {I,t,esc,local,page:p}=ctx;
-  return `<div class="clubProducts" data-album>${p.products.filter(x=>x.availability!=='hidden').map(r=>{
-    const name=t(...r.title);
-    const draft=t('Hola, me gustaría pedir','Kaixo, hau eskatu nahi nuke')+'\n\n'+name+'\n'+
-      (r.size?t('Talla','Neurria')+'\n':'')+t('Cantidad\n\n¿Me confirmáis disponibilidad y recogida? Gracias.','Kopurua\n\nBaduzue halakorik? Noiz eta non jaso dezaket? Eskerrik asko.');
-    return `<section>${photo(ctx,r.image,name)}<div>
-      <h3>${esc(name)}<span>${esc(r.price.replace('.',','))} €</span></h3><p>${local(r.details).replaceAll('\n','<br>')}</p>
-      ${r.availability==='in'?`<a class="outline" href="${esc(mail(p.email,'Ointxe · '+name,draft))}">${I(Mail,16)}${t('Pedir por correo','Eskatu postaz')}</a>`:
-        `<strong class="tag">${t('Agotado','Agortuta')}</strong>`}</div></section>`;
-  }).join('')}</div>
-  ${p.kits.length?`<h3>${t('Equipaciones de archivo','Artxiboko ekipazioak')}</h3>
-  <p>${local(p.kitNote)}</p><div class="clubKits" data-album>
-    ${p.kits.map(r=>photo(ctx,r.image,t(...r.title))).join('')}
-  </div>`:''}`;
-}

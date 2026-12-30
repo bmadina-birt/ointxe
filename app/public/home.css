@@ -419,7 +419,7 @@ body:has(.clubFront) footer{margin-top:0!important;border:0}
 .clubContent .clubFigures{margin-top:16px}
 .clubPillars{margin:28px 0 22px;display:grid;gap:24px}
 .clubPillars section{display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:22px}
-.clubPillars p,.clubThemes p,.clubProducts p,.clubCampaign p,.campusPoster p,.clubRecord p{font-size:15px;line-height:1.56;margin-top:8px}
+.clubPillars p,.clubThemes p,.clubCampaign p,.campusPoster p,.clubRecord p{font-size:15px;line-height:1.56;margin-top:8px}
 .clubPillars .clubPhoto{aspect-ratio:4/3}
 .clubHistory,.clubSteps{list-style:none;padding:0;margin:24px 0 0}
 .clubHistory li{position:relative;display:grid;grid-template-columns:108px 1fr;gap:14px;border-left:2px solid #d5e9f2;margin-left:6px;padding:0 0 26px 22px}
@@ -481,15 +481,6 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
 .clubPast{color:#665f76}
 .clubNext{background:var(--wash);color:var(--violet);border-radius:9px}
 .clubFixtures small{display:block;font-size:12px;margin-bottom:3px}
-.clubProducts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
-.clubProducts section{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
-.clubProducts section>div{display:flex;flex-direction:column;flex:1;padding:20px;border-top:1px solid var(--line)}
-.clubProducts .clubPhoto{margin:15px;aspect-ratio:5/4;background:white}
-.clubProducts .clubPhoto img{object-fit:contain}
-.clubProducts h3{display:flex;align-items:baseline;gap:10px;justify-content:space-between;margin:0;font-size:24px}
-.clubProducts h3 span{color:var(--violet);white-space:nowrap}
-.clubProducts p{font-size:14px;margin-bottom:20px}
-.clubProducts .outline{min-height:44px;margin-top:auto;white-space:normal;text-align:center}
 .clubPartners .infoLogos{margin-top:16px}
 .clubPartners .infoLogos a{display:flex;align-items:center;flex-direction:column;justify-content:space-between;gap:10px;text-align:center;padding:14px 9px;font-size:13px;line-height:1.35;font-weight:630}
 .clubPartners .infoLogos img{height:74px}
@@ -503,8 +494,6 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
 .directoryLinks a{min-height:42px}
 @container(max-width:570px){
   .clubHistory li{grid-template-columns:minmax(0,1fr);gap:4px;padding-left:17px}
-  .clubProducts{gap:12px}
-  .clubProducts section>div{padding:14px}
   .clubPillars section{gap:16px;grid-template-columns:32% 1fr;align-items:start}
   .clubRates>div{padding:14px}
   .clubRates dt{font-size:14px}
@@ -516,7 +505,7 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
   .clubContent .infoLogos{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container(max-width:465px){
-  .clubPillars section,.clubThemes,.clubProducts,.clubCampaign,.campusPoster,.clubGallery.teamAlbum{grid-template-columns:minmax(0,1fr)}
+  .clubPillars section,.clubThemes,.clubCampaign,.campusPoster,.clubGallery.teamAlbum{grid-template-columns:minmax(0,1fr)}
   .clubCampaign video{width:min(230px,100%);margin:auto}
   .campusPoster .clubPhoto{width:min(220px,100%);margin:auto}
   .clubPillars .clubPhoto{aspect-ratio:16/9}
@@ -530,8 +519,6 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
   .clubRates dt{max-width:52%}
   .clubRates dd{text-align:right;font-size:26px}
   .clubRates dd small{display:block;font-size:13px}
-  .clubProducts .clubPhoto{aspect-ratio:1}
-  .clubProducts h3{font-size:24px}
 }
 .clubAlbums summary{padding:10px 0}
 .clubAlbums summary img{width:clamp(72px,18%,118px);aspect-ratio:3/2;object-fit:cover;border-radius:9px;margin-right:6px}
@@ -547,3 +534,51 @@ dialog.clubZoom{padding:10px 16px;border:0;background:#1e102e;color:#fff;width:m
 
 .pastCampus{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
 .pastCampus summary{font-weight:700;color:var(--violet);cursor:pointer;margin-bottom:16px}
+
+
+/* Denda */
+.shop{margin-top:22px}
+.storeBar,.storePick,.storeLine>div,.storeTotal,.storeTop,.storeActions,.storeQty{display:flex;align-items:center;gap:10px}
+.storeBar{position:sticky;top:8px;z-index:3;isolation:isolate;width:100%;border-radius:13px;padding:13px 17px;color:var(--deep);background:#eff6fa;border:1px solid #cfe7ef;font-weight:720;font-size:15px}
+.storeBar.filled{background:var(--deep);color:white;box-shadow:0 6px 12px #29194121;border-color:transparent}
+.storeBar b{min-width:24px;border-radius:20px;text-align:center;padding:4px 7px;background:var(--turquoise);color:var(--deep);font-size:13px}
+.storeBar>span{margin-left:auto}
+.storeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}
+.storeItem{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:white;min-width:0;overflow:hidden}
+.storeArt{margin:13px;aspect-ratio:1.425;position:relative;display:flex}
+.storeShot{width:100%;height:100%;position:relative}
+.storeShot .clubPhoto{position:absolute;inset:0;background:white;overflow:hidden;border-radius:8px}
+.storeShot .clubPhoto img{object-fit:contain}
+.storeShot[data-art^="denda/26-"] img{position:absolute;width:131.5%;max-width:none;height:auto;left:-30.75%;top:-17%}
+.storeShot[data-art$="motxila.jpg"] img{top:-24%}
+.storeSet .storeShot{width:50%}
+.storeSet .storeShot[data-art^="denda/26-"] img{width:263%;left:-61.5%}
+.storeSet .storeShot[data-art*="prakak"] img{left:-78%}
+.storeText{display:flex;flex-direction:column;flex:1;padding:16px;border-top:1px solid var(--line)}
+.storeItem .storeText h3{display:flex;align-items:baseline;gap:8px;justify-content:space-between;margin:0;font-size:clamp(22px,3cqw,26px)}
+.storeText h3 span{color:var(--violet);white-space:nowrap}
+.storeItem .storeText p,.clubContent .storeDialog p{font-size:14px;line-height:1.5;margin:7px 0 16px}
+.storePick{margin-top:auto;flex-wrap:wrap}
+.storePick select,.storePick input{min-width:0;width:95px;flex:1 1 98px;border:1px solid #dcd9e8;border-radius:10px;font-weight:600;background:white;font-size:15px;padding:0 8px;min-height:44px}
+.storePick .outline,.storeActions .btn,.storeActions .outline{flex:1 1 auto;padding:10px;min-height:44px}
+.storePick .outline:hover{background:var(--wash);border-color:#be9af2}
+.storePast{margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
+.storePast summary{font-weight:700;color:var(--deep)}
+.storePast figure{margin:0}
+.storePast figcaption{font-size:13px;line-height:1.6;margin-top:9px;color:var(--muted)}
+.storeDialog{padding:clamp(15px,4vw,25px);width:min(510px,94%);max-height:88dvh;overscroll-behavior:contain}
+.storeDialog .storeTop,.storeLine>div,.storeTotal{justify-content:space-between}
+.storeDialog .storeTop h2{margin:0;font-size:31px}
+.storeTop{padding-bottom:13px;border-bottom:1px solid var(--line)}
+.storeTop button,.storeLine button{display:inline-grid;place-items:center;min-width:40px;height:40px;border-radius:10px;color:var(--violet);background:var(--wash)}
+.storeLine button:disabled{opacity:.42;cursor:default}
+.storeLine{display:grid;gap:10px;padding:15px 0;border-bottom:1px solid var(--line);font-size:14px}
+.storeLine span{font-weight:700;white-space:nowrap}
+.storeQty b{min-width:23px;text-align:center}
+.storeLine button[data-cart=remove]{color:#862747;background:#fff2f3}
+.storeTotal{font-size:15px;font-weight:680;background:#ebf6f9;color:var(--deep);margin:16px 0 12px;padding:12px;border-radius:12px}
+.storeTotal strong{font:800 26px Barlow,sans-serif;white-space:nowrap}
+.storeActions{flex-wrap:wrap}
+.storeDialog [data-copy]{color:var(--turquoise-dark);display:flex;align-items:center;font-size:14px;gap:6px;margin-top:10px}
+.storeDialog textarea{width:100%;height:105px;border:1px solid var(--line);padding:10px;border-radius:9px;font:inherit}
+@container(max-width:545px){.storeGrid{grid-template-columns:minmax(0,1fr);gap:14px}.storeArt{margin:12px}.storeText{padding:14px}}

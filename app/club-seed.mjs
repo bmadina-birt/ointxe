@@ -417,8 +417,8 @@ export const seed={
   "shop": {
     "title": ["Tienda", "Denda"],
     "cover": "/img/home/smartlog.webp",
-    "sub": ["Viste los colores de Ointxe", "Jantzi Ointxeren koloreak"],
-    "intro": ["Elige el artículo para preparar tu pedido por correo. Indica la talla y la cantidad. La tienda confirmará el precio, la disponibilidad y la recogida.", "Aukeratu produktua eskaera posta elektronikoz prestatzeko. Adierazi neurria eta kopurua. Dendan baieztatuko dizkizute prezioa, eskuragarritasuna eta eskaera jasotzeko modua."],
+    "sub": ["Colección 2026/27", "2026/27 bilduma"],
+    "intro": ["Precios de la campaña de Navidad de 2026. Añade las prendas y tallas de toda la familia a la cesta. La tienda confirmará la disponibilidad, el precio y la recogida por correo.", "2026ko Gabonetako kanpainako prezioak. Gehitu familia osoaren jantziak eta neurriak saskira. Dendak posta elektronikoz baieztatuko dizkizu eskuragarritasuna, prezioa eta jasotzeko modua."],
     "extra": [
       "",
       ""
@@ -431,36 +431,114 @@ export const seed={
     "email": "denda@ointxe.eus",
     "products": [
       {
-        "title": ["Parka negra", "Parka beltza"],
-        "price": "45",
-        "details": ["Infantil · 4, 6, 8, 10, 12, 14, 16\nAdultos · S, M, L, XL, 2XL, 3XL", "Haurrak · 4, 6, 8, 10, 12, 14, 16\nHelduak · S, M, L, XL, 2XL, 3XL"],
-        "image": "denda/parka.webp",
-        "availability": "in",
-        "size": true
+        "title": ["Sudadera negra", "Sudadera beltza"],
+        "price": "35",
+        "details": ["Con capucha y bolsillo delantero.", "Txanoa eta aurreko poltsikoa ditu."],
+        "image": "denda/26-sudadera-beltza.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "4, 6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
       },
       {
         "title": ["Sudadera gris", "Sudadera grisa"],
         "price": "35",
-        "details": ["Infantil · 3/4, 5/6, 7/8, 9/10, 11/12\nAdultos · XS, S, M, L, XL, 2XL, 3XL, 4XL", "Haurrak · 3/4, 5/6, 7/8, 9/10, 11/12\nHelduak · XS, S, M, L, XL, 2XL, 3XL, 4XL"],
-        "image": "denda/sudadera.webp",
-        "availability": "in",
-        "size": true
+        "details": ["Con capucha y bolsillo delantero.", "Txanoa eta aurreko poltsikoa ditu."],
+        "image": "denda/26-sudadera-grisa.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "4, 6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
       },
       {
-        "title": ["Calcetines negros", "Galtzerdi beltzak"],
+        "title": ["Pantalón negro", "Praka beltzak"],
+        "price": "35",
+        "details": ["Jogger unisex con puños.", "Jogger erakoak, orkatilan estuak."],
+        "image": "denda/26-prakak-beltzak.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
+      },
+      {
+        "title": ["Pantalón gris", "Praka grisak"],
+        "price": "35",
+        "details": ["Jogger unisex con puños.", "Jogger erakoak, orkatilan estuak."],
+        "image": "denda/26-prakak-grisak.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
+      },
+      {
+        "title": ["Chándal negro", "Txandal beltza"],
+        "price": "65",
+        "details": ["Sudadera y pantalón de la misma talla.", "Neurri bereko sudadera eta prakak."],
+        "image": "denda/26-sudadera-beltza.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": "denda/26-prakak-beltzak.jpg"
+      },
+      {
+        "title": ["Chándal gris", "Txandal grisa"],
+        "price": "65",
+        "details": ["Sudadera y pantalón de la misma talla.", "Neurri bereko sudadera eta prakak."],
+        "image": "denda/26-sudadera-grisa.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": "denda/26-prakak-grisak.jpg"
+      },
+      {
+        "title": ["Camiseta blanca", "Kamiseta zuria"],
+        "price": "18",
+        "details": ["Manga corta.", "Mahuka motzekoa."],
+        "image": "denda/26-kamiseta.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "4, 6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
+      },
+      {
+        "title": ["Chaqueta negra", "Jaka beltza"],
+        "price": "45",
+        "details": ["Acolchada, con capucha.", "Bigungarria eta txanoa ditu."],
+        "image": "denda/26-jaka.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "6, 8, 9/11, 10, 12, 14, XS, S, M, L, XL, XXL, 3XL, 4XL",
+        "second": ""
+      },
+      {
+        "title": ["Calcetines deportivos", "Kirol galtzerdiak"],
         "price": "15",
-        "details": ["SX (31–34) · M (35–38)\nL (39–42) · XL (43–47)", "SX (31–34) · M (35–38)\nL (39–42) · XL (43–47)"],
-        "image": "denda/galtzerdiak.webp",
-        "availability": "in",
-        "size": true
+        "details": ["Elige tu número de calzado.", "Aukeratu oinetakoen neurria."],
+        "image": "denda/26-galtzerdiak.jpg",
+        "availability": "ask",
+        "size": true,
+        "sizes": "25-28, 29-31, 32-34, 35-38, 39-43, 44-47",
+        "second": ""
       },
       {
-        "title": ["Mochila negra", "Motxila beltza"],
+        "title": ["Bufanda Ointxe", "Ointxeko bufanda"],
+        "price": "15",
+        "details": ["Morada y blanca.", "Morea eta zuria."],
+        "image": "denda/26-bufanda.jpg",
+        "availability": "ask",
+        "size": false,
+        "sizes": "",
+        "second": ""
+      },
+      {
+        "title": ["Mochila Élite", "Élite motxila"],
         "price": "30",
-        "details": ["Consulta la disponibilidad con la tienda.", "Galdetu dendan motxilarik badagoen."],
-        "image": "denda/motxila.webp",
-        "availability": "in",
-        "size": false
+        "details": ["Negra con detalles morados.", "Beltza, xehetasun moreekin."],
+        "image": "denda/26-motxila.jpg",
+        "availability": "ask",
+        "size": false,
+        "sizes": "",
+        "second": ""
       }
     ],
     "kits": [
@@ -471,9 +549,25 @@ export const seed={
       {
         "title": ["Equipación blanca", "Ekipazio zuria"],
         "image": "denda/zuria.webp"
+      },
+      {
+        "title": ["Parka negra · 45 € · Infantil · 4, 6, 8, 10, 12, 14, 16 · Adultos · S, M, L, XL, 2XL, 3XL", "Parka beltza · 45 € · Haurrak · 4, 6, 8, 10, 12, 14, 16 · Helduak · S, M, L, XL, 2XL, 3XL"],
+        "image": "denda/parka.webp"
+      },
+      {
+        "title": ["Sudadera gris · 35 € · Infantil · 3/4, 5/6, 7/8, 9/10, 11/12 · Adultos · XS, S, M, L, XL, 2XL, 3XL, 4XL", "Sudadera grisa · 35 € · Haurrak · 3/4, 5/6, 7/8, 9/10, 11/12 · Helduak · XS, S, M, L, XL, 2XL, 3XL, 4XL"],
+        "image": "denda/sudadera.webp"
+      },
+      {
+        "title": ["Calcetines negros · 15 € · SX (31–34) · M (35–38) · L (39–42) · XL (43–47)", "Galtzerdi beltzak · 15 € · SX (31–34) · M (35–38) · L (39–42) · XL (43–47)"],
+        "image": "denda/galtzerdiak.webp"
+      },
+      {
+        "title": ["Mochila negra · 30 €", "Motxila beltza · 30 €"],
+        "image": "denda/motxila.webp"
       }
     ],
-    "kitNote": ["Camisetas y pantalones que hemos vestido en otras temporadas. Para consultar la equipación actual, escribe a la tienda.", "Beste denboraldi batzuetan erabilitako kamisetak eta galtzak. Aurtengo ekipazioari buruz galdetzeko, idatzi dendara."]
+    "kitNote": ["Modelos de otras temporadas. Las tallas y los precios de entonces se muestran como referencia.", "Beste denboraldi batzuetako modeloak. Orduko neurriak eta prezioak erreferentzia gisa ageri dira."]
   },
   "campus": {
     "title": ["Campus de Navidad", "Gabonetako kanpusa"],

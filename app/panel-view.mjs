@@ -110,7 +110,7 @@ export function dashboard(s,ctx){
 function control(ctx,s,k,f,value,path){
   const {esc,t,I}=ctx;
   const label=t(...f.label);
-  const v=f.both?value[s.lang]:value;
+  const v=f.both?value[s.lang]:value??'';
   const attr=`data-path="${path}" ${f.both?`lang="${s.lang?'eu':'es'}"`:''}`;
   const line=`<span>${label}${f.both?`<small>${s.lang?'EU':'ES'}</small>`:''}${f.optional?`<em>${t('Opcional','Aukerakoa')}</em>`:''}</span>`;
   if(f.kind==='checkbox')return `<label class="cpCheck"><input type="checkbox" ${attr} ${v?'checked':''}>${label}</label>`;

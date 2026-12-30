@@ -1,3 +1,4 @@
+import {bindShop} from './shop.mjs';
 import {archiveDesk} from './vault-view.mjs';
 import {fields,blank,checkPage,emailPattern,filePattern} from './club-fields.mjs';
 import {bindAlerts} from './direction-watch.mjs';
@@ -63,7 +64,10 @@ export function createPanel(){
     const view=s.view==='page'?s.preview?preview:editPage:s.view==='access'?permissionView:s.view==='team'?teamView:dashboard;
     root.innerHTML=`<div role="alert" data-alert hidden></div>${view(s,ctx)}`;
     if(ctx.session.manage&&s.view==='home')void bindAlerts(root,ctx,s.operations,request);
-    if(s.preview)bindGallery(root);
+    if(s.preview){
+      bindGallery(root);
+      if(s.key==='shop')bindShop(root,{...ctx,t:(a,b)=>s.lang?b:a},s.page,true);
+    }
     busy(!!s.busy);
   }
   function adopt(row){

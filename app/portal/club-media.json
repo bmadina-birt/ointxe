@@ -538,5 +538,41 @@
   "denda/morea.webp": {
     "source": "2025/06/barri-equipacion-baloncesto-personalizada-ointxe-morada-2.png",
     "sha256": "750e60393b0672a1f3269bdc00ae40f2e58a02b08d6da14f9cd45fc6f2d25aec"
+  },
+  "denda/26-sudadera-grisa.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 1",
+    "sha256": "b313ebbb7380ce23c58e0ff040fd719d53ea23cdf6c59ec21ca4e65a2c1debad"
+  },
+  "denda/26-prakak-grisak.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 2",
+    "sha256": "3d57e697d5fb7504aa1e7ea882b27c107c85dc43bf04884ca5e73119cae931d1"
+  },
+  "denda/26-sudadera-beltza.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 5",
+    "sha256": "5e967314da4f3b82bebe251cc9c1b37cbdef8757d75674366533d6baf27bfba5"
+  },
+  "denda/26-prakak-beltzak.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 6",
+    "sha256": "52f6cf8a6a3a5dc048e0819b2c70e5394df65f401f545b272ef74f09595c5261"
+  },
+  "denda/26-galtzerdiak.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 9",
+    "sha256": "edc6e71cad8f8210eb02de62c9c1e239b24a80e923aa8dd2b2de144474afa1e2"
+  },
+  "denda/26-kamiseta.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 10",
+    "sha256": "2fe43f073df764304aaf3042b53a54e6075f0e893e2720b46e0d73aa3ab8800b"
+  },
+  "denda/26-bufanda.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 11",
+    "sha256": "846775576df347e476cda41229c47095f260f0d11bb985c47def2c1c2842dd79"
+  },
+  "denda/26-motxila.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 12",
+    "sha256": "e5cfbbbd965e2a7185773b249e8f994e67ca9f5620bbe4e89ec92cb706d847f6"
+  },
+  "denda/26-jaka.jpg": {
+    "source": "Ointxe · Gabonak 2026 · formulario del club · 13",
+    "sha256": "1fc51e45bef571941cdc8ec73327f6089cfbc47384a6d8861f62ff1f159402b4"
   }
 }

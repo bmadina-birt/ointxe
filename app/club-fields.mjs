@@ -33,6 +33,8 @@ const groups={
     image:image('Logotipo','Logotipoa'),url:url('Web','Webgunea',{both:true,optional:true}),active:toggle('Mostrar','Erakutsi')},100)},
   shop:{email,products:list('Productos','Produktuak',{title,image:picture,price:cost('Precio en €','Prezioa €-tan'),
     availability:field('select','Disponibilidad','Eskuragarritasuna',{options:stock}),size:toggle('Pedir talla','Neurria eskatu'),
+    sizes:field('text','Tallas separadas por comas','Neurriak, komaz bereizita',{optional:true,size:260,legacy:true}),
+    second:field('image','Segunda foto del conjunto','Multzoko bigarren argazkia',{optional:true,legacy:true}),
     details:prose('Tallas y descripción','Neurriak eta azalpena',true)}),kitNote:prose('Equipaciones de archivo','Artxiboko ekipazioak',true),kits:gallery},
   docs:{files:list('Documentos','Dokumentuak',{title,file:field('pdf','Documento PDF','PDF dokumentua'),
     pages:field('count','N.º de páginas','Orrialde kopurua',{size:4,optional:true}),
@@ -68,7 +70,7 @@ for(const [key,section] of Object.entries(seed)){
   function collect(row,def){
     for(const [k,f] of Object.entries(def)){
       if(f.fields)row[k].forEach(r=>collect(r,f.fields));
-      if(['image','pdf'].includes(f.kind))originals.add(f.kind+':'+row[k]);
+      if(row[k]&&['image','pdf'].includes(f.kind))originals.add(f.kind+':'+row[k]);
     }
   }
   collect(section,fields[key]);
@@ -83,6 +85,7 @@ export function checkPage(section,page,publish=true){
     if(!obj||typeof obj!=='object'||Array.isArray(obj)||Object.keys(obj).some(k=>!Object.hasOwn(def,k)))fail(prefix);
     for(const [key,f] of Object.entries(def)){
       const path=prefix+key,x=obj[key];
+      if(x===undefined&&f.legacy)continue;
       if(f.fields){
         if(!Array.isArray(x)||x.length>f.max)fail(path,'max');
         x.forEach((v,i)=>inspect(v,f.fields,path+'.'+i+'.'));

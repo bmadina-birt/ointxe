@@ -1,3 +1,4 @@
+import {bindShop} from './shop.mjs';
 import {isGame,official} from './originals.mjs';
 import {crestIndex,crestSource} from './crests.mjs';
 import {archiveFor,sportsUrl,seasonList,seasonSlug,sportPage,currentSeason} from './seasons.mjs';
@@ -1081,7 +1082,10 @@ function render(navigate=false) {
     posterState?.custom?.close();
     posterState=null;
     main.innerHTML=views[page]();
-    if(page==='club')bindGallery(main);
+    if(page==='club'){
+      bindGallery(main);
+      if(clubKey(id)==='shop')bindShop(main,frontTools(),content(frontTools().data,'shop'));
+    }
   }
   if(navigate&&changed)window.scrollTo({top:0,behavior:'instant'});
   if(navigate&&publisher!==null)refreshNews();
