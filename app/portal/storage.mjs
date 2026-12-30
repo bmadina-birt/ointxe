@@ -37,6 +37,23 @@ export async function objectResponse(bucket,path,result,copy,headers){
   return new Response(object.body,{headers:out});
 }
 
+// El navegador nunca proporciona la clave de R2. Solo se borra una foto de Noticias
+// si Neon ha reservado exactamente ese archivo después de comprobar permisos y usos.
+export async function deletePhoto(bucket,path,headers,authorize){
+  const fail=status=>new Response(null,{status,headers});
+  const id=path.slice(7);
+  if(!validId(id)||!id.startsWith('img-'))return fail(400);
+  const start=await authorize(bucket?'r2':'neon');
+  if(!start.ok)return fail([403,404,409].includes(start.status)?start.status:503);
+  const result=await start.json();
+  if(result.pending===id&&bucket){
+    await bucket.delete('media/v1/'+id);
+    const end=await authorize('r2-removed');
+    if(!end.ok||(await end.json()).deleted!==id)return fail(503);
+  }else if(result.deleted!==id)return fail(503);
+  return Response.json({deleted:id},{headers});
+}
+
 // El cliente de GitHub no aporta bytes ni elige la clave. Solo la función de Neon
 // puede producir el contenido después de verificar la identidad del flujo.
 export async function backup(req,bucket,headers){

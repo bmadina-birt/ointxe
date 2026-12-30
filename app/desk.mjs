@@ -1,7 +1,7 @@
 import {RefreshCw,LockKeyhole} from 'lucide';
 import {initialNews,matchArticle} from './home.mjs';
-import {newArticle,newCampusEdition,checkArticle,currentText,madridTime,publishedFeed,showDate,statusOf} from './news.mjs';
-import {dashboard,editorView,errorText,photoFields,previewView,publishName,rowsView,writingView} from './desk-view.mjs';
+import {articlePhotos,manualNewsId,picture,uploaded,newArticle,newCampusEdition,checkArticle,currentText,madridTime,publishedFeed,showDate,statusOf} from './news.mjs';
+import {dashboard,editorView,errorText,photoFields,photoInfo,previewView,publishName,rowsView,writingView} from './desk-view.mjs';
 import {attachComposer,uploadPhoto} from './desk-tools.mjs';
 import {clubRequest} from './requests.mjs';
 
@@ -12,6 +12,16 @@ async function request(command){
   if(res.status===422)throw Error((await res.json()).error);
   if(!res.ok)throw Error(command?'save':'load');
   return res.json();
+}
+async function requestPhotos(id){
+  const res=await fetch(id?picture(id):'/api/fotos',{method:id?'DELETE':'GET',cache:'no-store',redirect:'error',
+    headers:{'X-Club-Request':'1',...(id?{'Content-Type':'application/json'}:{})}});
+  if(res.status===403)throw Error('auth');
+  if(res.status===409)throw Error('inUse');
+  if(!res.ok)throw Error(id?'photoDelete':'load');
+  const data=await res.json();
+  if(id?data.deleted!==id:!Array.isArray(data))throw Error(id?'photoDelete':'load');
+  return id?data:data.filter(file=>uploaded(file.id));
 }
 export function createDesk(onFeed){
   let root,ctx,s,version=0;
@@ -66,7 +76,7 @@ export function createDesk(onFeed){
       s.article=structuredClone(row.draft||row.live);
     }
     if(s.article&&!s.reference&&slot&&['1','2','3'].includes(slot))s.article.slot=Number(slot);
-    if(!s.article&&!['','cronicas','portada'].includes(s.tab)){
+    if(!s.article&&!['','cronicas','portada','fotos'].includes(s.tab)){
       location.replace('#admin');
       return;
     }
@@ -77,8 +87,9 @@ export function createDesk(onFeed){
     const run=++version;
     root.innerHTML=`<div class="loading">${t('Cargando noticias…','Albisteak kargatzen…')}</div>`;
     try{
-      const rows=await request();
+      const [rows,photos]=await Promise.all([request(),s.tab==='fotos'?requestPhotos():null]);
       if(version!==run)return;
+      s.photos=photos;
       s.rows=[...rows,...initialNews().filter(a=>!rows.some(r=>r.id===a.id))];
       ctx.data.news=publishedFeed(rows);
       onFeed(ctx.data.news);
@@ -115,6 +126,43 @@ export function createDesk(onFeed){
       <div class="actions"><button class="outline" data-op="cancel">${t('Cancelar','Utzi')}</button>
       <button class="btn" data-op="accept">${label}</button></div>`);
   }
+  function confirmDelete(row,photo){
+    const {t,esc,eu}=ctx;
+    let title,detail;
+    if(photo){
+      title=t('¿Eliminar esta foto?','Argazki hau ezabatu?');
+      detail=`${photo.pending?'':`<img class="deskRemovePreview" src="${picture(photo.id)}" alt="">`}
+        <p>${photoInfo(photo)}</p><p>${t('Se eliminará el archivo del club. Esta acción no se puede deshacer.',
+          'Fitxategia klubaren biltegitik ezabatuko da. Ezin da ekintza hau desegin.')}</p>`;
+    }else{
+      if(!row||!manualNewsId(row.id))return;
+      title=t('¿Eliminar esta noticia?','Albiste hau ezabatu?');
+      const status=statusOf(row),saved=row.draft||row.live;
+      const lines=[];
+      if(status==='published')lines.push(t('La noticia se retirará de la web.','Albistea webgunetik kenduko da.'));
+      if(status==='scheduled')lines.push(t('Se cancelará la publicación programada.','Programatutako argitalpena bertan behera geratuko da.'));
+      if(row.draft&&row.live)lines.push(t('Se eliminarán las dos versiones, incluido el borrador.','Bi bertsioak ezabatuko dira, zirriborroa barne.'));
+      if(s.dirty)lines.push(t('También se perderán los cambios sin guardar.','Gorde gabeko aldaketak ere galduko dira.'));
+      if(articlePhotos(saved).length||articlePhotos(row.live).length)lines.push(t('Las fotos se conservarán. Puedes eliminarlas en Fotos.','Argazkiak gordeko dira. Argazkiak atalean ezaba ditzakezu.'));
+      lines.push(row.archived?t('No podrás recuperarla.','Ezin izango duzu berreskuratu.'):
+        t('Esta acción no se puede deshacer. Si quieres conservar la noticia, archívala.','Ezin da ekintza hau desegin. Albistea gorde nahi baduzu, artxibatu.'));
+      detail=`<h3>${esc(currentText(saved,eu).title)}</h3>${lines.map(line=>`<p>${esc(line)}</p>`).join('')}`;
+    }
+    s.pending={action:photo?'deletePhoto':'delete',row,photo};
+    dialog(`<h2>${title}</h2>${detail}
+      <div class="actions"><button type="button" class="outline" data-op="cancel" autofocus>${t('Cancelar','Utzi')}</button>
+      <button type="button" class="btn deskConfirmDelete" data-op="accept">${t('Eliminar','Ezabatu')}</button></div>`);
+  }
+  async function removePhoto(photo){
+    busy(true);
+    try{
+      await requestPhotos(photo.id);
+      s.photos=s.photos.filter(p=>p.id!==photo.id);
+      draw();
+      ctx.notify(t('Foto eliminada','Argazkia ezabatuta'));
+    }catch(e){showError(['auth','inUse'].includes(e.message)?e.message:'photoDelete');}
+    finally{busy(false);}
+  }
   function chooseSlot(n){
     const rows=s.rows.filter(r=>statusOf(r)==='published');
     dialog(`<h2>${t('Destacado','Nabarmendua')} ${n}</h2><p>${t('Abre una noticia y confirma su publicación en esta posición.','Ireki albiste bat eta berretsi toki honetan argitaratzeko.')}</p>
@@ -123,15 +171,26 @@ export function createDesk(onFeed){
       <a class="btn" href="#admin/nueva/pos/${n}">${t('Nueva noticia','Albiste berria')}</a></div>`);
   }
   async function send(action,row){
-    const article=s.article||row.draft||row.live;
+    const deleting=action==='delete';
+    const article=deleting?{id:row.id}:s.article||row.draft||row.live;
     const revision=row?.revision||0;
     busy(true);
     try{
-      const {row:updated}=await request({action,revision,article});
-      s.rows=[updated,...s.rows.filter(r=>r.id!==updated.id)];
+      const {row:updated,deleted}=await request({action,revision,article});
+      if(deleting&&deleted!==row.id)throw Error('delete');
+      s.rows=s.rows.filter(r=>r.id!==article.id);
+      if(!deleting)s.rows.unshift(updated);
       s.dirty=false;
       s.busy=false;
-      onFeed(publishedFeed(s.rows.filter(r=>r.revision>0)));
+      ctx.data.news=publishedFeed(s.rows.filter(r=>r.revision>0));
+      onFeed(ctx.data.news);
+      if(deleting){
+        ctx.notify(t('Noticia eliminada','Albistea ezabatuta'));
+        if(s.article){location.replace('#admin/noticias');return;}
+        busy(false);
+        list();
+        return;
+      }
       const message=action==='draft'?t('Borrador guardado','Zirriborroa gordeta'):
         action==='archive'?t('Noticia archivada','Albistea artxibatuta'):
         action==='restore'?t('Borrador recuperado','Zirriborroa berreskuratuta'):
@@ -140,6 +199,8 @@ export function createDesk(onFeed){
       if(action==='publish'){location.hash='admin';return;}
       if(action==='draft'){
         s.row=updated;
+        const remove=$('[data-op="delete"]');
+        if(remove)remove.hidden=false;
         s.hash='#admin/'+updated.id;
         history.replaceState(null,'',s.hash);
         s.article=structuredClone(updated.draft);
@@ -151,7 +212,7 @@ export function createDesk(onFeed){
       list();
     }catch(e){
       busy(false);
-      showError(e.message);
+      showError(!deleting||e.message==='auth'?e.message:e.message==='conflict'?'deleteConflict':'delete');
     }
   }
   function preview(op){
@@ -200,8 +261,21 @@ export function createDesk(onFeed){
         break;
       }
       case 'archive':case 'restore':question(op,row);break;
-      case 'accept':$('.deskDialog').close();send(s.pending.action,s.pending.row);break;
-      case 'cancel':$('.deskDialog').close();break;
+      case 'delete':confirmDelete(row||s.row);break;
+      case 'deletePhoto':{
+        const photo=s.photos.find(p=>p.id===key);
+        if(photo)confirmDelete(null,photo);
+        break;
+      }
+      case 'accept':{
+        if(!s.pending||!$('.deskDialog').open)break;
+        const {action,row,photo}=s.pending;
+        s.pending=null;
+        $('.deskDialog').close();
+        if(action==='deletePhoto')removePhoto(photo);else send(action,row);
+        break;
+      }
+      case 'cancel':s.pending=null;$('.deskDialog').close();break;
     }
   }
   async function files(input){

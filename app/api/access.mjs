@@ -8,8 +8,7 @@ const listed=(value,email)=>!!email&&(value||'').split(',').some(item=>clean(ite
 export function roles(email,env){
   const editor=listed(env.CLUB_EDITOR_EMAIL,email);
   const publisher=editor||listed(env.CLUB_NEWS_EDITORS,email);
-  const posters=publisher||listed(env.CLUB_POSTER_EDITORS,email);
-  return {editor,publisher,posters};
+  return {editor,publisher,posters:publisher};
 }
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const deny=()=>reply({error:'access'},403);

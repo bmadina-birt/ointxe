@@ -5,7 +5,7 @@ import {overview,publicKey,register} from './alerts.mjs';
 import {intake} from './season-preview.mjs';
 import {ics} from '../domain.mjs';
 import {demoWorker,headers} from '../demo/worker.mjs';
-import {backup,objectResponse,storageStatus} from './storage.mjs';
+import {backup,objectResponse,storageStatus,deletePhoto} from './storage.mjs';
 
 const origin='https://br-purple-firefly-bhtr1war-acceso.compute.c-10.eu-central-1.aws.neon.tech';
 const cookie='__Host-ointxe';
@@ -20,7 +20,7 @@ const session=req=>{
 const setCookie=token=>cookie+'='+token+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age='+(token?28800:0);
 const accepted={
   '/codigo':['POST'],'/entrar':['POST'],'/salir':['POST'],'/perfil':['GET'],'/carteles.js':['GET'],
-  '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['POST'],
+  '/noticias':['GET'],'/edicion':['GET','PUT'],'/actas':['GET','PUT'],'/fotos':['GET','POST'],
   '/gestion':['GET'],'/permisos':['GET','PUT'],'/panel.js':['GET'],'/operaciones':['GET'],'/avisos':['PUT']
 };
 
@@ -78,14 +78,14 @@ export function portalWorker(files,poster,panel){
     const image=/^\/fotos\/img-[a-f0-9-]{36}$/.test(path);
     const resource=/^\/recursos\/(pic|pdf)-[0-9a-f-]{36}$/.test(path);
     const upload=/^\/gestion\/[a-z]{3,12}\/archivo$/.test(path);
-    const methods=image||resource||/^\/equipo\/[a-z0-9-]{1,70}$/.test(path)||/^\/gestion\/[a-z]{3,12}\/\d{1,9}$/.test(path)?['GET']:
+    const methods=image?['GET','DELETE']:resource||/^\/equipo\/[a-z0-9-]{1,70}$/.test(path)||/^\/gestion\/[a-z]{3,12}\/\d{1,9}$/.test(path)?['GET']:
       upload?['POST']:/^\/gestion\/[a-z]{3,12}$/.test(path)?['GET','PUT']:Object.hasOwn(accepted,path)?accepted[path]:null;
     if(!methods)return error(404);
     if(!methods.includes(method))return error(405);
     if(url.search&&!(path==='/actas'&&method==='GET'&&/^\?team=[a-z0-9-]{1,70}$/.test(url.search)))return error(400);
     const token=session(req),start=path==='/codigo'||path==='/entrar',logout=path==='/salir';
     if(!token&&path==='/perfil')return Response.json(permissions,{headers:privateHeaders});
-    if(!token&&!start&&!logout&&path!=='/noticias'&&!image&&!resource)return error(403);
+    if(!token&&!start&&!logout&&path!=='/noticias'&&!(image&&method==='GET')&&!resource)return error(403);
     const write=method!=='GET';
     const upstream=new Headers({Accept:'application/json'});
     if(token&&!start)upstream.set('Authorization','Bearer '+token);
@@ -101,6 +101,12 @@ export function portalWorker(files,poster,panel){
     }
     const studio=path==='/carteles.js'||path==='/panel.js';
     try{
+      if(image&&method==='DELETE'){
+        return await deletePhoto(bucket,path,privateHeaders,stage=>{
+          upstream.set('X-Club-Storage',stage);
+          return fetch(origin+path,{method,headers:upstream,redirect:'manual'});
+        });
+      }
       if(path==='/avisos'){
         const check=await fetch(origin+'/perfil',{headers:{Authorization:'Bearer '+token},redirect:'manual'});
         if(!check.ok||(await check.json()).manage!==true)return error(403);
@@ -119,7 +125,7 @@ export function portalWorker(files,poster,panel){
         const hit=await cache.match(key).catch(()=>null);
         if(hit)return new Response(hit.body,{headers:{...privateHeaders,'Content-Type':'application/json'}});
       }
-      const copy=bucket&&(upload||path==='/fotos')?req.clone():null;
+      const copy=bucket&&method==='POST'&&(upload||path==='/fotos')?req.clone():null;
       if(copy)upstream.set('X-Club-Storage','r2');
       const response=await fetch(origin+(studio?'/perfil':path)+url.search,{method,headers:upstream,redirect:'manual',
         ...(write?{body:req.body,duplex:'half'}:{})});

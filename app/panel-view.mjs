@@ -14,7 +14,6 @@ export const roles={
   communication:['Comunicación','Komunikazioa'],
   office:['Administración','Administrazioa'],
   coach:['Cuerpo técnico','Talde teknikoa'],
-  art:['Carteles','Kartelak'],
   direction:['Dirección','Zuzendaritza'],
   sport:['Deporte','Kirola'],
   none:['Sin acceso','Sarbiderik gabe']
@@ -23,7 +22,6 @@ const duties={
   communication:['Noticias, portada, carteles, club, escuela, fotos, patrocinadores y campus.','Albisteak, hasiera, kartelak, kluba, eskola, argazkiak, babesleak eta kanpusa.'],
   office:['Documentos, tienda, abonos y campus.','Dokumentuak, denda, abonuak eta kanpusa.'],
   coach:['Carteles y estadísticas individuales de los equipos asignados. Solo lectura.','Kartelak eta esleitutako taldeetako banakako estatistikak. Irakurtzeko soilik.'],
-  art:['Crear y descargar carteles.','Kartelak sortu eta deskargatu.'],
   direction:['Todas las páginas, noticias, carteles y gestión de permisos. Las actas completas requieren un permiso deportivo aparte.',
     'Orrialde guztiak, albisteak, kartelak eta baimenen kudeaketa. Akta osoetarako kirol arloko baimena behar da.']
 };
@@ -250,11 +248,12 @@ export function permissionView(s,ctx){
     <div class="cpBox" data-grant><h3>${I(ShieldCheck)}${g.revision?t('Cambiar acceso','Aldatu sarbidea'):t('Nuevo acceso','Sarbide berria')}</h3>
       <label class="cpField"><span>${t('Correo electrónico','Helbide elektronikoa')}</span>
       <input type="email" name="account" value="${esc(g.account)}" maxlength="254" ${g.revision?'readonly':''} autocomplete="off"></label>
-      <label class="cpField"><span>${t('Perfil','Profila')}</span><select name="role">${accessRoles.map(id=>
+      <label class="cpField"><span>${t('Perfil','Profila')}</span><select name="role" required>
+        <option value="" disabled ${g.role?'':'selected'}>${t('Elige un perfil','Aukeratu profila')}</option>${accessRoles.map(id=>
         `<option value="${id}" ${id===g.role?'selected':''}>${t(...roles[id])}</option>`).join('')}</select></label>
       ${g.role==='coach'?`<fieldset><legend>${t('Equipos con actas','Aktak dituzten taldeak')}</legend>
         ${ids.filter(id=>eligible.has(id)).map(id=>`<label class="cpCheck"><input type="checkbox" name="team" value="${esc(id)}" ${g.teams.includes(id)?'checked':''}>${esc(label(id))}</label>`).join('')}</fieldset>`:''}
-      <p>${t(...duties[g.role])}</p>
+      ${g.role?`<p>${t(...duties[g.role])}</p>`:''}
       <p>${t('La persona solicitará el código desde Acceso del club. Los cambios cierran sus sesiones.','Pertsonak kodea eskatuko du Klubeko sarbidean. Aldaketek haren saioak itxiko dituzte.')}</p>
       <div class="cpActions">
         <button class="btn" data-cmd="grant">${I(Check,16)} ${t('Guardar acceso','Gorde sarbidea')}</button>

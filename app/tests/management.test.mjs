@@ -47,13 +47,15 @@ test('El contenido inicial es editable. Se validan idiomas, enlaces, campos y fe
 test('Dirección y administración no otorgan acceso implícito a las actas',()=>{
   assert.equal(director.manage,true);
   assert.equal(capabilities('sport@example.org',env).manage,false);
-  for(const role of ['direction','office','coach','communication','art']){
+  for(const role of ['direction','office','coach','communication']){
     const p=capabilities(account,env,{role,teams:['team']});
     assert.equal(p.editor,false);
     assert.equal(p.manage,role==='direction');
     assert.equal(p.sections.includes('shop'),['office','direction'].includes(role));
     assert.equal(p.publisher,['direction','communication'].includes(role));
+    assert.equal(p.posters,role!=='office');
   }
+  assert.equal(capabilities(account,env,{role:'art'}),null);
   assert.equal(capabilities(account,env,{role:'none'}),null);
 });
 test('Versiones en PostgreSQL, recuperación, programación, cancelación y dos editores simultáneos',{skip:!dbAvailable},async t=>{
@@ -138,6 +140,7 @@ test('Cuerpo técnico, protección de la cuenta inicial y revocación de sesione
   const save=v=>changeGrant(db,actor,env,{...cmd,...v},calendar);
   assert.equal(await save({account:actor}),403);
   assert.equal(await save({account:'sport@example.org'}),403);
+  assert.equal(await save({role:'art',teams:[]}),422);
   assert.equal(await save({teams:['otra']}),422);
   assert.equal(await save({}),200);
   assert.equal(await save({}),409);

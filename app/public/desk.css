@@ -37,6 +37,12 @@
 .deskName i{display:block;width:5px;height:15px;transform:skewX(-11deg);background:var(--turquoise);border-radius:1px}
 .deskHead h1{font-size:clamp(39px,4.1vw,63px);color:#27143f;text-shadow:none;margin:6px 0 0;max-width:none;line-height:1}
 .deskHeadActions{gap:12px}
+.deskEditActions{display:flex;align-items:center;gap:12px}
+#newsDesk :is([data-op=delete],[data-op=deletePhoto]){color:#a62339;border-color:#efcbd1}
+#newsDesk :is([data-op=delete],[data-op=deletePhoto]):hover{background:#fff0f2}
+#newsDesk [data-op=delete][hidden]{display:none}
+#newsDesk .deskConfirmDelete{background:#ad2038;color:white}
+#newsDesk .deskConfirmDelete:hover{background:#88162a}
 .deskHeadActions :is(a,button){padding:14px 20px}
 .deskTabs{gap:32px;border-bottom:1px solid var(--border);margin-bottom:24px}
 .deskTabs a{font-size:15px;gap:9px;font-weight:650;color:var(--quiet);padding:13px 0;position:relative}
@@ -68,7 +74,7 @@
 .statePill.scheduled{color:#245bae;background:#edf4ff}
 .statePill.draft{color:#93560c;background:#fff3d4}
 .deskStatus small{font-weight:650;letter-spacing:0;text-transform:none;gap:4px}
-.deskTools{gap:6px;flex-wrap:wrap}
+.deskTools{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:48%}
 .deskTools .editionLink{background:var(--wash);color:var(--violet)}
 .deskExplainer.editionHint{display:block}
 .editionHint details{margin-top:8px}
@@ -139,9 +145,22 @@
 .deskSave{position:sticky;bottom:12px;z-index:5;justify-content:space-between;border:1px solid var(--border);background:white;box-shadow:0 4px 23px #2514351a;border-radius:15px;padding:13px 18px;margin-top:17px}
 .deskSaved{color:var(--quiet);font-size:14px}
 .mobileOnly{display:none}
-.deskDialog h3{margin-top:15px}
+.deskDialog h3{margin-top:15px;overflow-wrap:anywhere}
 .deskDialog p{font-size:15px;overflow-wrap:anywhere}
 .deskDialog .actions{justify-content:flex-end;margin-bottom:0}
+.deskRemovePreview{display:block;width:100%;max-height:40dvh;object-fit:contain;background:var(--bg);border-radius:11px;margin:16px 0}
+.deskLibrary .deskFilters h2{font-size:26px}
+.deskLibrary>.deskHint{padding:0 20px 16px;margin:0}
+.deskLibrary .deskRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:16px;padding:16px;border-top:1px solid var(--border)}
+.deskLibrary .deskEmpty,.deskLibrary .deskMore{grid-column:1/-1}
+.deskFile{border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
+.deskFile img,.deskPending{width:100%;aspect-ratio:3/2;object-fit:contain;display:block;background:var(--bg)}
+.deskPending{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;color:var(--quiet)}
+.deskFile>div{padding:14px}
+.deskFile small{display:block;color:var(--quiet);font-size:13px;margin-bottom:10px}
+.deskFile ul{list-style:none;padding:0;margin:0;font-size:14px;overflow-wrap:anywhere}
+.deskFile li+li{margin-top:7px}
+.deskFile a,.deskPhotos .deskHint a{color:var(--focus);text-decoration:underline;text-underline-offset:2px}
 .deskAssign{display:block;border-top:1px solid var(--border);padding:12px 0;color:var(--focus);font-weight:650}
 .deskDialog.isPreview{width:min(1220px,96%);padding:0;max-width:96%;max-height:92dvh;background:var(--bg)}
 .previewBar{padding:12px 17px;background:white;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--border);gap:6px}
@@ -178,12 +197,11 @@ body:has(.deskSave) #toast{bottom:100px}
   .deskCover img{inset:0}
   .deskCover b{top:8px;left:8px;font-size:12px}
   .deskFilters{padding:14px;gap:9px}
-  .deskRow{display:grid;grid-template-columns:100px 1fr auto;gap:10px 15px}
-  .deskRow img{grid-row:span 2;width:100%;height:90px}
-  .deskTitle{grid-column:span 2}
+  .deskRow{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:10px 15px}
+  .deskRow img{width:100%;height:90px}
   .deskStatus{flex-direction:row;align-items:center;min-width:0}
   .deskStatus small{display:none}
-  .deskTools{justify-content:flex-end}
+  .deskTools{max-width:none;min-width:0;grid-column:1/-1}
   .gameNote time{min-width:0}
   .deskSave{margin:15px auto 0;padding:10px 8px;display:block;bottom:env(safe-area-inset-bottom,0px)}
   .deskSave>div{justify-content:center;gap:7px}
@@ -204,9 +222,14 @@ body:has(.deskSave) #toast{bottom:100px}
   .deskFilters{flex-wrap:wrap}
   .deskFilters label{flex:1 0 100%;max-width:none}
   .deskFilters .deskSelect{flex:1;max-width:calc(100% - 55px)}
-  .deskRow{grid-template-columns:83px minmax(0,1fr);gap:10px 12px;padding:14px}
+  .deskRow{grid-template-columns:78px minmax(0,1fr);gap:10px 12px;padding:14px}
+  .deskRow .deskStatus{grid-column:1/-1}
+  .deskRow .deskTools{justify-content:flex-start}
+  .deskTools .editionLink{order:1}
+  .deskTabs svg{display:none}
+  .deskLibrary .deskFilters h2{flex-basis:100%}
+  .deskLibrary .deskFilters .deskSelect{margin-left:0}
   .deskRow img{grid-row:1;align-self:start;height:71px}
-  .deskTitle{grid-column:auto}
   .deskTitle small{flex-wrap:wrap;gap:2px 6px}
   .deskRow h3{font-size:16px}
   .gameNote{grid-template-columns:1fr auto}
@@ -227,7 +250,7 @@ body:has(.deskSave) #toast{bottom:100px}
 @media(max-width:390px){
   .deskHeadActions :is(a,button){padding-inline:9px;gap:6px}
   .deskTabs a{font-size:13px}
-  .deskTabs svg,.deskSave svg{display:none}
+  .deskSave svg{display:none}
   .deskEditHead h1{font-size:30px}
   .deskEditHead .deskName{font-size:10px;letter-spacing:.06em}
   #newsDesk .deskSave button{padding-inline:8px}
