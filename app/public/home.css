@@ -31,6 +31,41 @@
   #head .brand{font-size:22px}
   #head .brand small{font-size:6px}
 }
+/* En móvil, la instalación no ocupa otra pestaña de navegación. */
+.installApp,.installNow[hidden]{display:none}
+.installApp{align-items:center;justify-content:center;gap:5px;border-radius:10px;background:#e6f5f9;color:#205d73;font-weight:700;font-size:12px;padding:0 10px;min-height:38px}
+.installApp:hover{background:#d3eff6}
+@media(max-width:790px){
+  #head .installApp:not([hidden]){display:inline-flex}
+}
+@media(min-width:791px) and (pointer:coarse){
+  #foot .installApp:not([hidden]){display:inline-flex}
+}
+@media(min-width:360px) and (max-width:790px){
+  html:lang(eu) #head nav a[href="#clasificaciones"]>span:first-of-type{display:inline}
+  html:lang(eu) #head nav a[href="#clasificaciones"]>.navShort{display:none}
+}
+@media(max-width:559px){
+  #head .tools:has(.installApp:not([hidden])){gap:5px}
+  #head .tools:has(.installApp:not([hidden])) .lang svg:first-child{display:none}
+  #head .tools:has(.installApp:not([hidden])) .my{font-size:0;gap:0;padding:10px}
+  #head .tools:has(.installApp:not([hidden])) .my b{margin-left:3px}
+}
+@media(max-width:419px){
+  #head .installApp{flex-direction:column;gap:2px;min-width:50px;font-size:10px;min-height:41px;padding:3px 6px}
+}
+@media(max-width:349px){
+  #head .tools:has(.installApp:not([hidden])){gap:3px}
+  #head .my{position:relative}
+  #head .my b{position:absolute;right:-5px;top:-6px;padding:3px 4px;background:var(--turquoise);color:var(--deep);border:1px solid white}
+}
+.installIntro{display:flex;align-items:center;gap:14px;padding:14px;background:#eaf7fa;border-radius:14px;font-size:15px;line-height:1.35;color:#214355}
+.installIntro img{border-radius:11px}
+.installSteps{list-style:none;padding:0;margin:20px 0 2px;counter-reset:step}
+.installSteps li{display:flex;gap:12px;line-height:1.5;font-size:14px;counter-increment:step}
+.installSteps li+li{margin-top:16px}
+.installSteps li:before{content:counter(step);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#f2ecff;color:var(--purple);font-weight:750;font-size:12px}
+.installNow{margin-top:18px;width:100%}
 /* Portada y actualidad */
 main.shell:has(.clubFront){width:100%;padding:0}
 .clubFront{--ink:#221635;--plum:#210b40;--accent:#6520ba;--gap:clamp(36px,4vw,60px);font-size:16px}

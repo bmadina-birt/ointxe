@@ -49,6 +49,10 @@ La sincronización habitual ejecuta `agenda.vault` después de los resultados, l
 
 El prefijo privado `originals/v1/` de `ointxe-media` en la UE usa R2 Standard. El control de almacenamiento reserva capacidad antes de cada alta con escritura condicional por ETag. La huella SHA-256 evita duplicados. Una interrupción mantiene la reserva para reanudarla con el mismo documento. Los topes conjuntos del archivo son **2 GB, 2.500 originales y 1.200 altas por mes UTC**. Se detienen las altas al llegar al primer límite. Se mantienen consultas y resultados. La [franquicia de R2](https://developers.cloudflare.com/r2/pricing/) es compartida con todos los demás usos de la cuenta. Estos topes no limitan la factura de otros proyectos.
 
+### Instalar Ointxe en el móvil
+
+Entra en [Ointxe](https://ointxe.pages.dev/) y pulsa **Instalar** o **Instalatu** en la cabecera. En tabletas táctiles con la navegación de escritorio se encuentra al pie de página. Si el navegador ofrece la instalación se abre su diálogo. Si ya lo descartaste o no está disponible, el mismo botón explica cómo añadir el icono en Chrome para Android o en Safari para iPhone y iPad. No hay que iniciar sesión. El acceso se oculta al abrir Ointxe como aplicación.
+
 ### Nire Ointxe · Mi Ointxe
 
 Pulsa la estrella de la cabecera y elige uno o varios equipos. Las estrellas que ya habías marcado en Equipos siguen disponibles. En [Mi Ointxe](https://ointxe.pages.dev/#favoritos) verás tu próxima jornada con indicaciones para llegar, el último resultado de cada equipo, sus fases y las noticias relacionadas. Si aún falta el calendario de un equipo, su ficha sigue accesible. Puedes cambiar la selección en **Editar equipos**.

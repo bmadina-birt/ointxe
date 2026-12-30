@@ -191,6 +191,16 @@ async function view(hash,profile={},eu=false,old=false,stars=[]){
   await new Promise(resolve=>setImmediate(resolve));
   return {requests,head:node('#head').innerHTML,page:node('#main').innerHTML,modal:node('#detail').innerHTML||''};
 }
+test('La cabecera mantiene la instalación y la etiqueta accesible de clasificaciones',async()=>{
+  const {head}=await view('#clasificaciones',{},true);
+  assert.match(head,/data-a="install" aria-label="Instalatu Ointxe"/);
+  assert.match(head,/aria-label="Sailkapenak"[^>]*aria-current="page"[\s\S]*?<span>Sailkapenak<\/span><span class="navShort">Sailk\.<\/span>/);
+  assert.doesNotMatch(head,/>Taulak?</);
+  const es=await view('#agenda');
+  assert.match(es.head,/aria-label="Instalar Ointxe"/);
+  assert.match(es.head,/<span class="navShort">Tabla<\/span>/);
+});
+
 test('El pie y las páginas del club se recorren en ambos idiomas sin salir a la web anterior',async()=>{
   for(const eu of [false,true]){
     const home=await view('#inicio',{},eu);

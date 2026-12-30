@@ -1,3 +1,4 @@
+import {installation,installSteps} from './install.mjs';
 import {bindShop} from './shop.mjs';
 import {isGame,official} from './originals.mjs';
 import {crestIndex,crestSource} from './crests.mjs';
@@ -20,7 +21,7 @@ import {rosterView,linkControl,namesPanel} from './names.mjs';
 import {CalendarDays,CalendarPlus,ChevronDown,ChevronLeft,ChevronRight,ChartNoAxesColumn,Share2,
   ChartColumnIncreasing,Star,Users,MapPin,Trophy,ArrowUpRight,ArrowRight,Search,X,ClipboardList,
   LockKeyhole,Plus,Trash2,ArrowLeft,Save,RefreshCw,Copy,
-  Globe2,CalendarRange,Images,House,LayoutDashboard} from 'lucide';
+  Download,Globe2,CalendarRange,Images,House,LayoutDashboard} from 'lucide';
 import {title,add,date,iso,monday,madrid,norm,record,involves,ours,points,ics,playerStats,unassigned} from './domain.mjs';
 import {formatDate,weekRange,updatedAt,localize,reportMessage,reviewNote} from './language.mjs';
 import {differentScore,schoolMeeting,unresolved,shouldCheck} from './scoreboard.mjs';
@@ -60,7 +61,7 @@ let week=monday(now),day='',calendar=false,resultWeek='',query='',group='',place
 let opponent='',statsTab='club',teamTab='calendario',leader='smartlog-lf2-2026',stageChoice='',rankSort='points';
 let data,ids,lf,pilot,games,eligible,loadingReports=false,reportError='',selectedGame,editing,shown=[],toastTimer,matchReturn;
 const favGame=g=>stars.has(g.homeId)||stars.has(g.awayId);
-const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy,t('Tabla','Taula')],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn,t('Datos','Datuak')]];
+const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda','Agenda'),CalendarDays],['resultados',t('Resultados','Emaitzak'),ClipboardList],['equipos',t('Equipos','Taldeak'),Users],['clasificaciones',t('Clasificaciones','Sailkapenak'),Trophy,t('Tabla','Sailk.')],['estadisticas',t('Estadísticas','Estatistikak'),ChartNoAxesColumn,t('Datos','Datuak')]];
 const routes=()=>location.hash.slice(1).split('/');
 const archive=__OINTXE_PORTAL__?archiveFor(location.search):'';
 const seasons=['resultados','equipos','equipo','estadisticas','clasificaciones','partido','favoritos'];
@@ -114,6 +115,30 @@ function notify(message) {
 }
 const range=from=>weekRange(from,eu);
 const clubKey=id=>Object.keys(clubPages).find(key=>clubPages[key]===id)||'club';
+const installer=__OINTXE_PORTAL__?installation(window,({visible,ready})=>{
+  for(const button of document.querySelectorAll('.installApp'))button.hidden=!visible;
+  const direct=modal.querySelector('.installNow');
+  if(direct){
+    direct.hidden=!ready;
+    if(!visible&&modal.open)modal.close();
+  }
+}):null;
+function installButton(){
+  return installer?`<button type="button" class="installApp" data-a="install" aria-label="${t('Instalar Ointxe','Instalatu Ointxe')}" ${installer.visible()?'':'hidden'}>${I(Download,16)}${t('Instalar','Instalatu')}</button>`:'';
+}
+async function installApp(){
+  if(!installer)return;
+  if(modal.querySelector('.installNow'))modal.close();
+  if(await installer.request()!=='help'||modal.open||!installer.visible())return;
+  modal.innerHTML=`<div class="bar"><h2 id="installTitle">${t('Instalar Ointxe','Instalatu Ointxe')}</h2>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
+    <div class="installIntro"><img src="/img/icon-192.png" alt="" width="50" height="50">
+    <strong>${t('Abre Ointxe desde tu pantalla de inicio','Ireki Ointxe hasierako pantailatik')}</strong></div>
+    <ol class="installSteps">${installSteps(navigator,t).map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
+    <button class="btn installNow" data-a="install" ${installer.ready()?'':'hidden'}>${I(Download,17)}${t('Instalar ahora','Instalatu orain')}</button>`;
+  modal.setAttribute('aria-labelledby','installTitle');
+  modal.addEventListener('close',()=>modal.removeAttribute('aria-labelledby'),{once:true});
+  modal.showModal();
+}
 const accountView=()=>accessView(t,esc,{editor,publisher,canPosters,admin:session.admin});
 function layout(page) {
   document.documentElement.lang=eu?'eu':'es';
@@ -128,13 +153,13 @@ function layout(page) {
   $('#head').innerHTML=`<div class="shell top">
     <a class="brand" href="#inicio" aria-label="Ointxe Saskibaloia"><span class="ball"><img src="/img/escudo.png" alt=""></span><span>OINTXE<small>SASKIBALOIA</small></span></a>
     <nav>${items.map(([path,name,icon,short])=>`<a href="#${path}" aria-label="${name}" ${selected===path?'aria-current="page"':''}>${I(icon,21)}<span>${name}</span>${short?`<span class="navShort">${short}</span>`:''}</a>`).join('')}</nav>
-    <div class="tools">${account}${!__OINTXE_PORTAL__&&publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
+    <div class="tools">${installButton()}${account}${!__OINTXE_PORTAL__&&publisher?`<a href="#admin" class="adminEntry" title="${t('Administración','Administrazioa')}" aria-label="${t('Administración','Administrazioa')}" ${page==='admin'?'aria-current="page"':''}>${I(LayoutDashboard,19)}</a>`:''}<button data-a="lang" class="lang" aria-label="${t('Euskaraz','En castellano')}">${I(Globe2,16)}${eu?'EU':'ES'} ${I(ChevronDown,14)}</button>
     <a class="my ${page==='favoritos'?'chosen':''}" href="#favoritos" aria-label="${myName()}" ${page==='favoritos'?'aria-current="page"':''}>${I(Star,18)}${myName()}${stars.size?`<b>${stars.size}</b>`:''}</a></div></div>`;
   const stamp=updatedAt(data.updated,eu);
   $('#foot').innerHTML=`<span>OINTXE SASKIBALOIA · ARRASATE &nbsp; / &nbsp; ${esc(data.season)}</span>
     <div>${link('https://www.gisaski.eus/es/competicion/jornada-actual/','Gisaski')} ${link('https://basketbasko.com/es/competicion-esf/','Basketbasko')} ${link('https://baloncestoenvivo.feb.es/equipo/1008896','FEB')}</div>
     ${!__OINTXE_DEMO__&&!__OINTXE_PORTAL__?`<div class="siteShare">${link(publicOrigin+'/',t('Web pública','Web publikoa'))}<button data-a="copyPublic">${I(Copy,14)} ${t('Copiar enlace público','Kopiatu esteka publikoa')}</button></div>`:''}
-    <button class="sync" data-a="reload"  title="${t('Comprobar si hay una actualización','Begiratu eguneraketarik dagoen')}">${I(RefreshCw,14)} ${t('Actualizado','Eguneratuta')} ${stamp}</button>`;
+    ${installButton()}<button class="sync" data-a="reload"  title="${t('Comprobar si hay una actualización','Begiratu eguneraketarik dagoen')}">${I(RefreshCw,14)} ${t('Actualizado','Eguneratuta')} ${stamp}</button>`;
 }
 function hero(name,caption,pic='portada',actions='') {
   return `<section class="hero ${pic}"><div class="heroIm"></div><div class="heroContent">
@@ -1195,6 +1220,7 @@ document.addEventListener('click',async e=>{
       return;
     }
     case 'homeFav':homeFav=!homeFav;render();$('[data-a="homeFav"]')?.focus({preventScroll:true});return;
+    case 'install':return installApp();
     case 'lang':eu=!eu;save('eu',eu);break;
     case 'order':arenas=id==='venue';break;
     case 'digest':return shareSummary();
