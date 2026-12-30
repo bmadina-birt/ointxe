@@ -3,7 +3,7 @@ import {involves,norm,points,title} from './domain.mjs';
 // El orden de importación no es cronológico. Un amistoso no sustituye a la liga.
 // Conservar la tabla de origen durante los cruces sin clasificación propia.
 const friendly=s=>/amistoso|lagunarteko/.test(norm(s?.name));
-const usable=g=>!g.archived&&!['cancelled','suspended','postponed'].includes(g.status);
+const usable=g=>!g.friendly&&!g.archived&&!['cancelled','suspended','postponed'].includes(g.status);
 const chronological=(a,b)=>a.day.localeCompare(b.day)||(a.hour||'').localeCompare(b.hour||'');
 export function activeEntry(data,id,today){
   const entries=data.teams[id]?.entries||[],stages=data.stages;

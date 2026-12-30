@@ -103,7 +103,7 @@ export function summaryText(list,{t,full,placeName,status,cat,range}){
     }
     const detail=g.score?g.score.join(' – '):!interrupted(g)&&!confirmed(g)?
       t('Por confirmar','Zehazteke')+(g.hour&&g.status!=='pending'?' · '+g.hour:''):status(g);
-    lines.push(detail+' · '+cat(ours(g)),title(g.home)+' – '+title(g.away));
+    lines.push(detail+' · '+(g.friendly?t('Amistoso','Lagunartekoa')+' · ':'')+cat(ours(g)),title(g.home)+' – '+title(g.away));
     if(!interrupted(g)&&g.venue)lines.push(placeName(g));
   }
   return lines.join('\n');

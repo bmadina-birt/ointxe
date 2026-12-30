@@ -53,7 +53,7 @@ const names = new Map([
   ['Segunda División Femenina vasca','Emakumezkoen Euskal 2. Maila'],
   ['Jornada de escuelas','Saskibaloi eskolen jardunaldia'],
   ['Liga regular','Liga erregularra'],['Primera fase','Lehen fasea'],['Segunda fase','Bigarren fasea'],
-  ['Tercera fase','Hirugarren fasea'],['Amistosos','Lagunartekoak'],['Copa','Kopa'],
+  ['Tercera fase','Hirugarren fasea'],['Amistosos','Lagunartekoak'],['Amistoso','Lagunartekoa'],['Copa','Kopa'],
   ['Oro','Urrea'],['Plata','Zilarra'],['Copa de acceso a Plata','Zilarrera igotzeko kopa'],
   ['Acceso RP','Zilarrezko Errendimendura igotzeko fasea'],
   ['Acceso A-1','A-1era sailkatzeko fasea'],['Cuartos de final','Final-laurdenak'],

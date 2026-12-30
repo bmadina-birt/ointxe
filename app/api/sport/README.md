@@ -1,6 +1,6 @@
 # Modelo deportivo de Ointxe
 
-En Neon, elige la base `ointxe` y el esquema privado `sport`. Las veinte tablas son el origen de la agenda, las actas, las estadísticas y las comprobaciones del lector. La web y las federaciones siguen usando sus formatos de intercambio. `sport_v1` conserva la versión anterior al cambio.
+En Neon, elige la base `ointxe` y el esquema privado `sport`. Las veintiuna tablas son el origen de la agenda, las actas, las estadísticas y las comprobaciones del lector. La web y las federaciones siguen usando sus formatos de intercambio. `sport_v1` conserva la versión anterior al cambio.
 
 ## Calendario y competición
 
@@ -20,10 +20,12 @@ erDiagram
   stages ||--o{ games : programa
   games ||--|{ team_games : enfrenta
   teams ||--o{ team_games : juega
+  teams ||--o{ friendlies : participa
 ```
 
 - `entries` enlaza una misma plantilla con todas sus fases, incluida una segunda liga, una fase de ascenso o una copa. `rules` conserva el texto de cada regla en el orden de la federación.
 - `standings` conserva la posición y el balance de cada participante, también de los rivales. `standing_totals` almacena las estadísticas avanzadas que publica FEB.
+- `friendlies` guarda los amistosos del grupo 0 de Gisaski por club, temporada e identificador federativo. `sport.friendly_feed` solo se une a la lectura de la agenda. No existen claves desde actas ni clasificaciones hacia estos partidos.
 - `games` recoge una sola vez el partido y el resultado oficial. `team_games` identifica el lado de Ointxe. Un derbi admite dos filas, una por equipo. El orden, las suspensiones y la hora todavía desconocida se conservan.
 - `report_scores` compara ambos marcadores cuando existen parciales. La clasificación siempre usa el resultado oficial. Si no hay parciales, la comparación queda sin determinar.
 
@@ -97,8 +99,10 @@ Se requiere PostgreSQL 17 con UTF-8 y el rol propietario de la base del club. Us
 2. En la primera transacción aplicar `01-model.sql`, `02-calendar.sql`, `03-reports.sql`, `04-identity.sql` y `05-migrate.sql` en orden. Los datos anteriores de 2026/27 se transforman dentro de la base. `sport_v1.check_import()` coteja cada calendario, cada ficha, cada revisión, los metadatos de los lectores y las equivalencias. Un error revierte el lote. Cuatro disparadores temporales trasladan escrituras de la versión antigua hasta el corte.
 3. Desplegar las funciones `club` y `acceso` del mismo cambio, conservando sus secretos. Verificar `/health`, `/agenda` y la denegación de las rutas privadas sin sesión. Durante el corte mantener en pausa la edición. Los importadores envían el club y la temporada esperados junto con su identidad temporal.
 4. En una segunda transacción aplicar `06-activate.sql`. Se cotejan de nuevo los dos modelos. Si no coinciden, revisar la escritura intermedia antes de continuar. Las tablas originales pasan a `sport_v1` y los disparadores temporales se retiran. Los scripts numerados se aplican una sola vez.
-5. Aplicar `07-person.sql` y `08-rosters.sql` en orden y en una sola transacción. Con una base nueva vacía, cargar la copia v2 o crear la fila del club en `sport.clubs` y publicar el calendario validado mediante `sport.put_calendar`. El archivo de consulta usa `/agenda/2025-26` y mantiene separadas las claves de cada temporada. La actualización periódica solo escribe en la temporada vigente.
-6. Comprobar la ejecución de GitHub Actions y la copia en R2. Una copia v2 incluye las veinte tablas deportivas, con sus UUID y claves, y las tablas del portal. Las copias v1 se restauran después del paso 1 y antes del paso 2. Para las v2 se deja vacía la base hasta aplicar los scripts del paso 5. El sobre cifrado conserva su formato y su ubicación en `recovery/v1/`.
+5. Aplicar `07-person.sql`, `08-rosters.sql` y `09-friendlies.sql` en orden y en una sola transacción. Con una base nueva vacía, cargar la copia v2 o crear la fila del club en `sport.clubs` y publicar el calendario validado mediante `sport.put_calendar`. El archivo de consulta usa `/agenda/2025-26` y mantiene separadas las claves de cada temporada. La actualización periódica solo escribe en la temporada vigente.
+6. Comprobar la ejecución de GitHub Actions y la copia en R2. Una copia v2 incluye las veintiuna tablas deportivas, con sus UUID y claves, y las tablas del portal. Las copias v1 se restauran después del paso 1 y antes del paso 2. Para las v2 se deja vacía la base hasta aplicar los scripts del paso 5. El sobre cifrado conserva su formato y su ubicación en `recovery/v1/`.
+
+En instalaciones que ya tienen la migración 08, aplicar solo `09-friendlies.sql` en una transacción. Publicar antes el portal que reconoce `friendlies` y después la función `club`. Las copias v2 anteriores se restauran con la tabla de amistosos vacía.
 
 ### Vuelta atrás
 

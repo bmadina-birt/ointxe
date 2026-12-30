@@ -53,6 +53,8 @@ El prefijo privado `originals/v1/` de `ointxe-media` en la UE usa R2 Standard. E
 
 Entra en [Ointxe](https://ointxe.pages.dev/) y pulsa **Instalar** o **Instalatu** en la cabecera. En tabletas táctiles con la navegación de escritorio se encuentra al pie de página. Si el navegador ofrece la instalación se abre su diálogo. Si ya lo descartaste o no está disponible, el mismo botón explica cómo añadir el icono en Chrome para Android o en Safari para iPhone y iPad. No hay que iniciar sesión. El acceso se oculta al abrir Ointxe como aplicación.
 
+Los iconos de instalación usan el balón blanco del escudo sobre el fondo morado de Ointxe. Android recibe tamaños de 192 y 512 px con `purpose: maskable`, el resto tiene variantes convencionales y Apple usa la de 180 px. Las rutas nuevas permiten renovar el icono manteniendo la identidad de la aplicación.
+
 ### Nire Ointxe · Mi Ointxe
 
 Pulsa la estrella de la cabecera y elige uno o varios equipos. Las estrellas que ya habías marcado en Equipos siguen disponibles. En [Mi Ointxe](https://ointxe.pages.dev/#favoritos) verás tu próxima jornada con indicaciones para llegar, el último resultado de cada equipo, sus fases y las noticias relacionadas. Si aún falta el calendario de un equipo, su ficha sigue accesible. Puedes cambiar la selección en **Editar equipos**.
@@ -77,6 +79,14 @@ La prueba funciona si la familia identifica a su equipo, explica qué está conf
 La web identifica como publicados los datos de la agenda y el marcador federativo. «Si acabara hoy» utiliza el orden de la tabla provisional. «Según las bases» aplica el reglamento a un grupo con todos los partidos disputados. Los cruces dependen de la elegibilidad y del calendario oficial. El resultado de un cruce prevalece sobre la situación al terminar el grupo. Un amistoso no sustituye la fase de liga. El aviso de nueva fase aparece con el primer partido nuevo al actualizar la web en el mismo navegador y permanece hasta el día del partido incluido, salvo que se marque como visto o se publique el resultado.
 
 Los criterios de `app/competition.mjs` se revisan por temporada y código de fase. Para extenderlos, comprueba la página de las [bases guipuzcoanas](https://www.gisaski.eus/site/contenido/media/sistemas-de-juego-2026-2027-5.pdf) o de la [FEB](https://www.feb.es/Documentos/Enlaces/%5B6548%5DBBCC%20Liga%20Femenina%202%2026-27%20-%20Versi%C3%B3n%20Web.pdf#page=15), el tamaño real del grupo, los descansos, posibles excepciones y el tipo de cruce. Añade pruebas de clasificación incompleta y de calendario posterior. Si faltan bases verificadas o hay una fase desconocida se muestran los datos disponibles sin inferir un ascenso. Una renuncia o vacante puede alterar el cuadro previsto. La fase y los cruces publicados prevalecen sobre los cálculos. Las resoluciones que solo aparezcan en circulares requieren contraste con la federación. En las jornadas de escuela se priorizan las citas.
+
+### Amistosos en la agenda
+
+En cada actualización se revisan esta semana y la siguiente en [Jornada actual de Gisaski](https://www.gisaski.eus/es/competicion/jornada-actual/). Se consultan los dos índices de la referencia 618 y hasta seis fichas de grupo 0 por semana, con prioridad para las selecciones. Solo entran partidos marcados expresamente como amistosos. La comprobación de Basketbasko sigue centrada en los grupos de competición.
+
+Los equipos se reconocen por nombre completo, categoría y género. Entre homónimos se puede usar una pista exclusiva con al menos dos partidos como local. La ficha avisa cuando se ha deducido la plantilla por el pabellón. Una coincidencia ambigua se descarta. Ejemplo de [Ibarra el 30 de diciembre de 2026](https://www.gisaski.eus/es/competicion/jornada-actual/?referencia=618&jornada=2027-01-03&categoria=170).
+
+Estos encuentros se ven en la agenda, Mi Ointxe, las fichas y los calendarios. No generan estadísticas, clasificaciones, actas pendientes ni cambios de fase. El identificador federativo permite corregir un horario sin duplicarlo. Dos lecturas completas distintas sin el partido antes de su inicio indican cancelación. Una caída o lectura parcial no cancela partidos. Los encuentros publicados solo en redes no se detectan.
 
 ### Seguimiento de la agenda
 
@@ -318,7 +328,7 @@ npm run dev
 | Interfaz instalable | Navegador | Agenda, perfiles, partidos, resultados, clasificaciones, estadísticas y favoritos |
 | Worker de la aplicación | Cloudflare Pages y Sites | Entrega la copia de partida, solicita actualizaciones y controla el acceso a la zona privada |
 | API del club | Neon Functions, Node 24, Frankfurt | Lee la agenda, recibe actualizaciones del flujo autorizado y valida la edición de actas |
-| Base de datos | PostgreSQL 17 en Neon, base `ointxe` | El esquema privado `sport` contiene las veinte tablas deportivas. Los datos editoriales y las sesiones siguen separados de las actas |
+| Base de datos | PostgreSQL 17 en Neon, base `ointxe` | El esquema privado `sport` contiene las veintiuna tablas deportivas. Los datos editoriales y las sesiones siguen separados de las actas |
 | Archivos del panel y copias cifradas | Cloudflare R2, jurisdicción UE | Contenedor privado `ointxe-media`. La entrega de fotos y PDF se autoriza en cada solicitud |
 | Importadores | Python 3.12 y Django 5.2 | Leen páginas federativas, validan los datos y generan la copia colectiva. El lector de actas se ejecuta en un entorno privado |
 | Actualización | GitHub Actions | Regenera la agenda con una base efímera y envía el JSON colectivo con una credencial OIDC de corta duración |
@@ -412,7 +422,7 @@ En **Administración → Actividad → Datos deportivos**, Dirección ve cuánta
 
 ### Modelo deportivo relacional
 
-El esquema privado `sport` de la base `ointxe` contiene veinte tablas conectadas por claves foráneas. El [diagrama y la guía de migración](app/api/sport/README.md) explican las relaciones, las consultas históricas y la recuperación. El JSON deportivo se genera para la aplicación a partir de las tablas. El esquema `sport_v1` conserva la copia anterior al corte.
+El esquema privado `sport` de la base `ointxe` contiene veintiuna tablas conectadas por claves foráneas. El [diagrama y la guía de migración](app/api/sport/README.md) explican las relaciones, las consultas históricas y la recuperación. El JSON deportivo se genera para la aplicación a partir de las tablas. El esquema `sport_v1` conserva la copia anterior al corte.
 
 En el editor SQL de Neon se puede consultar el resumen de cada temporada y los marcadores que difieren del acta.
 
@@ -427,7 +437,7 @@ Para el historial individual, `sport.appearances` conserva cada línea y su iden
 
 El trabajo de actas solicita una copia al terminar, incluso si hay fuentes sin respuesta. La identidad temporal de GitHub usa la audiencia `ointxe-backup` y solo vale para el flujo autorizado de `main`. La función `club` obtiene una lectura consistente, comprime, cifra con AES-256-GCM y comprueba el descifrado en memoria. El Worker escribe la copia con SHA-256 en `recovery/v1/club-NN.bin` y solo devuelve una confirmación al flujo. Los 28 destinos se eligen según el día UTC módulo 28. Varias ejecuciones el mismo día reemplazan la copia de ese día. Un fallo de comprobación se señala en Actions. El panel muestra la fecha del último fichero disponible.
 
-La versión 2 incluye las veinte tablas deportivas del club, los identificadores de las plantillas y de jugadores, las noticias, las versiones, los permisos y las referencias a los archivos. También se incluyen los binarios antiguos de Neon. Las fotos y los PDF nuevos se conservan por separado en `media/v1/`. Hay que conservar esos objetos junto a las copias. Las imágenes estáticas de la web forman parte del despliegue. Quedan fuera las sesiones, los códigos, las credenciales de autenticación y la clave de recuperación.
+La versión 2 incluye las veintiuna tablas deportivas del club, los identificadores de las plantillas y de jugadores, las noticias, las versiones, los permisos y las referencias a los archivos. También se incluyen los binarios antiguos de Neon. Las fotos y los PDF nuevos se conservan por separado en `media/v1/`. Hay que conservar esos objetos junto a las copias. Las imágenes estáticas de la web forman parte del despliegue. Quedan fuera las sesiones, los códigos, las credenciales de autenticación y la clave de recuperación.
 
 1. **Guardar la clave fuera de Neon.** Como propietario, abre el editor SQL privado de la base `ointxe` y ejecuta `SELECT encode(material,'hex') FROM continuity.recovery WHERE id = 1`. Guarda el resultado en el gestor de contraseñas del club, en una entrada de acceso restringido. No lo compartas por chat, correo, Git, incidencias ni registros. Si se pierde la base y no queda la clave, las copias cifradas serán irrecuperables.
 2. Desde la cuenta autorizada de Cloudflare, descarga una copia de `recovery/v1/` a un equipo de confianza. Inyecta la clave desde el gestor como `OINTXE_RECOVERY_KEY` en el entorno del proceso. Desde `app`, con las dependencias instaladas, ejecuta `node scripts/restore.mjs --check /ruta/copia.bin`. Solo imprime fecha y recuentos.

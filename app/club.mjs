@@ -1,3 +1,4 @@
+import {agendaGames,newerAgenda} from './friendlies.mjs';
 import {installation,installSteps} from './install.mjs';
 import {bindShop} from './shop.mjs';
 import {isGame,official} from './originals.mjs';
@@ -83,8 +84,8 @@ function seasonPicker(){
   }</select>${I(ChevronDown,16)}</label>`;
 }
 const team=id=>data.teams[id];
-const stage=g=>data.stages[g.stage];
-const comp=g=>data.competitions[stage(g).competition];
+const stage=g=>g.friendly?{name:'Gisaski',url:g.source}:data.stages[g.stage];
+const comp=g=>g.friendly?{name:team(ours(g)).category}:data.competitions[stage(g).competition];
 const teamGames=id=>games.filter(g=>involves(g,id));
 const upcoming=g=>coming(g,now);
 const pinned=()=>ids.filter(id=>stars.has(id));
@@ -97,7 +98,7 @@ function status(g) {
   if(g.status==='suspended')return t('Suspendido','Etenda');
   if(g.status==='postponed')return t('Aplazado','Atzeratuta');
   if(g.status==='cancelled')return t('Cancelado','Bertan behera');
-  if(g.day<now)return schoolMeeting(g)?t('Escuelas','Eskolak'):t('Sin resultado','Emaitzarik gabe');
+  if(!g.friendly&&g.day<now)return schoolMeeting(g)?t('Escuelas','Eskolak'):t('Sin resultado','Emaitzarik gabe');
   return g.status==='pending'||!g.hour?t('Por confirmar','Zehazteke'):g.hour;
 }
 const cat=id=>tr(team(id).category.replace('Benjamin','Benjamín'));
@@ -131,7 +132,7 @@ async function installApp(){
   if(modal.querySelector('.installNow'))modal.close();
   if(await installer.request()!=='help'||modal.open||!installer.visible())return;
   modal.innerHTML=`<div class="bar"><h2 id="installTitle">${t('Instalar Ointxe','Instalatu Ointxe')}</h2>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
-    <div class="installIntro"><img src="/img/icon-192.png" alt="" width="50" height="50">
+    <div class="installIntro"><img src="/img/ointxe-app-192.png" alt="" width="50" height="50">
     <strong>${t('Abre Ointxe desde tu pantalla de inicio','Ireki Ointxe hasierako pantailatik')}</strong></div>
     <ol class="installSteps">${installSteps(navigator,t).map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
     <button class="btn installNow" data-a="install" ${installer.ready()?'':'hidden'}>${I(Download,17)}${t('Instalar ahora','Instalatu orain')}</button>`;
@@ -189,7 +190,7 @@ function matchRow(g) {
       <small class="${g.homeId?'local':''}">${sheet?'Gisaski':g.score?t('Final','Amaituta'):g.homeId?t('Casa','Etxean'):t('Fuera','Kanpoan')}</small></span>
     <span class="versus">${side(g,'home')}${side(g,'away')}</span>
     ${g.score?`<span class="score"><b>${g.score[0]}</b><b>${g.score[1]}</b></span>`:''}
-    <span class="matchInfo"><b>${favGame(g)?I(Star,13):''}${esc(cat(id))}</b>${!g.venue&&g.score?'':`<span>${I(MapPin,15)}${esc(placeName(g)||t('Pista por confirmar','Kantxa zehazteke'))}</span>`}
+    <span class="matchInfo"><b>${favGame(g)?I(Star,13):''}${g.friendly?`<span class="friendlyTag">${tr(g.round)}</span> `:''}${esc(cat(id))}</b>${!g.venue&&g.score?'':`<span>${I(MapPin,15)}${esc(placeName(g)||t('Pista por confirmar','Kantxa zehazteke'))}</span>`}
     ${sheet?`<span class="sheetMark">${I(ClipboardList,14)} ${t('Acta','Akta')} · ${sheet.join(' – ')}</span>`:''}</span>${I(ChevronRight,18)}</a>`;
 }
 const empt=(message,action='')=>`<div class="empty">${I(CalendarRange,33)}<b>${message}</b>${action}</div>`;
@@ -936,6 +937,14 @@ async function matchReport(button,id){
     }
   }
 }
+function friendlyDetail(g){
+  const selection=/^Selecci[oó]n J[uú]nior (Masculina|Femenina)$/i.exec(g.label);
+  const detail=selection?(/masc/i.test(selection[1])?
+    t('Selección júnior masculina','Mutil juniorren selekzioa'):
+    t('Selección júnior femenina','Neska juniorren selekzioa')):'Gisaski';
+  const note=g.inferred?t('Equipo de Ointxe identificado por su pista habitual','Ointxeko taldea ohiko kantxaren arabera identifikatu da'):'';
+  return `<h2>${esc(detail)}</h2><p>${esc([cat(ours(g)),note].filter(Boolean).join(' · '))}</p>`;
+}
 function matchDetail(g) {
   selectedGame=g;
   const id=ours(g),c=comp(g),s=stage(g),sheet=differentScore(g);
@@ -943,7 +952,7 @@ function matchDetail(g) {
   const map=directions(g);
   const labelTeam=(who)=>`<div>${badge(g[who],g[who+'Id'],72,g.stage)}<b>${esc(title(g[who]))}</b></div>`;
   modal.innerHTML=`<div class="bar"><span class="tag">${esc(tr(g.round||s.name))}</span>${iconBtn('close',X,t('Cerrar','Itxi'))}</div>
-  <h2>${esc(tr(c.name))}</h2><p>${esc(tr(s.name))}</p>
+  ${g.friendly?friendlyDetail(g):`<h2>${esc(tr(c.name))}</h2><p>${esc(tr(s.name))}</p>`}
   <div class="faceoff">${labelTeam('home')}<div class="v"><strong>${g.score?g.score.join(' – '):esc(status(g))}</strong><small>${sheet?t('Oficial · Gisaski','Ofiziala · Gisaski'):g.score?t('Final','Amaituta'):shortDay(g.day)}</small></div>${labelTeam('away')}</div>
   ${sheet?`<section class="sheetScore"><div>${I(ClipboardList,17)}${t('Marcador del acta','Aktako emaitza')}<strong>${sheet.join(' – ')}</strong></div>
     <p>${t('Para la clasificación y el balance del equipo cuenta el resultado publicado por Gisaski.','Sailkapenean eta taldearen balantzean Gisaskik argitaratutako emaitza hartzen da kontuan.')}</p></section>`:''}
@@ -958,8 +967,8 @@ function matchDetail(g) {
   ${canPosters&&!archive?`<a class="detailLink" href="#carteles/partido/${esc(g.id)}">${I(Images)}${t('Crear cartel','Sortu kartela')} ${I(ChevronRight,17)}</a>`:''}
   ${!archive&&g.id.startsWith('feb-')?`<a class="detailLink" data-opp="${esc(g.homeId?g.away:g.home)}" href="#estadisticas/lf2">${I(ChartNoAxesColumn)}${t('Comparar los dos equipos','Bi taldeak alderatu')} ${I(ChevronRight,17)}</a>`:''}
   <a class="detailLink" href="#equipo/${esc(id)}">${I(Users)}${t('Ficha del equipo','Taldearen fitxa')} ${I(ChevronRight,17)}</a>
-  <a class="detailLink" href="#clasificaciones/${esc(id)}">${I(Trophy)}${t('Clasificación y fases','Sailkapena eta faseak')} ${I(ChevronRight,17)}</a>
-  ${link(g.source||s.url,g.source?.startsWith('https://baloncestoenvivo.feb.es/')?(g.score?t('Ficha y estadísticas FEB','FEB fitxa eta estatistikak'):t('Ficha oficial FEB','FEB fitxa ofiziala')):t('Calendario oficial','Egutegi ofiziala'),'detailLink')}`;
+  ${g.friendly?'':`<a class="detailLink" href="#clasificaciones/${esc(id)}">${I(Trophy)}${t('Clasificación y fases','Sailkapena eta faseak')} ${I(ChevronRight,17)}</a>`}
+  ${link(g.source||s.url,g.friendly?t('Ver en Gisaski','Ikusi Gisaskin'):g.source?.startsWith('https://baloncestoenvivo.feb.es/')?(g.score?t('Ficha y estadísticas FEB','FEB fitxa eta estatistikak'):t('Ficha oficial FEB','FEB fitxa ofiziala')):t('Calendario oficial','Egutegi ofiziala'),'detailLink')}`;
   if(!modal.open)modal.showModal();
   void sheetLink(g);
 }
@@ -1321,12 +1330,16 @@ document.addEventListener('click',async e=>{
 function remember(snapshot,baseline=null){
   if(archive)return;
   const previous=read('schedule',null)??(baseline?.version===1?trackSchedule(null,baseline,now):null);
-  schedule=trackSchedule(previous,snapshot,now);
+  schedule=trackSchedule(previous,{...snapshot,games:agendaGames(snapshot)},now);
   save('schedule',schedule);
 }
 function apply(snapshot) {
   ids=orderedTeams(snapshot.teams);
-  games=orderedGames(snapshot.games,ids);
+  const current=monday(now);
+  const automatic=games&&location.hash==='#agenda'&&!day&&!group&&!place&&!fav&&!calendar&&
+    !weekGames(current).length&&week===homeSchedule(games,now).week;
+  games=orderedGames(agendaGames(snapshot),ids);
+  if(automatic&&weekGames(current).length)week=current;
   data={...snapshot,games};
   lf=ids.find(id=>id.startsWith('smartlog-lf2'))||ids[0];
   eligible=coverage(data);
@@ -1347,10 +1360,10 @@ async function refresh(explicit=false) {
   if(checking||!data)return;
   // Otra pestaña puede haber descargado ya una versión más reciente.
   const copy=read('public',null);
-  if(!modal.open&&copy?.season===currentSeason&&copy.version===1&&Date.parse(copy.updated)>Date.parse(data.updated)){
+  if(!modal.open&&copy?.season===currentSeason&&copy.version===1&&newerAgenda(copy,data)){
     remember(copy);apply(copy);render();
   }
-  if(!explicit&&!shouldCheck(read('checked',null),data.updated))return;
+  if(!explicit&&!shouldCheck(read('checked-v2',null),data.updated))return;
   checking=true;
   try {
     const response=await clubRequest('/api/agenda',undefined,explicit);
@@ -1358,7 +1371,7 @@ async function refresh(explicit=false) {
     const reserve=response.headers.get('X-Ointxe-Agenda')==='reserva';
     const snapshot=await response.json();
     if(snapshot.season!==currentSeason||snapshot.version!==1||!snapshot.games?.length||!Number.isFinite(Date.parse(snapshot.updated)))throw Error();
-    if(Date.parse(snapshot.updated)>Date.parse(data.updated)){
+    if(newerAgenda(snapshot,data)){
       remember(snapshot,copy);
       save('public',snapshot);
       if(!modal.open||selectedGame){
@@ -1371,7 +1384,7 @@ async function refresh(explicit=false) {
       return;
     }
     if(!schedule)remember(data);
-    save('checked',{version:snapshot.updated,at:Date.now()});
+    save('checked-v2',{version:snapshot.updated,at:Date.now()});
   }catch{if(explicit)notify(t('Usando la última copia de la agenda','Agendaren azken kopia erabiltzen'));}
   finally {checking=false;}
 }
@@ -1380,7 +1393,7 @@ async function boot() {
   const copy=saved?.season===currentSeason?saved:null;
   const snapshot=archive?await json('/api/agenda/'+seasonSlug(archive)):await json('/temporada.json').catch(()=>copy||json('/api/agenda'));
   if(snapshot.season!==(archive||currentSeason))throw Error('Temporada');
-  apply(copy?.version===1&&Date.parse(copy.updated)>Date.parse(snapshot.updated)?copy:snapshot);
+  apply(copy?.version===1&&newerAgenda(copy,snapshot)?copy:snapshot);
   // Una copia incluida en el paquete no es evidencia de una visita anterior.
   if(!archive&&(copy?.version===1||read('schedule',null)))remember(data,copy);
   if(now<games[0].day||now>add(games.at(-1).day,28))week=monday(data.updated.slice(0,10));

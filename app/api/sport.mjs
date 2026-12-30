@@ -1,3 +1,4 @@
+import {publicFriendly} from '../friendlies.mjs';
 import {currentSeason,seasonList} from '../seasons.mjs';
 // Solo el servidor elige el club y la temporada. Ninguna cabecera o argumento de la URL los modifica.
 export const club='ointxe';
@@ -6,6 +7,21 @@ export async function readCalendar(db,year=season){
   const [row]=await db`SELECT data FROM sport.calendar_feed WHERE club_id=${club} AND season=${year}`;
   if(!row)throw Error('Temporada no disponible');
   return row.data;
+}
+// Solo para la agenda pública. Las actas, los balances y las clasificaciones leen readCalendar.
+export async function readAgenda(db,year=season){
+  const [row]=await db`SELECT c.data,f.games AS friendlies FROM sport.calendar_feed c
+    LEFT JOIN sport.friendly_feed f USING(club_id,season)
+    WHERE c.club_id=${club} AND c.season=${year}`;
+  if(!row)throw Error('Temporada no disponible');
+  return row.friendlies?{...row.data,friendlies:row.friendlies}:row.data;
+}
+export async function publishFriendlies(db,data,weeks){
+  if(!weeks||typeof weeks!=='object'||Array.isArray(weeks)||Object.keys(weeks).length>2||
+    !Object.entries(weeks).every(([day,w])=>/^\d{4}-\d\d-\d\d$/.test(day)&&typeof w?.complete==='boolean'&&
+      Array.isArray(w.games)&&w.games.every(g=>publicFriendly({...g,cancelled:false})&&Object.hasOwn(data.teams,g.team))))
+    throw Error('Jornada complementaria inválida');
+  await db`SELECT sport.put_friendlies(${club},${season},${data.updated},${db.json(weeks)})`;
 }
 export async function publishCalendar(db,data){
   if(data.season!==season)throw Error('Temporada no autorizada');

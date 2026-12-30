@@ -10,7 +10,7 @@ import { plan,receive,teamBoard } from './ingest.mjs';
 import {newsRows,writeNews} from './news.mjs';
 import {registerRun} from './operations.mjs';
 import {makeBackup} from './backup.mjs';
-import {club,season,readCalendar,publishCalendar,editReport,careers,clubPeaks} from './sport.mjs';
+import {club,season,readCalendar,readAgenda,publishFriendlies,publishCalendar,editReport,careers,clubPeaks} from './sport.mjs';
 
 export const sql = postgres(process.env.DATABASE_URL,{database:'ointxe',max:2,idle_timeout:15,connect_timeout:10,prepare:false});
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -49,14 +49,20 @@ export async function route(req,principal=null,db=sql) {
     const [{total}]=await db`SELECT count(*)::int AS total FROM sport.games WHERE club_id=${club} AND season=${season}`;
     return reply({total});
   }
-  if (pathname==='/agenda' && req.method==='GET') return reply(await readCalendar(db));
+  if (pathname==='/agenda' && req.method==='GET') return reply(await readAgenda(db));
   const past=archivePath(pathname);
-  if (past && req.method==='GET') return reply(await readCalendar(db,past));
+  if (past && req.method==='GET') return reply(await readAgenda(db,past));
   if (pathname==='/sync' && req.method==='POST') {
     if (!await validWorkflow(req)) return deny();
-    const old=await readCalendar(db), data=retainSuspensions(old,await req.json());
+    const {_friendlies,...calendar}=await req.json();
+    const old=await readCalendar(db), data=retainSuspensions(old,calendar);
     if (!acceptsCalendar(old,data))return reply({error:'La agenda está incompleta'},422);
-    return reply({total:data.games.length,updated:await publishCalendar(db,data)});
+    const updated=await publishCalendar(db,data);
+    let extra=true;
+    if(_friendlies){
+      try{await publishFriendlies(db,data,_friendlies);}catch{extra=false;}
+    }
+    return reply({total:data.games.length,updated,extra});
   }
   if(pathname==='/sheets/backup'&&req.method==='POST'){
     if(!await validWorkflow(req,'ointxe-backup'))return deny();
