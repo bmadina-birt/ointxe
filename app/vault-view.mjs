@@ -27,14 +27,17 @@ export async function archiveDesk(root,ctx,request,busy){
       <span class="leadKicker"><i></i> ${t('Acceso restringido','Sarbide mugatua')}</span>
       <h1>${t('Archivo de actas','Akten artxiboa')}</h1></div>
       <select aria-label="${t('Temporada','Denboraldia')}" data-season>${seasonList.map(s=>`<option>${s}</option>`).join('')}</select>
-    </div><div class="vaultGrid"><div class="cpBox"><h3>${t('Importar un ZIP','ZIP bat inportatu')}</h3>
+    </div><div class="vaultGrid"><div class="cpBox"><h3>${t('Guardado automático','Gordetze automatikoa')}</h3>
+      <p>${t('Con cada actualización de la jornada, el club conserva las actas disponibles. El archivo empieza en 2025/26 y crece cada temporada.','Jardunaldia eguneratzen den bakoitzean, klubak eskuragarri dauden aktak gordetzen ditu. Artxiboa 2025/26 denboraldian hasten da eta urtez urte haziko da.')}</p>
+      <p>${t('Las familias pueden consultar el enlace oficial mientras la federación lo mantenga. Solo las personas autorizadas pueden descargar la copia del club.','Familiek esteka ofiziala kontsulta dezakete federazioak eskuragarri duen bitartean. Baimendutako pertsonek soilik deskarga dezakete klubeko kopia.')}</p>
+      <details class="vaultOptional"><summary>${t('Añadir copias del club desde un ZIP','Gehitu klubeko kopiak ZIP batetik')}</summary>
       <p>${t('Elige la temporada y un ZIP con hasta 100 actas en PDF, JPG o PNG. Usamos el número del partido para asociarlas.','Aukeratu denboraldia eta gehienez 100 akta dituen ZIP bat, PDF, JPG edo PNG formatuan. Partida zenbakiaren bidez lotuko ditugu.')}</p>
-      <p><b>L3259487.jpg</b> · <b>gisaski-3259487.pdf</b></p>
+      <p><b>L3278104.jpg</b> · <b>gisaski-3278104.pdf</b></p>
       <label class="vaultFile">${t('Revisar archivos en este dispositivo','Aztertu fitxategiak gailu honetan')}
         <span class="btn">${t('Seleccionar ZIP','Aukeratu ZIP fitxategia')}</span>
         <input type="file" accept=".zip,application/zip" aria-label="${t('Seleccionar ZIP','Aukeratu ZIP fitxategia')}" disabled data-zip>
         <small>40 MiB ZIP · 64 MiB ${t('descomprimidos','deskonprimatuta')} · 8 MiB ${t('por acta','aktako')}</small></label>
-      <p>${t('Solo se guardan las actas confirmadas. La copia es privada y no cambia las estadísticas ni publica enlaces.','Baieztatutako aktak soilik gordetzen dira. Kopia pribatua da, estatistikak ez dira aldatzen eta ez da estekarik argitaratzen.')}</p></div>
+      <p>${t('Solo se guardan las actas confirmadas. La copia es privada y no cambia las estadísticas ni publica enlaces.','Baieztatutako aktak soilik gordetzen dira. Kopia pribatua da, estatistikak ez dira aldatzen eta ez da estekarik argitaratzen.')}</p></details></div>
     <aside class="cpBox" data-space></aside></div>
     <div role="status" aria-live="polite" data-progress></div><div data-preview></div><div data-stock></div>`;
   const tell=(text,error=false)=>{

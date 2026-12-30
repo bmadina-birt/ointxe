@@ -59,6 +59,7 @@ class ArchiveTests(TestCase):
                 self.assertEqual(req.url.params["audience"], "ointxe-vault")
                 return httpx.Response(200, json={"value": "fixture"})
             self.assertEqual(req.url.host, "ointxe.pages.dev")
+            self.assertNotIn("2024-25", req.url.path)
             if "/agenda" in req.url.path:
                 self.assertNotIn("authorization", req.headers)
                 return httpx.Response(200, json={"season": req.url.path.split("/")[-1].replace("-", "/")

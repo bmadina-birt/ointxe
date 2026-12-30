@@ -17,11 +17,6 @@ PORTAL = "https://ointxe.pages.dev/api/"
 AFED = "https://www.afedegi.com/baloncesto/uploads/actas/baloncesto/"
 # Grupos del widget contrastados con fecha, posición del club y resultado.
 REGIONAL = {
-    "gis-27-561-152-1": ("2140",), "gis-27-561-152-4": ("2357",),
-    "gis-27-561-153-4": ("2361",), "gis-27-561-154-1": ("2141",),
-    "gis-27-561-154-4": ("2359",), "gis-27-561-20-2": ("2186",),
-    "gis-27-561-21-1": ("2188",), "gis-27-561-21-2": ("2191",),
-    "gis-27-561-23-1": ("2138",), "gis-27-561-23-2": ("2183",),
     "gis-28-592-152-4": ("2698",), "gis-28-592-153-1": ("2518",),
     "gis-28-592-153-3": ("2701",), "gis-28-592-153-5": ("2786",),
     "gis-28-592-25-1": ("2512",), "gis-28-592-25-2": ("2528", "2681"),
@@ -78,7 +73,7 @@ class Vault:
 
 
 def candidates(games, plan, stamp, observed):
-    """No volver a sondear los 298 originales retirados en 2024/25."""
+    """Solo partidos con resultado de las campañas publicadas."""
     due = []
     for g in games:
         key, stage = g["id"], g["stage"]
@@ -177,7 +172,7 @@ def run(api, client, observed, deadline):
     current = int(active["season"][:4])
     widget = None
     limited = False
-    for year in range(current, 2023, -1):
+    for year in range(current, 2024, -1):
         if time.monotonic() >= deadline:
             break
         slug = f"{year}-{str(year+1)[-2:]}"

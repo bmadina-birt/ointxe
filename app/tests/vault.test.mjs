@@ -5,12 +5,12 @@ import {classify,inspectZip} from '../vault-zip.mjs';
 import {limits,originals,storeOriginal} from '../portal/vault.mjs';
 import {official} from '../originals.mjs';
 
-const game='gisaski-1234567',season='2024-25',origin='https://club.test';
+const game='gisaski-1234567',season='2025-26',origin='https://club.test';
 const file=strToU8('%PDF-1.6'+' '.repeat(400)+'%%EOF'),other=strToU8('%PDF-1.5'+'x'.repeat(100)+'%%EOF');
 const jar=entries=>new Blob([zipSync(entries)]);
 const endpoint=area=>area+'/'+season+'/'+game;
 const admin={token:'session',profile:async()=>({editor:true,manage:true}),calendar:async()=>({
-  season:'2024/25',teams:{t:{pilot:true}},games:[{id:game,score:[64,72],homeId:'t'}]
+  season:'2025/26',teams:{t:{pilot:true}},games:[{id:game,score:[64,72],homeId:'t'}]
 })};
 const call=(bucket,path,options={},actor=admin)=>originals(new Request(origin+'/api/'+path,options),bucket,
   {'Cache-Control':'private, no-store'},null,actor);
@@ -63,7 +63,7 @@ test('Solo dirección con acceso deportivo puede importar. Las lecturas exigen p
   assert.match(read.headers.get('Content-Disposition'),/^attachment;/);
   assert.match(read.headers.get('Cache-Control'),/no-store/);
   assert.deepEqual(new Uint8Array(await read.arrayBuffer()),file);
-  assert.equal((await call(b,path.replace(season,'2025-26'))).status,404);
+  assert.equal((await call(b,path.replace(season,'2024-25'))).status,404);
 });
 test('Reserva condicional, reintento tras interrupción y conflictos sin copias duplicadas',async()=>{
   const b=memory(),save=(id=game,bytes=file)=>storeOriginal(b,season,id,bytes,'zip');

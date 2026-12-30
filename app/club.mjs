@@ -63,6 +63,11 @@ const sections=()=>[['inicio',t('Inicio','Hasiera'),House],['agenda',t('Agenda',
 const routes=()=>location.hash.slice(1).split('/');
 const archive=__OINTXE_PORTAL__?archiveFor(location.search):'';
 const seasons=['resultados','equipos','equipo','estadisticas','clasificaciones','partido','favoritos'];
+if(__OINTXE_PORTAL__&&!archive&&/^\?temporada=\d{4}-\d{2}$/.test(location.search)){
+  const [page,tab]=routes();
+  const next=seasons.includes(page)?sportPage(page,tab):'inicio';
+  window.history?.replaceState(null,'',sportsUrl(currentSeason,next));
+}
 const starKey=archive?'stars-'+archive.slice(0,4):'stars';
 if(archive)stars=new Set(read(starKey,[]));
 function seasonPicker(){

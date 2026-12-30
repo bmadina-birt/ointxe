@@ -459,3 +459,5 @@ body:has(.deskSave) #toast{bottom:100px}
   .vaultRow .cpPill{margin-left:27px}
   #clubPanel .cpHero:has([data-season]){flex-wrap:wrap}
 }
+.vaultOptional{margin-top:18px;border-top:1px solid var(--line);padding-top:15px}
+.vaultOptional summary{color:var(--violet);font-weight:650;font-size:14px}
