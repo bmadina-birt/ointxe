@@ -92,7 +92,9 @@ test('Una nueva fase sin tabla sustituye la previsión y se anuncia una vez por 
   const next=trackSchedule(before,data,today);
   assert.equal(next.changes.nuevo1.phase,stage);
   assert.equal(next.changes.nuevo2,undefined);
-  assert.equal(trackSchedule(next,data,today).changes.nuevo1.phase,stage);
+  const matchDay=trackSchedule(next,data,first.day);
+  assert.equal(matchDay.changes.nuevo1.phase,stage);
+  assert.deepEqual(Object.keys(trackSchedule(matchDay,data,'2027-01-10').changes),[]);
   delete next.changes.nuevo1;
   assert.deepEqual(Object.keys(trackSchedule(next,data,today).changes),[]);
   assert.deepEqual(Object.keys(trackSchedule(null,data,today).changes),[]);
