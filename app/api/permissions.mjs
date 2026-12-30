@@ -14,20 +14,19 @@ export function fixedRole(email,env){
   if((leadership.length?leadership:owners.slice(0,1)).includes(email))return 'direction';
   if(owners.includes(email))return 'sport';
   if(list(env.CLUB_NEWS_EDITORS).includes(email))return 'communication';
-  if(list(env.CLUB_POSTER_EDITORS).includes(email))return 'art';
   return '';
 }
 export function capabilities(email,env,grant){
   if(!email)return null;
   const fixed=fixedRole(email,env);
   const role=fixed||grant?.role;
-  if(!['direction','sport','office','communication','coach','art'].includes(role))return null;
+  if(!['direction','sport','office','communication','coach'].includes(role))return null;
   const manage=role==='direction',editor=list(env.CLUB_EDITOR_EMAIL).includes(email);
   const publisher=editor||manage||role==='communication';
   const sections=manage?Object.keys(fields):role==='office'?['shop','members','campus','docs']:
     role==='communication'?['club','school','archive','partners','campus']:[];
   const teams=role==='coach'?grant.teams:[];
-  return {role,editor,publisher,posters:publisher||['coach','art'].includes(role),manage,sections,teams,
+  return {role,editor,publisher,posters:publisher||role==='coach',manage,sections,teams,
     admin:!!(manage||sections.length||publisher||teams.length)};
 }
 
@@ -38,7 +37,7 @@ export async function grants(db,email,env){
 export async function changeGrant(sql,actor,env,cmd,calendar){
   const {account,role,teams,revision}=cmd||{};
   if(typeof account!=='string'||account!==account.trim().toLowerCase()||!emailPattern.test(account)||account.length>254||
-    !Number.isSafeInteger(revision)||revision<0||!['direction','office','communication','coach','art','none'].includes(role)||
+    !Number.isSafeInteger(revision)||revision<0||!['direction','office','communication','coach','none'].includes(role)||
     !Array.isArray(teams)||teams.length>60||new Set(teams).size!==teams.length||
     (role==='coach'?!teams.length:teams.length>0)||role==='none'&&!revision||
     teams.some(id=>typeof id!=='string'||!Object.hasOwn(calendar.teams,id)||!sheetGames(calendar,id).length))return 422;

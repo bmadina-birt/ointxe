@@ -69,10 +69,10 @@ test('Ninguna de las dos funciones de producción ofrece el antiguo listado indi
   }
 });
 
-test('El rol de comunicación y el de carteles no obtienen acceso a las actas',()=>{
+test('Comunicación incluye carteles sin acceso a las actas. El permiso antiguo no da acceso',()=>{
   assert.deepEqual(roles(owner,env),{editor:true,publisher:true,posters:true});
   assert.deepEqual(roles('news@example.org',env),{editor:false,publisher:true,posters:true});
-  assert.deepEqual(roles('art@example.org',env),{editor:false,publisher:false,posters:true});
+  assert.deepEqual(roles('art@example.org',env),{editor:false,publisher:false,posters:false});
   assert.deepEqual(roles('visitor@example.org',env),{editor:false,publisher:false,posters:false});
 });
 
@@ -94,6 +94,7 @@ test('Solo un código verificado para la dirección autorizada abre sesión. Cer
   assert.equal((await invoke(owner,'111111')).status,403);
   assert.equal((await invoke(owner,'123456')).status,403);
   verified=true;
+  assert.equal((await invoke('news@example.org','123456')).status,403);
   assert.equal((await invoke('art@example.org','123456')).status,403);
   const response=await invoke(owner,'123456');
   const key=response.headers.get('x-club-session');
@@ -111,7 +112,7 @@ test('Solo un código verificado para la dirección autorizada abre sesión. Cer
 test('En ambos despliegues el acceso anónimo y las cabeceras de identidad sin sesión no permiten actas, edición ni carteles',async()=>{
   const fake={'oai-authenticated-user-id':'test','oai-authenticated-user-email':owner,'Authorization':'Bearer test'};
   for(const worker of workers){
-    for(const path of ['actas','actas?team=a','edicion','carteles.js','panel.js','permisos','gestion',
+    for(const path of ['actas','actas?team=a','edicion','fotos','carteles.js','panel.js','permisos','gestion',
       'gestion/shop','gestion/docs/1','equipo/jma-ointxe-oro-2026']){
       assert.equal((await call(worker,path,{headers:fake})).status,403);
     }

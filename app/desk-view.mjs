@@ -1,8 +1,8 @@
-import {Plus,Newspaper,PanelTop,Trophy,Search,SquarePen,Archive,ArchiveRestore,Clock,CalendarDays,Eye,ImagePlus,
+import {Plus,Newspaper,PanelTop,Trophy,Search,SquarePen,Trash2,Archive,ArchiveRestore,Clock,CalendarDays,Eye,ImagePlus,
   Star,Check,X,Send,Save,Link2,ChevronDown,Bold,Italic,List,Heading2,Images,RefreshCw,FilePenLine,PenLine} from 'lucide';
 import {norm,ours,title} from './domain.mjs';
 import {homeEdition} from './home.mjs';
-import {categories,photos,asStory,currentText,madridTime,picture,showDate,statusOf} from './news.mjs';
+import {categories,photos,uploaded,manualNewsId,articlePhotos,asStory,currentText,madridTime,picture,showDate,statusOf} from './news.mjs';
 import {storyPage,homeHero} from './home-view.mjs';
 import {formatDate} from './language.mjs';
 
@@ -18,9 +18,14 @@ export function errorText(error,t){
     invalid:['Comprueba los datos y la longitud de los textos.','Egiaztatu datuak eta testuen luzera.'],
     auth:['Tu cuenta no tiene acceso a Comunicación.','Zure kontuak ez du Komunikazioan sartzeko baimenik.'],
     conflict:['Otra persona ha editado esta noticia. Copia tus cambios y vuelve a abrirla antes de guardar.','Beste norbaitek aldatu du albistea. Kopiatu zure aldaketak eta ireki berriro gorde aurretik.'],
+    inUse:['Otra noticia utiliza esta foto. Actualiza la lista para ver dónde se usa.','Beste albiste batek argazki hau erabiltzen du. Eguneratu zerrenda non erabiltzen den ikusteko.'],
+    photoMissing:['Ya no está disponible una de las fotos. Sustitúyela o quítala antes de guardar.','Argazkietako bat ez dago eskuragarri. Ordeztu edo kendu gorde aurretik.'],
+    photoDelete:['No se pudo confirmar el borrado. Actualiza la lista y vuelve a intentarlo.','Ezin izan da egiaztatu argazkia ezabatu den. Eguneratu zerrenda eta saiatu berriro.'],
     photo:['Elige una imagen JPG, PNG o WebP de hasta 20 MB.','Aukeratu gehienez 20 MB-ko JPG, PNG edo WebP irudi bat.'],
     upload:['No se ha podido subir la foto. Vuelve a intentarlo.','Ezin izan da argazkia igo. Saiatu berriro.'],
     load:['No se han podido cargar las noticias.','Ezin izan dira albisteak eskuratu.'],
+    delete:['No se pudo confirmar la eliminación. Actualiza la lista para comprobarlo.','Ezin izan da egiaztatu albistea ezabatu den. Eguneratu zerrenda egiaztatzeko.'],
+    deleteConflict:['La noticia ha cambiado o ya se ha eliminado. Actualiza la lista antes de continuar.','Albistea aldatu edo ezabatu egin da. Jarraitu aurretik, eguneratu zerrenda.'],
     save:['No se pudo confirmar el guardado. Conservamos tu texto aquí.','Ezin izan da baieztatu albistea gorde denik. Zure testua hemen dago oraindik.']
   };
   return t(...(messages[error]||messages.save));
@@ -32,7 +37,7 @@ const iconButton=(key,icon,caption,{I,esc},extra='')=>`<button type="button" cla
 
 export function dashboard(state,ctx){
   const {t,I,esc}=ctx;
-  const tabs=[['',Newspaper,t('Noticias','Albisteak')],['portada',PanelTop,t('Portada','Azala')],['cronicas',Trophy,t('Crónicas','Kronikak')]];
+  const tabs=[['',Newspaper,t('Noticias','Albisteak')],['portada',PanelTop,t('Portada','Azala')],['cronicas',Trophy,t('Crónicas','Kronikak')],['fotos',Images,t('Fotos','Argazkiak')]];
   const filters=Object.entries(statusLabels).map(([v,n])=>[v,t(...n)]);
   return `<header class="deskHead">
     <div><p class="deskName"><i></i>Ointxe · ${t('Comunicación','Komunikazioa')}</p><h1>${t('Noticias y portada','Albisteak eta azala')}</h1></div>
@@ -42,7 +47,7 @@ export function dashboard(state,ctx){
     </div>
   </header>
   <div class="deskTabs">${tabs.map(([key,icon,name])=>`<a href="#admin/${key||'noticias'}" ${state.tab===key?'aria-current="page"':''}>${I(icon,18)}${name}</a>`).join('')}</div>
-  ${state.tab==='portada'?coverView(ctx):`<section class="deskCard deskList">
+  ${state.tab==='portada'?coverView(ctx):state.tab==='fotos'?libraryView(state,ctx):`<section class="deskCard deskList">
     <div class="deskFilters">
       <label>${I(Search,19)}<input type="search" name="find" aria-label="${t('Buscar','Bilatu')}" placeholder="${state.tab?t('Buscar equipo o rival','Bilatu taldea edo aurkaria'):t('Buscar noticias','Bilatu albisteak')}" value="${esc(state.find)}"></label>
       ${state.tab?teamSelect(state.team,ctx,true):choose('filter',state.filter,[['',t('Todos los estados','Egoera guztiak')],...filters],ctx,`aria-label="${t('Estado','Egoera')}"`)}
@@ -50,6 +55,46 @@ export function dashboard(state,ctx){
     </div>
     <div class="deskRows">${rowsView(state,ctx)}</div>
   </section>`}`;
+}
+function libraryView(s,ctx){
+  const {t,I}=ctx;
+  const filter=[['',t('Todas las fotos','Argazki guztiak')],['free',t('Sin usar','Erabili gabe')],['used',t('En uso','Erabiltzen')]];
+  return `<section class="deskCard deskLibrary">
+    <div class="deskFilters"><h2>${t('Fotos subidas','Igotako argazkiak')} · ${s.photos.length}</h2>
+      ${choose('filter',s.filter,filter,ctx,`aria-label="${t('Uso de la foto','Argazkiaren erabilera')}"`)}
+      ${iconButton('reload',RefreshCw,t('Actualizar','Eguneratu'),ctx)}
+    </div>
+    <p class="deskHint">${t('Solo puedes eliminar las fotos que ya no se usan. Si una foto está en una noticia, cámbiala o quítala primero. Revisa también los borradores y las noticias archivadas.',
+      'Erabiltzen ez diren argazkiak bakarrik ezaba ditzakezu. Argazkia albiste batean badago, aldatu edo kendu lehenik. Begiratu zirriborroak eta artxibatutako albisteak ere.')}</p>
+    <div class="deskRows">${rowsView(s,ctx)}</div>
+  </section>`;
+}
+export function photoInfo(photo){
+  const date=showDate(madridTime(new Date(photo.added)));
+  return date+' · '+Math.max(1,Math.round(photo.size/1024))+' kB';
+}
+function libraryRows(s,{t,eu,esc,I},empty){
+  const links=new Map();
+  for(const row of s.rows)for(const a of [row.draft,row.live]){
+    if(!a)continue;
+    const state=row.archived?'archived':a===row.draft?'draft':statusOf(row);
+    for(const id of articlePhotos(a)){
+      if(!links.has(id))links.set(id,[]);
+      const title=esc(currentText(a,eu).title);
+      links.get(id).push(`<li><b>${t(...statusLabels[state])}</b> · ${row.archived?title:`<a href="#admin/${esc(row.id)}">${title}</a>`}</li>`);
+    }
+  }
+  const photos=s.photos.filter(p=>!s.filter||links.has(p.id)===(s.filter==='used'));
+  return photos.slice(0,s.limit).map(p=>{
+    const uses=links.get(p.id);
+    return `<article class="deskFile">
+      ${p.pending?`<div class="deskPending">${I(RefreshCw,26)} ${t('Eliminación pendiente','Ezabatu gabe')}</div>`:
+        `<img src="${picture(p.id)}" alt="${t('Foto subida','Igotako argazkia')} · ${photoInfo(p)}" loading="lazy">`}
+      <div><small>${photoInfo(p)}</small>
+        ${uses?`<ul>${uses.join('')}</ul>`:`<button type="button" class="outline" data-op="deletePhoto" data-key="${esc(p.id)}">
+          ${I(Trash2,16)} ${p.pending?t('Reintentar','Saiatu berriro'):t('Eliminar foto','Ezabatu argazkia')}</button>`}
+      </div></article>`;
+  }).join('')+(photos.length>s.limit?`<button data-op="more" class="deskMore textlink">${t('Ver más fotos','Ikusi argazki gehiago')}</button>`:'')||empty;
 }
 function coverView(ctx){
   const {data,now,eu,I,t,esc}=ctx;
@@ -72,6 +117,7 @@ export function rowsView(s,ctx){
   const {eu,t,I,esc,cat,data,now,shortDay}=ctx;
   const matches=v=>norm(v).includes(norm(s.find));
   const empty=`<p class="deskEmpty">${t('No hay resultados para esta selección.','Ez dago emaitzarik hautapen honetarako.')}</p>`;
+  if(s.tab==='fotos')return libraryRows(s,ctx,empty);
   if(s.tab==='cronicas'){
     const games=data.games.filter(g=>g.day<=now&&g.score&&!g.archived&&!['cancelled','postponed','suspended'].includes(g.status)&&
       (!s.team||[g.homeId,g.awayId].includes(s.team))&&matches([g.home,g.away,cat(ours(g))].join(' ')))
@@ -103,7 +149,8 @@ export function rowsView(s,ctx){
       <div class="deskTools">${status==='published'?`<a class="deskIcon" href="#noticia/${esc(row.id)}" aria-label="${t('Ver noticia','Ikusi albistea')}" title="${t('Ver noticia','Ikusi albistea')}">${I(Eye,18)}</a>`:''}
         ${a.category==='campus'?`<a class="outline editionLink" href="#admin/edicion/${esc(row.id)}">${I(Plus,17)} ${t('Nueva edición','Edizio berria')}</a>`:''}
         ${row.archived?'':`<a class="outline" href="${edit}">${I(SquarePen,17)} ${t('Editar','Editatu')}</a>`}
-        ${iconButton(row.archived?'restore':'archive',row.archived?ArchiveRestore:Archive,label,ctx)}</div>
+        ${iconButton(row.archived?'restore':'archive',row.archived?ArchiveRestore:Archive,label,ctx)}
+        ${manualNewsId(row.id)?iconButton('delete',Trash2,t('Eliminar noticia','Ezabatu albistea')+' · '+copy.title,ctx):''}</div>
     </article>`;
   }).join('')||empty;
 }
@@ -126,11 +173,13 @@ export function photoFields(a,ctx){
     <div class="deskPhoto"><img src="${picture(a.photo)}" alt="${t('Foto principal','Argazki nagusia')}">
     <button type="button" data-op="upload">${I(ImagePlus,18)} ${t('Subir foto','Igo argazkia')}</button></div>
     <div class="deskThumbs">${images.map((id,i)=>`<button type="button" data-op="photo" data-key="${esc(id)}" aria-pressed="${id===a.photo}" aria-label="${names[id]||t('Foto','Argazkia')+' '+i}"><img src="${picture(id)}" alt=""></button>`).join('')}</div>
+    ${uploaded(a.photo)?`<button type="button" class="textlink" data-op="photo" data-key="eskola">${I(X,16)} ${t('Volver a la foto predeterminada','Jarri berriro lehenetsitako argazkia')}</button>`:''}
     <label class="deskField">${t('Crédito de la foto','Argazkiaren egilea')}<input name="credit" maxlength="100" value="${esc(a.credit)}" placeholder="Ointxe Saskibaloia"></label>
     ${gallery?`<div class="deskGallery">${gallery}</div>`:''}
     ${a.gallery.length<6?`<button type="button" class="textlink" data-op="gallery">${I(Images,17)}${t('Añadir a la galería','Gehitu galerian')} (${a.gallery.length}/6)</button>`:''}
     <input type="file" accept="image/jpeg,image/png,image/webp" hidden id="newsFile">
-    <p class="deskHint">${t('Usa fotos autorizadas. Se optimizan al subirlas.','Erabili baimendutako argazkiak. Igotzean optimizatuko dira.')}</p>`;
+    <p class="deskHint">${t('Usa fotos autorizadas. Se optimizan al subirlas.','Erabili baimendutako argazkiak. Igotzean optimizatuko dira.')}
+      ${t('Puedes eliminar las fotos que ya no uses en','Erabiltzen ez dituzun argazkiak hemen ezaba ditzakezu')} <a href="#admin/fotos">${t('Fotos','Argazkiak')}</a>.</p>`;
 }
 
 export function writingView(s,ctx){
@@ -172,7 +221,10 @@ export function editorView(s,ctx){
   return `<div class="deskHead deskEditHead">
       <div><a class="deskName" href="#admin/noticias">${I(Newspaper,16)} ${t('Noticias y portada','Albisteak eta azala')}</a>
       <h1>${!row&&s.reference?t('Nueva edición del campus','Kanpusaren edizio berria'):row?t('Editar noticia','Editatu albistea'):a.game?t('Nueva crónica','Kronika berria'):t('Nueva noticia','Albiste berria')}</h1></div>
-      <a class="outline" href="#admin/noticias">${I(X,16)} ${t('Cerrar','Itxi')}</a>
+      <div class="deskEditActions">
+        ${manualNewsId(a.id)?`<button type="button" class="outline" data-op="delete" ${row?'':'hidden'}>${I(Trash2,16)} ${t('Eliminar','Ezabatu')}</button>`:''}
+        <a class="outline" href="#admin/noticias">${I(X,16)} ${t('Cerrar','Itxi')}</a>
+      </div>
     </div>
     <div class="deskColumns">
       <div>

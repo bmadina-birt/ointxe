@@ -33,7 +33,7 @@ async function request(path,body,isPdf=false){
     res.status===413?'limit':res.status===415?'upload':result?.reason||result?.error||'fail');
   return result;
 }
-const newGrant=()=>({account:'',role:'art',teams:[],revision:0});
+const newGrant=()=>({account:'',role:'',teams:[],revision:0});
 const pathValue=(obj,path)=>path.split('.').reduce((value,k)=>value[k],obj);
 
 export function createPanel(){
@@ -174,7 +174,7 @@ export function createPanel(){
   }
   async function permission(remove){
     const grant={...s.grant};
-    if(!emailPattern.test(grant.account)||grant.role==='coach'&&!grant.teams.length&&!remove)return message('invalid');
+    if(!grant.role||!emailPattern.test(grant.account)||grant.role==='coach'&&!grant.teams.length&&!remove)return message('invalid');
     if(remove){grant.role='none';grant.teams=[];}
     const current=s.rows.find(row=>row.account===grant.account);
     if(!grant.revision&&current){

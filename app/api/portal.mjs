@@ -4,7 +4,7 @@ import {operations} from './operations.mjs';
 import {registerObject,reference} from './objects.mjs';
 import {management,publishedPages} from './management.mjs';
 import {access,sessionStore} from './access.mjs';
-import {newsRows} from './news.mjs';
+import {newsRows,listNewsPhotos,removeNewsPhoto} from './news.mjs';
 import {uploaded,madridTime} from '../news.mjs';
 
 const auth=access(sessionStore(sql),process.env);
@@ -12,6 +12,7 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(value,status=200)=>Response.json(value,{status,headers});
 const deny=()=>reply({error:'access'},403);
 async function media(req,path,account){
+  if(path==='/fotos'&&req.method==='GET'&&account.publisher)return reply(await listNewsPhotos(sql));
   if(path==='/fotos'&&req.method==='POST'&&account.publisher){
     if(+req.headers.get('content-length')>1600000)return reply({},413);
     const mime=req.headers.get('content-type');
@@ -25,7 +26,12 @@ async function media(req,path,account){
     return reply({id},201);
   }
   const id=path.slice(7);
-  if(!uploaded(id)||req.method!=='GET')return deny();
+  if(!uploaded(id))return deny();
+  if(req.method==='DELETE'&&account.publisher){
+    const result=await removeNewsPhoto(sql,id,req.headers.get('x-club-storage'));
+    return reply(result,result.status||200);
+  }
+  if(req.method!=='GET')return deny();
   if(!account.publisher){
     const {items}=await newsRows(sql,false);
     if(!items.some(p=>p.photo===id||p.gallery.includes(id)))return deny();
@@ -64,7 +70,7 @@ export default {async fetch(req){
       const {account:address,...profile}=account;
       return reply(profile);
     }
-    if(path.startsWith('/fotos'))return await media(req,path,account);
+    if(path.startsWith('/fotos'))return url.search?deny():await media(req,path,account);
     if(path==='/actas'&&!account.editor||path==='/edicion'&&!account.publisher)return deny();
     if(url.search&&!(path==='/actas'&&req.method==='GET'&&/^\?team=[a-z0-9-]{1,70}$/.test(url.search)))return deny();
     return await route(req,account);

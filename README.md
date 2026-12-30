@@ -148,18 +148,19 @@ Entra en [Administración del club](https://ointxe.pages.dev/#admin) con tu corr
 | Administración | Tienda, abonos, campus y documentos. |
 | Comunicación | Noticias, portada, carteles, club, escuela, archivo de fotos, patrocinadores y campus. |
 | Cuerpo técnico | Carteles y consulta de estadísticas individuales de los equipos asignados. Recibe los totales por jugador, sin documentos originales ni permisos de edición de actas. |
-| Carteles | Creación y descarga de carteles desde [Carteles](https://ointxe.pages.dev/#carteles). |
 | Deporte | Consulta y edición de actas, noticias, portada y carteles. Se configura en la función de acceso. |
 
 ### Autorizar a una persona
 
 En [Personas y permisos](https://ointxe.pages.dev/#admin/permisos), Dirección introduce el correo, elige el perfil y, para el cuerpo técnico, selecciona uno o varios equipos. Revisa los datos antes de confirmar. La persona solicita su código al entrar en la web. Dar de alta un correo no envía invitaciones. Cambiar o retirar un permiso invalida las sesiones de esa persona. Cada usuario tiene un perfil. Nadie puede modificar su propio acceso ni el de las cuentas fijas desde el panel.
 
+En instalaciones anteriores, aplica [la actualización de perfiles](app/api/retire-posters-role.sql) tras revisar los permisos de Carteles. La migración se detiene si aún hay cuentas de ese perfil. El alta en Comunicación debe ser explícita porque permite editar noticias y páginas del club.
+
 **Si falla el envío del código.** En Neon, revisa en «Settings → Better Auth» que [el acceso por correo esté activo](https://neon.com/docs/auth/guides/plugins/email-otp), con verificación obligatoria y método OTP. Los dos puntos de acceso al código requieren esta opción. Permite el alta de identidades para que pueda entrar por primera vez cada persona autorizada. Solo una cuenta con permisos vigentes en Ointxe puede abrir una sesión del club. Los cambios de permisos se hacen desde la web.
 
 En la web solicita el código una vez y espera un minuto antes de repetir. Revisa el remitente Neon Auth y la carpeta de spam. Si hay un error de servicio, contrasta la hora de la solicitud con los estados HTTP en los registros de Neon Auth. Nunca compartas el código ni lo incluyas en una incidencia.
 
-Las cuentas fijas se configuran mediante secretos de la función `acceso`, con los correos separados por comas. `CLUB_DIRECTOR_EMAIL` define Dirección. Si está vacío, la primera dirección de `CLUB_EDITOR_EMAIL` asume también Dirección. `CLUB_EDITOR_EMAIL` mantiene el acceso deportivo completo. `CLUB_NEWS_EDITORS` y `CLUB_POSTER_EDITORS` conservan Comunicación y Carteles. La cookie usa Secure, HttpOnly y SameSite. La base guarda la huella de la sesión. El navegador excluye de la caché sin conexión las actas, los borradores y los módulos privados.
+Las cuentas fijas se configuran mediante secretos de la función `acceso`, con los correos separados por comas. `CLUB_DIRECTOR_EMAIL` define Dirección. Si está vacío, la primera dirección de `CLUB_EDITOR_EMAIL` asume también Dirección. `CLUB_EDITOR_EMAIL` mantiene el acceso deportivo completo. `CLUB_NEWS_EDITORS` concede Comunicación, incluida la creación de carteles. La cookie usa Secure, HttpOnly y SameSite. La base guarda la huella de la sesión. El navegador excluye de la caché sin conexión las actas, los borradores y los módulos privados.
 
 ### Editar una página
 
@@ -242,6 +243,9 @@ Abre **Mi cuenta → Noticias y portada** con una cuenta autorizada. La zona de 
 5. **Publicación.** En **Fechas y horarios** indica la hora de Madrid de inicio y retirada. Por defecto se publica al confirmar y sin fecha de fin. Programar una nueva versión de una noticia ya publicada retira la anterior al confirmar. Para mantener la anterior, prepara otra noticia. Archivar oculta el contenido y permite recuperarlo como borrador.
 6. **Portada.** Elige una de las tres posiciones y confirma la publicación. Si hay varias noticias vigentes para un mismo puesto tiene prioridad la última que se publicó. Los huecos se completan automáticamente. **Sin fijar** permite que la selección dependa de la actualidad.
 7. **Crónicas.** Busca un partido terminado por equipo o rival. **Crear crónica** genera un borrador bilingüe con el marcador federativo. Puede destacar un duelo anterior, una victoria por la mínima o una racha contrastada en la misma fase. Los puntos acumulados quedan fuera de las crónicas. Ante un 20–0 se reproduce el resultado oficial sin atribuir causas. Es un texto editable que refleja los datos del momento. La ficha vinculada sí se actualiza al cambiar el resultado oficial. Revisa el texto si se rectifica un marcador.
+8. **Eliminar una noticia.** En el [listado de noticias](https://ointxe.pages.dev/#admin/noticias) pulsa la papelera o abre la noticia y pulsa **Eliminar**. Comprueba el titular antes de confirmar. Se eliminan la noticia y su borrador, incluida la versión publicada o programada. Para poder recuperarla más adelante, utiliza **Archivar**. Las dos noticias originales incluidas en la web solo admiten el archivo.
+9. **Eliminar una foto.** En [Fotos](https://ointxe.pages.dev/#admin/fotos) elige **Sin usar**. Comprueba la vista previa y confirma **Eliminar**. Quitar una foto de una galería, sustituirla o borrar la noticia conserva el archivo hasta este paso. Las fotos en uso indican qué noticias las necesitan. Si modificas una noticia publicada, publica el cambio para liberar la versión anterior. Si está archivada, recupera su borrador para editarlo o elimina la noticia. Las fotos que vienen con el sitio quedan protegidas.
+
 
 ### Preparar el próximo campus
 

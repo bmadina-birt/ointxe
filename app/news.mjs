@@ -6,7 +6,9 @@ export const categories={
 };
 export const photos=['smartlog','lf2','ondoan','harrobia','eskola','campus','ointxapeldunak'];
 export const builtins=['kanpusa-2026','ointxapeldunak'];
+export const manualNewsId=id=>typeof id==='string'&&/^n-[0-9a-f-]{36}$/.test(id);
 export const uploaded=id=>typeof id==='string'&&/^img-[a-f0-9-]{36}$/.test(id);
+export const articlePhotos=article=>article?[article.photo,...article.gallery].filter(uploaded):[];
 const imageKey=id=>photos.includes(id)?id:'eskola';
 export const picture=typeof __OINTXE_DEMO__!=='undefined'&&__OINTXE_DEMO__
   ? id=>'/img/home/'+imageKey(id)+'.webp'
@@ -56,7 +58,7 @@ export function normalizeArticle(input,calendar){
     return v.trim();
   };
   valid(input&&typeof input==='object'&&typeof input.id==='string'&&
-    (builtins.includes(input.id)||/^n-[0-9a-f-]{36}$/.test(input.id)));
+    (builtins.includes(input.id)||manualNewsId(input.id)));
   const p=newArticle(input.id);
   for(const k of ['es','eu']){
     const c=input[k];

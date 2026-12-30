@@ -22,6 +22,6 @@ CREATE TABLE IF NOT EXISTS club_files (
 CREATE TABLE IF NOT EXISTS club_grants (
   account text PRIMARY KEY, role text NOT NULL, teams text[] NOT NULL DEFAULT '{}',
   revision integer NOT NULL CHECK (revision>0), changed_by text NOT NULL, changed_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (role IN ('direction','office','communication','coach','art','none'))
+  CHECK (role IN ('direction','office','communication','coach','none'))
 );
 REVOKE ALL ON club_versions, club_files, club_grants FROM PUBLIC;

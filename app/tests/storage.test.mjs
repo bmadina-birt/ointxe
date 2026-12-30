@@ -89,3 +89,39 @@ test('Solo se reutiliza el contenido público anónimo. La edición lo invalida'
   await request(null,'gestion/docs',{method:'PUT',body:'{}',headers:{cookie,origin,'x-club-request':'1','content-type':'application/json'}});
   assert.equal((await news()).n,5);
 });
+
+test('Las fotos de Noticias solo se borran con sesión, origen válido y reserva exacta de Neon',async t=>{
+  const files=[],calls=[],id='img-'+crypto.randomUUID(),path='fotos/'+id;
+  let mode='deny';
+  const bucket={async delete(key){if(mode==='outage')throw Error('offline');files.push(key);}};
+  const headers={cookie,origin,'x-club-request':'1','content-type':'application/json'};
+  const remove=(values=headers)=>request(bucket,path,{method:'DELETE',headers:values});
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(init.method,'DELETE');
+    assert.ok(url.endsWith('/'+path));
+    const stage=init.headers.get('x-club-storage');
+    calls.push(stage);
+    if(mode==='deny')return Response.json({},{status:403});
+    if(mode==='inUse')return Response.json({},{status:409});
+    if(mode==='wrong')return Response.json({pending:'img-'+crypto.randomUUID()});
+    if(mode==='neon'||stage==='r2-removed')return Response.json({deleted:id});
+    return Response.json({pending:id});
+  });
+  assert.equal((await request(bucket,'fotos')).status,403);
+  assert.equal((await remove({...headers,cookie:''})).status,403);
+  assert.equal((await remove({...headers,origin:'https://otro.invalid'})).status,403);
+  assert.equal((await remove({...headers,'x-club-request':''})).status,403);
+  assert.equal((await request(bucket,'recursos/pic-'+crypto.randomUUID(),{method:'DELETE',headers})).status,405);
+  assert.equal(calls.length,0);
+  for(const [kind,status] of [['deny',403],['inUse',409],['wrong',503],['neon',200],['outage',503]]){
+    mode=kind;
+    assert.equal((await remove()).status,status);
+    assert.equal(files.length,0);
+  }
+  mode='ok';
+  const result=await remove();
+  assert.deepEqual(await result.json(),{deleted:id});
+  assert.match(result.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(calls.slice(-2),['r2','r2-removed']);
+  assert.deepEqual(files,['media/v1/'+id]);
+});
