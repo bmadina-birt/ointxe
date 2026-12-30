@@ -111,6 +111,7 @@ function part(s) {
 }
 // Solo etiquetas y metadatos de la federación. Nombres propios e identificadores se conservan.
 export function localize(value,eu=true) {
+  if(value==='Liga regular · FA LV')return eu?'Euskal Ligara igotzeko fasea':'Fase de ascenso a Liga Vasca';
   if(!eu||!value)return value;
   return names.get(value)??value.split(' · ').map(part).join(' · ');
 }

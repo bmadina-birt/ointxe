@@ -388,3 +388,31 @@ test('El resultado conserva el acta oficial y solo muestra la consulta interna a
     assert.ok(!future.requests.some(u=>u.includes('/api/actas')));
   }
 });
+
+test('Un enlace directo prepara la semana correcta al cerrar la ficha, también en el archivo',async()=>{
+  const g=data.games.find(g=>g.score&&g.status!=='cancelled');
+  for(const old of [true,false]){
+    const {page,modal}=await view('#partido/'+g.id,{},true,old);
+    assert.ok(modal.includes('data-a="close"'));
+    assert.ok(page.includes('#partido/'+g.id));
+    assert.equal(page.includes('id="resultWeek"'),old);
+    if(old)assert.match(page,/<option value="\d{4}-\d\d-\d\d" selected>/);
+  }
+});
+
+test('Una ruta de envío inactiva no confirma el envío ni crea una sesión',async()=>{
+  let sends=0;
+  const auth=access({reserve:()=>true,save:()=>assert.fail('Sesión sin verificar')},env,async url=>{
+    sends++;
+    assert.equal(url,env.NEON_AUTH_BASE_URL+'/email-otp/send-verification-otp');
+    return new Response(null,{status:404});
+  });
+  const request=email=>auth.login(new Request(site,{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({email})}),'/codigo');
+  const error=await request(owner);
+  assert.equal(error.status,503);
+  assert.equal(error.headers.get('x-club-session'),null);
+  assert.equal((await error.json()).sent,undefined);
+  assert.equal((await request('guest@example.org')).status,200);
+  assert.equal(sends,1);
+});

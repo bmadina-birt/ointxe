@@ -1,4 +1,4 @@
-let email='',busy=false;
+let email='',busy=false,lastRequest='',retryAt=0;
 const call=(path,data={})=>fetch('/api/'+path,{method:'POST',headers:{'X-Club-Request':'1','Content-Type':'application/json'},
   body:JSON.stringify(data),credentials:'same-origin',cache:'no-store',redirect:'error'});
 
@@ -14,6 +14,8 @@ export function accessView(t,esc,{editor,publisher,canPosters,admin}){
     <h2>${email?t('Revisa tu correo','Begiratu posta'):t('Acceso del club','Klubeko sarbidea')}</h2>
     <p>${email?t('Si el club te ha dado acceso, recibirás un código de seis cifras en','Klubak sarbidea eman badizu, sei zifrako kodea jasoko duzu helbide honetan')+' <b>'+esc(email)+'</b>.':
       t('Usa el correo que el club ha autorizado. Te enviaremos un código para entrar.','Erabili klubak baimendutako helbidea. Sartzeko kode bat bidaliko dizugu.')}</p>
+    ${email?`<p>${t('Busca el mensaje de Neon Auth también en spam. Si no llega en un minuto, revisa la dirección o pide otro código.',
+      'Begiratu Neon Auth-en mezua spam karpetan ere. Minutu batean iristen ez bada, egiaztatu helbidea edo eskatu beste kode bat.')}</p>`:''}
     <form id="clubLogin" method="post">
       ${email?`<label>${t('Código de acceso','Sarbide kodea')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>`:
         `<label>${t('Correo electrónico','Helbide elektronikoa')}<input name="email" type="email" maxlength="254" autocomplete="email" required></label>`}
@@ -34,13 +36,21 @@ export function attachLogin({t,render,notify}){
     if(busy)return;
     const form=e.target,button=form.querySelector('button[type="submit"]');
     const data=new FormData(form),address=email||String(data.get('email')).trim().toLowerCase();
+    // El servidor limita los envíos por dirección sin revelar a quién autoriza el club.
+    const seconds=Math.ceil((retryAt-Date.now())/1000);
+    if(!email&&address===lastRequest&&seconds>0){
+      alert(t(`Espera ${seconds} s para pedir otro código.`,`Itxaron ${seconds} s beste kode bat eskatzeko.`));
+      return;
+    }
     busy=button.disabled=true;
     alert(t('Un momento…','Itxaron pixka bat…'));
     try{
       const response=await call(email?'entrar':'codigo',{email:address,code:data.get('code')});
+      if(!email){lastRequest=address;retryAt=Date.now()+60000;}
       if(!response.ok){
-        alert(response.status===403?t('Código incorrecto o caducado.','Kodea okerra da edo iraungi da.'):
-          t('No se pudo completar el acceso. Prueba dentro de un minuto.','Ezin izan da saioa hasi. Saiatu minutu bat barru.'));
+        if(!email)alert(t('No se ha podido solicitar el código. Vuelve a intentarlo en un minuto.','Ezin izan da kodea eskatu. Saiatu berriro minutu bat barru.'));
+        else alert(response.status===403?t('Código incorrecto o caducado.','Kodea okerra da edo iraungi da.'):
+          t('No se ha podido comprobar el código. Inténtalo de nuevo.','Ezin izan da kodea egiaztatu. Saiatu berriro.'));
         return;
       }
       if(!email){email=address;render();document.querySelector('#clubLogin input')?.focus();return;}

@@ -53,3 +53,9 @@ test('Etiquetas del archivo, escuelas, fases y competiciones estatales',()=>{
   assert.equal(localize('MINI FEM. 20 Oct.- Astigarraga'),'Mini neskak · Urriak 20 · Astigarraga');
   assert.equal(localize('Mini Fem. 15 Dic. - Musakola POL. Arrasate'),'Mini neskak · Abenduak 15 · Musakola Arrasate');
 });
+
+test('Se entiende la sigla de la fase de ascenso en los dos idiomas sin renombrar otras ligas',()=>{
+  assert.equal(localize('Liga regular · FA LV',false),'Fase de ascenso a Liga Vasca');
+  assert.equal(localize('Liga regular · FA LV',true),'Euskal Ligara igotzeko fasea');
+  assert.equal(localize('Liga regular · Grupo B',false),'Liga regular · Grupo B');
+});
