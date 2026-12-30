@@ -886,10 +886,8 @@ async function sheetLink(g,privateCopy=false){
   }catch{/* La ficha del partido es útil aunque no responda el archivo. */}
 }
 function matchReports(g){
-  if(__OINTXE_DEMO__||!g.score)return '';
+  if(__OINTXE_DEMO__||!editor||!g.score)return '';
   const teams=sheetTeams(g,data);
-  if(!teams.length)return '';
-  if(!editor)return __OINTXE_PORTAL__?`<a class="detailLink" href="#estadisticas/actas/${esc(teams[0])}/partido/${esc(g.id)}">${I(LockKeyhole,17)}${t('Datos individuales · Acceso del club','Banakako datuak · Klubeko sarbidea')} ${I(ChevronRight,17)}</a>`:'';
   return teams.map(id=>`<button type="button" class="detailLink reportLink" data-a="matchReport" data-id="${esc(id)}">${I(ClipboardList,17)}
     ${t('Consultar acta','Akta kontsultatu')}${teams.length>1?' · '+esc(team(id).name):''} ${I(ChevronRight,17)}</button>`).join('');
 }

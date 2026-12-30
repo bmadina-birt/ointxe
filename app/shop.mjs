@@ -29,8 +29,8 @@ export const total=bag=>bag.reduce((sum,r)=>sum+cents(r.product)*r.qty,0);
 export function queryText(bag,t){
   const lines=bag.map(r=>r.qty+' × '+t(...r.product.title)+(r.size?' · '+display(r.size,t):'')+' · '+money(cents(r.product)*r.qty));
   return [t('Hola, ¿podéis confirmarme la disponibilidad de estos artículos?','Kaixo, produktu hauek eskuragarri dituzuen jakin nahi nuke.'),'',...lines,'',
-    t('Total orientativo','Gutxi gorabeherako zenbatekoa')+' · '+money(total(bag)),'',
-    t('¿Me indicáis el precio final y cómo recibirlos? Gracias.','Esango didazue azken prezioa eta nola jaso? Eskerrik asko.')].join('\n');
+    t('Total','Guztira zenbatekoa')+' · '+money(total(bag)),
+    t('¿Me podéis indicar cómo pagar y cuándo recoger el pedido? Gracias.','Esango didazue ordainketa nola egin eta noiz jaso? Eskerrik asko.')].join('\n');
 }
 
 function productCard(ctx,r,n){
@@ -112,7 +112,7 @@ export function bindShop(main,ctx,page,preview=false){
           <div><div class="storeQty">${action(Minus,'less',t('Restar','Kendu')+' · '+title,i,qty===1)}<b>${qty}</b>${action(Plus,'more',t('Sumar','Gehitu')+' · '+title,i,qty===99)}</div>
           ${action(Trash2,'remove',t('Quitar','Ezabatu')+' · '+title,i)}</div></div>`;
       }).join('')}</div>
-      <div class="storeTotal">${t('Total orientativo','Gutxi gorabehera')} <strong>${money(total(bag))}</strong></div>
+      <div class="storeTotal">${t('Total','Guztira')} <strong>${money(total(bag))}</strong></div>
       <p>${esc(compose?t('Se abrirá tu correo con la lista para '+page.email+'.','Zure posta-aplikazioa irekiko da zerrenda '+page.email+' helbidera bidaltzeko.'):
         t('Copia la lista y envíala por correo a '+page.email+'.','Kopiatu zerrenda eta bidali '+page.email+' helbidera.'))}
         ${t('Espera la confirmación de la tienda antes de pagar.','Ordaindu aurretik, itxaron dendaren erantzunari.')}</p>

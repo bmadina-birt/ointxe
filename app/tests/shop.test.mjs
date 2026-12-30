@@ -16,6 +16,15 @@ test('Consulta familiar con dos tallas, cantidades, conjunto y bufanda en castel
   assert.equal(total(reconcileBag(products,[line(pack,'M')])),6500);
   assert.equal(total(reconcileBag(products,[line(black,'M'),line(pants,'M')])),7000);
 });
+test('El mensaje indica el total de la cesta y pregunta por el pago y la recogida en ambos idiomas',()=>{
+  const bag=reconcileBag(products,[line(pack,'M')]);
+  assert.deepEqual(queryText(bag,(_,eu)=>eu).split('\n').slice(-2),[
+    'Guztira zenbatekoa · 65 €','Esango didazue ordainketa nola egin eta noiz jaso? Eskerrik asko.'
+  ]);
+  assert.deepEqual(queryText(bag,es=>es).split('\n').slice(-2),[
+    'Total · 65 €','¿Me podéis indicar cómo pagar y cuándo recoger el pedido? Gracias.'
+  ]);
+});
 test('Un cambio del catálogo invalida las líneas antiguas y no se confía en el precio del navegador',()=>{
   const saved=line(black,'M',2);
   assert.equal(total(reconcileBag(products,[{...saved,price:0,product:{price:'0'}}])),7000);
