@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matchday,personalSchedule,byArena,summaryText,trackSchedule} from '../matchday.mjs';
+import {add} from '../domain.mjs';
 import {portalWorker} from '../portal/worker.mjs';
 import {orderedGames,orderedTeams} from '../team-order.mjs';
 import season from '../public/temporada.json' with {type:'json'};
@@ -54,7 +55,7 @@ test('Dos favoritos conservan su último resultado aunque falte la nueva fase. U
   assert.equal(none.pending.length,1);
 });
 
-test('Comparación local de hora, pista, día y estado. Primera visita limpia, avisos persistentes, caducidad y cambio de curso',()=>{
+test('Los avisos de hora, pista, día y estado duran hasta el día del partido, salvo lectura, resultado o cambio de curso',()=>{
   const before=trackSchedule(null,fixture([game]),today);
   assert.deepEqual(Object.keys(before.changes),[]);
   assert.equal(before.slots.g1.home,undefined);
@@ -62,15 +63,21 @@ test('Comparación local de hora, pista, día y estado. Primera visita limpia, a
     const after=fixture([{...game,...diff}]);
     const next=trackSchedule(before,after,today);
     assert.deepEqual(next.changes.g1.before,before.slots.g1);
-    assert.ok(trackSchedule(next,after,'2026-12-31').changes.g1);
-    assert.equal(trackSchedule(next,after,'2027-01-04').changes.g1,undefined);
+    const weekLater=trackSchedule(next,after,'2027-01-04');
+    assert.deepEqual(weekLater.changes.g1,next.changes.g1);
+    const matchDay=trackSchedule(weekLater,after,after.games[0].day);
+    assert.deepEqual(matchDay.changes.g1,next.changes.g1);
+    const played=fixture([{...after.games[0],score:[67,71]}]);
+    assert.equal(trackSchedule(matchDay,played,after.games[0].day).changes.g1,undefined);
+    assert.equal(trackSchedule(matchDay,after,add(after.games[0].day,1)).changes.g1,undefined);
     assert.equal(trackSchedule(next,{...after,season:'2027/28'},today).changes.g1,undefined);
     delete next.changes.g1;
-    assert.equal(trackSchedule(next,after,today).changes.g1,undefined);
+    assert.equal(trackSchedule(next,after,after.games[0].day).changes.g1,undefined);
   }
   const fresh=trackSchedule(before,fixture([{...game,venue:'POL. IBARRA'},other]),today);
   assert.equal(fresh.changes.g1,undefined);
   assert.equal(fresh.changes.g4.before,null);
+  assert.deepEqual(trackSchedule(fresh,fixture([other]),other.day).changes.g4,fresh.changes.g4);
   assert.equal(trackSchedule(fresh,fixture([{...other,score:[20,0]}]),today).changes.g4,undefined);
 });
 

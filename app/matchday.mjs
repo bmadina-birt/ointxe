@@ -87,7 +87,7 @@ export function trackSchedule(previous,data,today){
     }
     if(!old||!same(old,current)){
       changes[id]={before:old||null,at:today};
-    }else if(change&&change.at>add(today,-7)){
+    }else if(change){
       changes[id]=change;
     }
   }
