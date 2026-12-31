@@ -17,7 +17,7 @@ export async function readAgenda(db,year=season){
   return row.friendlies?{...row.data,friendlies:row.friendlies}:row.data;
 }
 export async function publishFriendlies(db,data,weeks){
-  if(!weeks||typeof weeks!=='object'||Array.isArray(weeks)||Object.keys(weeks).length>2||
+  if(!weeks||typeof weeks!=='object'||Array.isArray(weeks)||Object.keys(weeks).length>3||
     !Object.entries(weeks).every(([day,w])=>/^\d{4}-\d\d-\d\d$/.test(day)&&typeof w?.complete==='boolean'&&
       Array.isArray(w.games)&&w.games.every(g=>publicFriendly({...g,cancelled:false})&&Object.hasOwn(data.teams,g.team))))
     throw Error('Jornada complementaria inválida');

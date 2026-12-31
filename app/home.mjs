@@ -8,6 +8,8 @@ export const official=key=>'#club/'+clubPages[key];
 export {teamLevel,youthLevels} from './team-order.mjs';
 const off=g=>g.archived||['postponed','suspended','cancelled'].includes(g.status);
 const scored=g=>!off(g)&&g.score?.length===2&&g.score.every(Number.isInteger);
+// Los amistosos aparecen en los últimos resultados, sin generar crónicas de liga.
+const competitionResult=g=>!g.friendly&&scored(g);
 const dayText=(d,eu)=>formatDate(d,{weekday:'long',day:'numeric',month:'long'},eu);
 
 export function homeSchedule(games,today,filter=()=>true) {
@@ -198,7 +200,7 @@ export function initialNews(){
 }
 
 export function matchArticle(id,data,today,gameId){
-  const g=data.games.find(g=>g.id===gameId&&scored(g)&&g.day<=today);
+  const g=data.games.find(g=>g.id===gameId&&competitionResult(g)&&g.day<=today);
   if(!g)return null;
   const base=newArticle(id);
   const all=[...data.games].sort(byTime);
@@ -218,7 +220,7 @@ function manualNews(data,today,eu,archive=false){
 }
 
 export function homeEdition(data,today,eu=false) {
-  const all=[...data.games].sort(byTime),current=all.filter(g=>g.day<=today&&scored(g)).sort((a,b)=>byTime(b,a));
+  const all=[...data.games].sort(byTime),current=all.filter(g=>g.day<=today&&competitionResult(g)).sort((a,b)=>byTime(b,a));
   const lf=all.filter(g=>g.id.startsWith('feb-'));
   const next=lf.find(g=>!g.score&&!off(g)&&g.day>=today&&g.hour&&g.status!=='pending');
   const latest=current.find(g=>g.id.startsWith('feb-'));
@@ -262,7 +264,7 @@ export function homeEdition(data,today,eu=false) {
 }
 
 export function readStory(data,today,eu,key) {
-  const game=data.games.find(g=>g.id===key&&g.day<=today&&scored(g));
+  const game=data.games.find(g=>g.id===key&&g.day<=today&&competitionResult(g));
   if(game)return gameStory(data,game,[...data.games].sort(byTime),today,eu);
   return manualNews(data,today,eu,true).find(s=>s.key===key);
 }

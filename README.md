@@ -82,11 +82,13 @@ Los criterios de `app/competition.mjs` se revisan por temporada y código de fas
 
 ### Amistosos en la agenda
 
-En cada actualización se revisan esta semana y la siguiente en [Jornada actual de Gisaski](https://www.gisaski.eus/es/competicion/jornada-actual/). Se consultan los dos índices de la referencia 618 y hasta seis fichas de grupo 0 por semana, con prioridad para las selecciones. Solo entran partidos marcados expresamente como amistosos. La comprobación de Basketbasko sigue centrada en los grupos de competición.
+En cada actualización se revisan la semana en curso, la siguiente y la anterior en [Jornada actual de Gisaski](https://www.gisaski.eus/es/competicion/jornada-actual/). Se consultan los tres índices de la referencia 618 y hasta seis fichas de grupo 0 por semana, con prioridad para las selecciones. Solo entran partidos marcados expresamente como amistosos. La comprobación de Basketbasko sigue centrada en los grupos de competición.
 
 Los equipos se reconocen por nombre completo, categoría y género. Entre homónimos se puede usar una pista exclusiva con al menos dos partidos como local. La ficha avisa cuando se ha deducido la plantilla por el pabellón. Una coincidencia ambigua se descarta. Ejemplo de [Ibarra el 30 de diciembre de 2026](https://www.gisaski.eus/es/competicion/jornada-actual/?referencia=618&jornada=2027-01-03&categoria=170).
 
-Estos encuentros se ven en la agenda, Mi Ointxe, las fichas y los calendarios. No generan estadísticas, clasificaciones, actas pendientes ni cambios de fase. El identificador federativo permite corregir un horario sin duplicarlo. Dos lecturas completas distintas sin el partido antes de su inicio indican cancelación. Una caída o lectura parcial no cancela partidos. Los encuentros publicados solo en redes no se detectan.
+Cuando Gisaski publica ambos tanteos se muestra el marcador en Resultados, la agenda, las fichas, la portada y Mi Ointxe. La semana anterior se repasa para recoger marcadores tardíos. Un marcador completo corrige otro anterior. Si falta un tanteo o el marcador es 0–0 se conserva el último resultado válido.
+
+Los amistosos también aparecen en las suscripciones de calendario. No generan estadísticas, clasificaciones, actas pendientes ni cambios de fase. El identificador federativo permite corregir un horario sin duplicarlo. Dos lecturas completas distintas sin el partido antes de su inicio indican cancelación. Una caída o lectura parcial no cancela partidos. Los encuentros publicados solo en redes no se detectan.
 
 ### Seguimiento de la agenda
 

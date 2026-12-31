@@ -10,7 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from .acta import comparable_name as key
-from .gisaski import BASE, Gisaski, html_text, local_date, local_time, split_venue
+from .gisaski import BASE, Gisaski, html_text, local_date, local_time, score_for, split_venue
 
 WEEK_URL = f"{BASE}/es/competicion/jornada-actual/"
 MARK = re.compile(r"\(\s*(?:amistoso|lagunartekoa)\s*\)", re.I)
@@ -71,11 +71,16 @@ def parse_row(row, data, sunday, category, label):
            and key(opponent) in (key(g["home"]), key(g["away"])) for g in data["games"]):
         return None
     # Nunca copiar las columnas de árbitros, licencias, actas ni el HTML.
-    return {
+    game = {
         "key": match[1], "category": category, "label": label,
         "day": day.isoformat(), "hour": hour.strftime("%H:%M") if hour else "",
         "team": team, "inferred": any(inferred), "atHome": home, "opponent": opponent, "venue": venue, "town": town,
     }
+    # Gisaski presenta el tanteo en orden local/visitante, también cuando Ointxe viaja.
+    score = score_for(row)
+    if all(n is not None and 0 <= n <= 999 for n in score) and any(score):
+        game["score"] = list(score)
+    return game
 
 
 def discover(data, log=print, *, today=None, widget=None):
@@ -88,7 +93,8 @@ def discover(data, log=print, *, today=None, widget=None):
     deadline = monotonic() + 40
     with httpx.Client(timeout=7, follow_redirects=True) as client:
         gis = widget or Gisaski(client)
-        for offset in (0, 7):
+        # Recuperar también resultados del fin de semana que se publican el lunes.
+        for offset in (0, 7, -7):
             sunday = today + timedelta(days=6 - today.weekday() + offset)
             week = sunday.isoformat()
             params = dict(template="jornada", verjornada="1", f_temporada=season, f_referencia="618",
@@ -123,6 +129,8 @@ def discover(data, log=print, *, today=None, widget=None):
                         for row in rows:
                             game = parse_row(row, data, sunday, category, label)
                             if game:
+                                if game["day"] > today.isoformat():
+                                    game.pop("score", None)
                                 games[game["key"]] = game
                     except (httpx.HTTPError, ValueError):
                         complete = False
