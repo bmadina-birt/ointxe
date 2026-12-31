@@ -10,6 +10,8 @@ import {situation} from '../competition.mjs';
 import {personalSchedule,trackSchedule,summaryText} from '../matchday.mjs';
 import {orderedGames,orderedTeams} from '../team-order.mjs';
 import {coverage} from '../sheets.mjs';
+import {sheetTeams} from '../api/report.mjs';
+import {homeEdition,matchArticle,readStory} from '../home.mjs';
 import {unresolved} from '../scoreboard.mjs';
 import {localize} from '../language.mjs';
 
@@ -42,8 +44,27 @@ test('Ibarra aparece en la agenda, en favoritos y en el calendario sin cambiar l
   assert.equal(agendaGames(view).length,games.length);
   assert.equal(agendaGames({...view,games:[{...g,id:'gisaski-1'}]}).length,1);
 });
+test('El 91–60 va a resultados y favoritos sin acta, crónica de liga ni cambio de balance',()=>{
+  const data={...calendar,friendlies:[{...f,cancelled:false,score:[91,60]}]};
+  assert.ok(publicCalendar(data));
+  const games=orderedGames(agendaGames(data),orderedTeams(data.teams)),view={...data,games};
+  const g=games.find(x=>x.friendly);
+  assert.deepEqual(g.score,[91,60]);
+  assert.equal(g.status,'final');
+  assert.equal(g.awayId,team);
+  assert.deepEqual(personalSchedule(view,[team],day).results,[g]);
+  assert.ok(homeEdition(view,day).schedule.finals.includes(g));
+  assert.equal(matchArticle('test',view,day,g.id),null);
+  assert.equal(readStory(view,day,false,g.id),undefined);
+  assert.deepEqual(record(games,team),record(calendar.games,team));
+  assert.deepEqual(coverage(view),coverage(calendar));
+  assert.deepEqual(sheetTeams({...g,awayId:'jma-ointxe-oro-2026'},view),[]);
+  assert.deepEqual(situation(view,team,day,t),situation(calendar,team,day,t));
+  assert.deepEqual(agendaGames(view),games);
+});
 test('La copia pública no acepta datos adicionales, URLs ni equipos desconocidos',()=>{
-  for(const extra of [{players:[]},{source:'https://example.net'},{key:'1&x'},{team:'extra'}, {opponent:'<img>'},{hour:'29:00'}]){
+  for(const extra of [{players:[]},{source:'https://example.net'},{key:'1&x'},{team:'extra'}, {opponent:'<img>'},{hour:'29:00'},{score:[91]},{score:[91,60,2]},
+    {score:[91,-1]},{score:[0,0]},{score:[1.5,2]},{score:['91',60]},{score:[91,60],cancelled:true},{score:[91,60],players:[]}]){
     assert.equal(publicCalendar({...snapshot,friendlies:[{...snapshot.friendlies[0],...extra}]}),false);
   }
 });
@@ -67,5 +88,25 @@ test('El amistoso conserva su UID, sobrevive a fallos y solo se anula tras dos l
   const latest=await update(7,[{...f,hour:'20:00'}]);
   assert.deepEqual(latest,[{...g,hour:'20:00'}]);
   assert.deepEqual(await update(4,[f]),latest);
+  assert.equal((await readCalendar(db)).games.length,calendar.games.length);
+}));
+
+test('Gisaski puede completar y corregir el resultado sin perderlo ante una lectura parcial ni duplicarlo',
+ {skip:!local},()=>withSports(async db=>{
+  const update=async (day,score)=>{
+    const data={...calendar,updated:day+'T21:00:00+01:00'};
+    await publishCalendar(db,data);
+    await publishFriendlies(db,data,{'2027-01-03':{complete:!!score,games:[score?{...f,score}:f]},
+      '2027-01-10':{complete:true,games:[]},'2027-01-17':{complete:true,games:[]}});
+    const result=await readAgenda(db);
+    assert.ok(publicCalendar(result));
+    assert.equal(result.friendlies.length,1);
+    return result.friendlies[0].score;
+  };
+  assert.equal(await update('2026-12-28'),undefined);
+  assert.deepEqual(await update('2027-01-04',[91,60]),[91,60]);
+  assert.deepEqual(await update('2027-01-05'),[91,60]);
+  assert.deepEqual(await update('2027-01-06',[91,61]),[91,61]);
+  assert.deepEqual(await update('2027-01-04',[90,59]),[91,61]);
   assert.equal((await readCalendar(db)).games.length,calendar.games.length);
 }));

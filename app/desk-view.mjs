@@ -119,7 +119,7 @@ export function rowsView(s,ctx){
   const empty=`<p class="deskEmpty">${t('No hay resultados para esta selección.','Ez dago emaitzarik hautapen honetarako.')}</p>`;
   if(s.tab==='fotos')return libraryRows(s,ctx,empty);
   if(s.tab==='cronicas'){
-    const games=data.games.filter(g=>g.day<=now&&g.score&&!g.archived&&!['cancelled','postponed','suspended'].includes(g.status)&&
+    const games=data.games.filter(g=>!g.friendly&&g.day<=now&&g.score&&!g.archived&&!['cancelled','postponed','suspended'].includes(g.status)&&
       (!s.team||[g.homeId,g.awayId].includes(s.team))&&matches([g.home,g.away,cat(ours(g))].join(' ')))
       .sort((a,b)=>(b.day+b.hour).localeCompare(a.day+a.hour));
     return games.slice(0,s.limit).map(g=>{

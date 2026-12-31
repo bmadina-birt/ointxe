@@ -39,6 +39,17 @@ class FriendliesTests(TestCase):
             "venue": "pol. ibarra", "town": "ARETXABALETA",
         })
 
+    def test_scores_preserve_home_order_and_ignore_incomplete_placeholders(self):
+        def row(home, away):
+            box = (f'<div class="marcador"><span class="local win">{home}</span>'
+                   f'<span>-</span><span class="visitante">{away}</span></div>')
+            return self.parse(ROW.replace('<div class="right">', box + '<div class="right">'))
+
+        self.assertEqual(row("91", "60")["score"], [91, 60])
+        self.assertEqual(row("0", "20")["score"], [0, 20])
+        for pair in [("0", "0"), ("91", ""), ("-", "60"), ("91", "1000")]:
+            self.assertNotIn("score", row(*pair))
+
     def test_no_guessing_or_duplicate(self):
         self.assertIsNone(self.parse(ROW.replace("(AMISTOSO)", "")))
         self.assertIsNone(self.parse(ROW.replace("MONDARGON", "OTRA")))
@@ -72,5 +83,6 @@ class FriendliesTests(TestCase):
                 )
 
         rows = discover(self.data, lambda msg: None, today=date(2026, 12, 30), widget=Widget())
-        self.assertEqual(calls, [(str(WEEK), ""), (str(WEEK), "170"), (str(WEEK), "169"), ("2027-01-10", "")])
+        self.assertEqual(calls, [(str(WEEK), ""), (str(WEEK), "170"), (str(WEEK), "169"),
+                                 ("2027-01-10", ""), ("2026-12-27", "")])
         self.assertEqual(rows, {str(WEEK): {"complete": False, "games": [self.parse()]}})

@@ -9,7 +9,7 @@ export const involves = (g,id) => g.homeId===id || g.awayId===id;
 export const ours = g => g.homeId||g.awayId;
 export const points = (g,id) => g.homeId===id ? g.score : [...g.score].reverse();
 export const record = (games,id) => {
-  const finals=games.filter(g=>g.score&&involves(g,id));
+  const finals=games.filter(g=>!g.friendly&&g.score&&involves(g,id));
   let won=0, lost=0, pf=0, pa=0;
   const form=finals.map(g=>{
     const [a,b]=points(g,id);

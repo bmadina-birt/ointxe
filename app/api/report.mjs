@@ -6,6 +6,7 @@ export const sheetScore=g=>differentScore(g)||g.score;
 // Los identificadores existentes se conservan. Un derbi admite dos registros independientes.
 export const sheetKey=(g,team)=>g.homeId && g.awayId ? g.id+'@'+team : g.id;
 export function sheetTeams(g,calendar) {
+  if(g.friendly)return [];
   const ids=[g.homeId,g.awayId].filter(Boolean);
   if(new Set(ids).size!==ids.length||ids.some(id=>!Object.hasOwn(calendar.teams,id)))return [];
   return ids.filter(id=>{
